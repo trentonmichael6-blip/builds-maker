@@ -3,13 +3,13 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 .page {
   max-width: 1240px;
   padding-top: 24px !important;
-
-  @media (max-width: 700px) {
-    padding-right: 12px !important;
-    padding-left: 12px !important;
-  }
   font-size: 15px;
   line-height: 1.5;
+
+  @media (max-width: 1300px) {
+    padding-right: clamp(12px, 2.5vw, 28px) !important;
+    padding-left: clamp(12px, 2.5vw, 28px) !important;
+  }
 
   h1,
   h2 {
@@ -118,12 +118,12 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   background: #1e2730;
   border: 1px solid transparent;
 
-  &:hover {
-    border-color: #ffffff70;
-  }
-
   @media (max-width: 700px) {
     grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  &:hover {
+    border-color: #ffffff70;
   }
 }
 

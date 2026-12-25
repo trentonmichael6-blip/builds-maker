@@ -259,3 +259,17 @@ test('near a rank up means 80% there', () => {
   expect(nearRankUp({ progressToNextLevel: 39, nextLevelAt: 50 })).toBe(false);
   expect(nearRankUp({ progressToNextLevel: 0, nextLevelAt: 0 })).toBe(false);
 });
+
+test("Xûr's stock only counts while he is here", () => {
+  const defs = {
+    InventoryItem: { getOptional: () => ({ itemType: 3 }) },
+    Vendor: {
+      getOptional: () => ({ displayProperties: { name: 'Xûr' }, vendorIdentifier: 'XUR' }),
+    },
+  } as unknown as Parameters<typeof vendorOffers>[0];
+  const sales = {
+    1: { saleItems: { 0: { itemHash: 5, saleStatus: 0 } } },
+  } as unknown as Parameters<typeof vendorOffers>[1];
+  expect(vendorOffers(defs, sales, {}, Date.UTC(2026, 11, 25, 10))).toHaveLength(0);
+  expect(vendorOffers(defs, sales, {}, Date.UTC(2026, 11, 26, 10))).toHaveLength(1);
+});

@@ -6,9 +6,9 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 
-  @media (max-width: 700px) {
-    padding-right: 12px !important;
-    padding-left: 12px !important;
+  @media (max-width: 1300px) {
+    padding-right: clamp(12px, 2.5vw, 28px) !important;
+    padding-left: clamp(12px, 2.5vw, 28px) !important;
   }
 
   h1,

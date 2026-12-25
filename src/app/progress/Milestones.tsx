@@ -25,10 +25,13 @@ export default function Milestones({
   profileInfo,
   store,
   buckets,
+  weeklyOnly,
 }: {
   store: DimStore;
   profileInfo: DestinyProfileResponse;
   buckets: InventoryBuckets;
+  /** Leave out old story prompts, which never expire */
+  weeklyOnly?: boolean;
 }) {
   const defs = useD2Definitions()!;
   const profileMilestones = milestonesForProfile(defs, profileInfo, store.id);
@@ -37,7 +40,9 @@ export default function Milestones({
   const milestoneItems = uniqBy(
     [...milestonesForCharacter(defs, profileInfo, store), ...profileMilestones],
     (m) => m.milestoneHash,
-  ).flatMap((milestone) => milestoneToItems(milestone, defs, buckets, store));
+  )
+    .filter((m) => !weeklyOnly || m.endDate)
+    .flatMap((milestone) => milestoneToItems(milestone, defs, buckets, store));
 
   const milestonesByPower = Map.groupBy(milestoneItems, (m) => {
     for (const reward of m.pursuit?.rewards ?? []) {

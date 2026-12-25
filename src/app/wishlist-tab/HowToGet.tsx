@@ -7,6 +7,7 @@ import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors'
 import { useD2Definitions } from 'app/manifest/selectors';
 import { accountRoute } from 'app/routes';
 import { RootState } from 'app/store/types';
+import { weekend } from 'app/today/today';
 import { useLoadVendors } from 'app/vendors/hooks';
 import { characterVendorItemsSelector } from 'app/vendors/selectors';
 import { useSelector } from 'react-redux';
@@ -45,7 +46,8 @@ export default function HowToGet({
       vendorItems
         .filter((i) => i.hash === hash && i.vendor)
         .map((i) => defs.Vendor.get(i.vendor!.vendorHash)?.displayProperties.name)
-        .filter(Boolean),
+        // Bungie keeps sending Xûr's old stock after he leaves
+        .filter((name) => name && (name !== 'Xûr' || weekend(Date.now()).open)),
     ),
   ];
   const listed = wishlist.some((e) => e.hash === hash);

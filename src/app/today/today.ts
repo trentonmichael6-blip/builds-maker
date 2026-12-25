@@ -217,10 +217,12 @@ export function vendorOffers(
   defs: Pick<D2ManifestDefinitions, 'InventoryItem' | 'Vendor'>,
   sales: DestinyVendorsResponse['sales']['data'] | undefined,
   focusing: Record<string, number>,
+  now = Date.now(),
 ): Offer[] {
   if (!sales) {
     return [];
   }
+  const xurIsHere = weekend(now).open;
   const parents = new Map<number, number>();
   for (const [vendor, { saleItems }] of Object.entries(sales)) {
     for (const s of Object.values(saleItems)) {
@@ -248,7 +250,8 @@ export function vendorOffers(
     return Object.values(saleItems).flatMap((s): Offer[] => {
       const output = focusing[s.itemHash];
       const type = defs.InventoryItem.getOptional(s.itemHash)?.itemType;
-      if (!seller || (!output && type !== 2 && type !== 3)) {
+      // Bungie keeps sending Xûr's old stock after he leaves
+      if (!seller || (seller === 'Xûr' && !xurIsHere) || (!output && type !== 2 && type !== 3)) {
         return [];
       }
       return [

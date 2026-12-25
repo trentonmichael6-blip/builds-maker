@@ -405,7 +405,7 @@ export default function TodayPage({ account }: { account: DestinyAccount }) {
             <h3>Rewards you haven&apos;t claimed</h3>
             <div className={styles.milestones}>
               <ErrorBoundary name="TodayMilestones">
-                <Milestones store={store} profileInfo={profile} buckets={buckets} />
+                <Milestones store={store} profileInfo={profile} buckets={buckets} weeklyOnly />
               </ErrorBoundary>
             </div>
           </>
