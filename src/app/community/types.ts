@@ -39,6 +39,9 @@ export interface BuildContent {
   wishlist?: SharedLoadout;
   details: Rolls;
   wishlistDetails?: Rolls;
+  /** For link previews: item names, and the path of a Bungie picture */
+  gear?: string[];
+  preview?: string;
 }
 
 export interface Votes {

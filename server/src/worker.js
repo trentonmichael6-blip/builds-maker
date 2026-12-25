@@ -6,7 +6,10 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged.
  */
+import { buildPage, missingPage } from './page.js';
 import { best, hot } from './rank.js';
+import { parseSetup, setupOut } from './setups.js';
+import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
 
 const DAY = 86_400_000;
 const MODES = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'];
@@ -122,6 +125,11 @@ function parseBuild(b, canVideo) {
     wishlist: cleanLoadout(b.wishlist),
     details: cleanDetails(b.details),
     wishlistDetails: cleanDetails(b.wishlistDetails),
+    // For link previews. The picture can only be one of Bungie's own.
+    gear: (Array.isArray(b.gear) ? b.gear : []).map((g) => text(g, 60, 'An item name')).slice(0, 9),
+    preview: /^\/common\/destiny2_content\/screenshots\/\w+\.jpg$/.test(b.preview ?? '')
+      ? b.preview
+      : undefined,
   };
   if (!body.loadout) {
     throw new Fail(400, 'Pick a loadout for this build.');
@@ -174,9 +182,9 @@ async function handle(req, env) {
   const path = url.pathname.replace(/\/$/, '').split('/').slice(1);
   const now = Date.now();
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
-  const body = async () => {
+  const body = async (max = 60_000) => {
     const raw = await req.text();
-    if (raw.length > 60_000) {
+    if (raw.length > max) {
       throw new Fail(413, 'That is too big to save.');
     }
     try {
@@ -277,6 +285,143 @@ async function handle(req, env) {
     return { id: me.id, name: me.name, admin: me.admin, creator: me.creator };
   }
 
+  if (root === 'me' && !key && m === 'PUT') {
+    need();
+    if (!me.creator) {
+      throw new Fail(403, 'Only creators can fill in a page.');
+    }
+    const p = await body();
+    const youtube = text(p.youtube, 120, 'The YouTube link');
+    if (
+      youtube &&
+      !/^https:\/\/(www\.)?youtube\.com\/(@[\w.-]+|channel\/[\w-]+|c\/[\w-]+)\/?$/.test(youtube)
+    ) {
+      throw new Fail(400, 'Use the link to your channel, like https://youtube.com/@name');
+    }
+    await q(
+      'INSERT INTO profiles (id, bio, youtube) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET bio = excluded.bio, youtube = excluded.youtube',
+      me.id,
+      text(p.bio, 300, 'The bio'),
+      youtube,
+    ).run();
+    return { ok: true };
+  }
+
+  if (root === 'sync' && m === 'DELETE') {
+    need();
+    await db.batch([
+      q('DELETE FROM sync WHERE user = ?', me.id),
+      q('DELETE FROM sync_state WHERE user = ?', me.id),
+    ]);
+    return { ok: true };
+  }
+
+  if (root === 'sync' && m === 'POST') {
+    need();
+    const p = await body(1_600_000);
+    const since = Number.isInteger(p.since) && p.since > 0 ? p.since : 0;
+    const changes = readChanges(p.changes);
+    if (typeof changes === 'string') {
+      throw new Fail(400, changes);
+    }
+    const state = await q('SELECT rev FROM sync_state WHERE user = ?', me.id).first();
+    if (since > (state?.rev ?? 0)) {
+      // The saved copy was erased, or this is a different server. Start over.
+      return { rev: 0, reset: true, rows: [] };
+    }
+    if (!changes.length && since === (state?.rev ?? 0)) {
+      return { rev: since, rows: [] };
+    }
+    if (changes.length) {
+      const size = await q(
+        'SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(value)), 0) AS bytes FROM sync WHERE user = ?',
+        me.id,
+      ).first();
+      const adding = changes.reduce((n, c) => n + c[2].length, 0);
+      if (size.n + changes.length > MAX_ROWS || size.bytes + adding > MAX_BYTES) {
+        throw new Fail(413, 'Your sync space is full. Delete some old loadouts or drafts.');
+      }
+    }
+    // One transaction, so a push is never half seen by another browser
+    const results = await db.batch([
+      ...(changes.length
+        ? [
+            q(
+              'INSERT INTO sync_state (user, rev) VALUES (?, 1) ON CONFLICT (user) DO UPDATE SET rev = rev + 1',
+              me.id,
+            ),
+            q(PUSH, me.id, JSON.stringify(changes), since, p.first ? 1 : 0),
+          ]
+        : []),
+      q('SELECT rev FROM sync_state WHERE user = ?', me.id),
+      q(
+        `SELECT kind, key, value FROM sync WHERE user = ?1 AND rev > ?2
+         AND (?3 = 0 OR rev < (SELECT rev FROM sync_state WHERE user = ?1))`,
+        me.id,
+        since,
+        changes.length ? 1 : 0,
+      ),
+    ]);
+    return {
+      rev: results.at(-2).results[0]?.rev ?? 0,
+      rows: results.at(-1).results.map((r) => ({ ...r, value: r.value || null })),
+    };
+  }
+
+  if (root === 'users' && key && !sub && m === 'GET') {
+    const u = await q(
+      `SELECT u.id, u.name, p.bio, p.youtube,
+         (u.id = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = u.id)) AS creator,
+         (SELECT COUNT(*) FROM follows WHERE creator = u.id) AS followers,
+         EXISTS (SELECT 1 FROM follows WHERE creator = u.id AND user = ?3) AS following,
+         (SELECT COUNT(*) FROM builds WHERE author = u.id AND hidden = 0) AS builds,
+         (SELECT COALESCE(SUM(up), 0) FROM builds WHERE author = u.id AND hidden = 0) AS up
+       FROM users u LEFT JOIN profiles p ON p.id = u.id WHERE u.id = ?1 AND u.banned = 0`,
+      key,
+      env.ADMIN_ID ?? '',
+      me?.id ?? '',
+    ).first();
+    if (!u) {
+      throw new Fail(404, "That person isn't here.");
+    }
+    return {
+      ...u,
+      // Someone who is no longer a creator keeps their builds, not their page text
+      bio: u.creator ? (u.bio ?? '') : '',
+      youtube: u.creator ? (u.youtube ?? '') : '',
+      creator: Boolean(u.creator),
+      following: Boolean(u.following),
+    };
+  }
+
+  if (root === 'users' && key && sub === 'follow' && m === 'POST') {
+    need();
+    if (key === me.id) {
+      throw new Fail(400, "You can't follow yourself.");
+    }
+    const { on } = await body();
+    if (on) {
+      const target = await q('SELECT id FROM users WHERE id = ? AND banned = 0', key).first();
+      if (!target) {
+        throw new Fail(404, "That person isn't here.");
+      }
+      const n = await q('SELECT COUNT(*) AS n FROM follows WHERE user = ?', me.id).first();
+      if (n.n >= 500) {
+        throw new Fail(400, 'You can follow up to 500 people.');
+      }
+      await q(
+        'INSERT OR IGNORE INTO follows (user, creator, created) VALUES (?, ?, ?)',
+        me.id,
+        key,
+        now,
+      ).run();
+    } else {
+      await q('DELETE FROM follows WHERE user = ? AND creator = ?', me.id, key).run();
+    }
+    const n = await q('SELECT COUNT(*) AS n FROM follows WHERE creator = ?', key).first();
+    return { following: Boolean(on), followers: n.n };
+  }
+
   // The site owner decides who can add videos
   if (root === 'creators' && key && m === 'POST') {
     need();
@@ -308,6 +453,13 @@ async function handle(req, env) {
       q('DELETE FROM reports WHERE user = ?', me.id),
       q('DELETE FROM sessions WHERE user = ?', me.id),
       q('DELETE FROM creators WHERE id = ?', me.id),
+      q('DELETE FROM profiles WHERE id = ?', me.id),
+      q('DELETE FROM follows WHERE user = ? OR creator = ?', me.id, me.id),
+      q('DELETE FROM setup_votes WHERE setup IN (SELECT id FROM setups WHERE author = ?)', me.id),
+      q('DELETE FROM setup_votes WHERE user = ?', me.id),
+      q('DELETE FROM setups WHERE author = ?', me.id),
+      q('DELETE FROM sync WHERE user = ?', me.id),
+      q('DELETE FROM sync_state WHERE user = ?', me.id),
       q('DELETE FROM users WHERE id = ? AND banned = 0', me.id),
     ]);
     for (const b of touched.slice(0, 15)) {
@@ -352,6 +504,11 @@ async function handle(req, env) {
     if (/^[012]$/.test(p.get('class') ?? '')) {
       where.push('b.class IN (?, 3)');
       args.push(Number(p.get('class')));
+    }
+    if (p.get('following')) {
+      need();
+      where.push('b.author IN (SELECT creator FROM follows WHERE user = ?)');
+      args.push(me.id);
     }
     if (p.get('author')) {
       where.push('b.author = ?');
@@ -551,6 +708,105 @@ async function handle(req, env) {
     }
   }
 
+  if (root === 'setups' && !key && m === 'GET') {
+    const p = url.searchParams;
+    const where = [me?.admin ? '1 = 1' : 's.hidden = 0'];
+    const args = [];
+    for (const [name, max] of [
+      ['platform', 12],
+      ['input', 20],
+      ['aim', 6],
+    ]) {
+      if (p.get(name)) {
+        where.push(`s.${name} = ?`);
+        args.push(p.get(name).slice(0, max));
+      }
+    }
+    if (p.get('mine')) {
+      need();
+      where.push('s.author = ?');
+      args.push(me.id);
+    }
+    for (const w of (p.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5)) {
+      where.push("s.search LIKE ? ESCAPE '\\'");
+      args.push(`%${w.slice(0, 30).replace(/[%_\\]/g, '\\$&')}%`);
+    }
+    const sort = { new: 'updated', fps: 'fps' }[p.get('sort')] ?? 'helpful';
+    const rows = await q(
+      `SELECT s.*, u.name, s.author = ? AS mine,
+         EXISTS (SELECT 1 FROM setup_votes WHERE setup = s.id AND user = ?) AS my_h
+       FROM setups s JOIN users u ON u.id = s.author
+       WHERE ${where.join(' AND ')} ORDER BY s.${sort} DESC, s.updated DESC LIMIT 60`,
+      me?.id ?? '',
+      me?.id ?? '',
+      ...args,
+    ).all();
+    return { setups: rows.results.map(setupOut) };
+  }
+
+  // One setup per platform, so saving again updates it
+  if (root === 'setups' && !key && m === 'PUT') {
+    need();
+    const s = parseSetup(await body(), text, (message) => new Fail(400, message));
+    await q(
+      `INSERT INTO setups (id, author, platform, input, aim, body, search, fps, created, updated)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
+       ON CONFLICT (author, platform) DO UPDATE SET input = excluded.input, aim = excluded.aim,
+         body = excluded.body, search = excluded.search, fps = excluded.fps, updated = excluded.updated`,
+      id(),
+      me.id,
+      s.platform,
+      s.input,
+      s.aim,
+      s.json,
+      s.search,
+      s.fps,
+      now,
+    ).run();
+    return { ok: true };
+  }
+
+  if (root === 'setups' && key) {
+    need();
+    const s = await q('SELECT * FROM setups WHERE id = ?', key).first();
+    if (!s || (s.hidden && s.author !== me.id && !me.admin)) {
+      throw new Fail(404, 'That setup is gone.');
+    }
+    if (!sub && m === 'DELETE') {
+      if (s.author !== me.id && !me.admin) {
+        throw new Fail(403, 'You can only delete your own setup.');
+      }
+      await db.batch([
+        q('DELETE FROM setup_votes WHERE setup = ?', key),
+        q('DELETE FROM reports WHERE target = ?', key),
+        q('DELETE FROM setups WHERE id = ?', key),
+      ]);
+      return { ok: true };
+    }
+    if (!sub && m === 'PATCH' && me.admin) {
+      const { hidden } = await body();
+      await db.batch([
+        q('UPDATE setups SET hidden = ?, reports = 0 WHERE id = ?', hidden ? 1 : 0, key),
+        q('DELETE FROM reports WHERE target = ?', key),
+      ]);
+      return { ok: true };
+    }
+    if (sub === 'helpful' && m === 'POST') {
+      if (s.author === me.id) {
+        throw new Fail(400, "You can't vote for your own setup.");
+      }
+      const { on } = await body();
+      await (
+        on
+          ? q('INSERT OR IGNORE INTO setup_votes (setup, user) VALUES (?, ?)', key, me.id)
+          : q('DELETE FROM setup_votes WHERE setup = ? AND user = ?', key, me.id)
+      ).run();
+      const n = await q('SELECT COUNT(*) AS n FROM setup_votes WHERE setup = ?', key).first();
+      await q('UPDATE setups SET helpful = ? WHERE id = ?', n.n, key).run();
+      return { helpful: n.n, myHelpful: Boolean(on) };
+    }
+  }
+
   if (root === 'comments' && key) {
     need();
     const c = await q('SELECT * FROM comments WHERE id = ? AND deleted = 0', key).first();
@@ -597,7 +853,7 @@ async function handle(req, env) {
   if (root === 'reports' && m === 'POST') {
     need();
     const r = await body();
-    const table = r.kind === 'comment' ? 'comments' : 'builds';
+    const table = { comment: 'comments', setup: 'setups' }[r.kind] ?? 'builds';
     const target = await q(`SELECT id FROM ${table} WHERE id = ?`, String(r.target)).first();
     if (!target) {
       throw new Fail(404, 'That is already gone.');
@@ -642,12 +898,34 @@ async function handle(req, env) {
       q('UPDATE users SET banned = 1 WHERE id = ?', key),
       q('UPDATE builds SET hidden = 1 WHERE author = ?', key),
       q('UPDATE comments SET hidden = 1 WHERE author = ?', key),
+      q('UPDATE setups SET hidden = 1 WHERE author = ?', key),
       q('DELETE FROM sessions WHERE user = ?', key),
     ]);
     return { ok: true };
   }
 
   throw new Fail(404, 'Nothing here.');
+}
+
+async function sharePage(key, env, origin) {
+  const row = await env.DB.prepare(
+    `SELECT b.*, u.name, 0 AS my_v, 0 AS my_fun, 0 AS creator
+     FROM builds b JOIN users u ON u.id = b.author WHERE b.id = ? AND b.hidden = 0`,
+  )
+    .bind(key)
+    .first();
+  const home = env.SITE_URL ?? `${(env.SITE_ORIGIN ?? '').split(',')[0]}/`;
+  return new Response(row ? buildPage(card(row), `${origin}/b/${key}`, home) : missingPage(home), {
+    status: row ? 200 : 404,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Content-Security-Policy':
+        "default-src 'none'; img-src https://www.bungie.net https://i.ytimg.com; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+    },
+  });
 }
 
 export default {
@@ -672,6 +950,11 @@ export default {
       return new Response(null, { status: 204, headers });
     }
     try {
+      const { pathname, origin: self } = new URL(req.url);
+      const shared = /^\/b\/(\w{1,32})$/.exec(pathname)?.[1];
+      if (shared && (req.method === 'GET' || req.method === 'HEAD')) {
+        return await sharePage(shared, env, self);
+      }
       return new Response(JSON.stringify(await handle(req, env)), { headers });
     } catch (e) {
       const status = e instanceof Fail ? e.status : 500;

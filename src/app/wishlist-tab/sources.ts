@@ -1,4 +1,5 @@
 import { D2ManifestDefinitions } from 'app/destiny2/d2-definitions';
+import { vendorName } from 'app/today/today';
 import { weakMemoize } from 'app/utils/memoize';
 import { TierType } from 'bungie-api-ts/destiny2';
 import focusingOutputs from 'data/d2/focusing-item-outputs.json';
@@ -24,7 +25,7 @@ const vagueVendors =
 const vendorIndex = weakMemoize((defs: D2ManifestDefinitions) => {
   const index = new Map<number, Set<string>>();
   for (const v of Object.values(defs.Vendor.getAll())) {
-    const name = v.displayProperties?.name ?? '';
+    const name = vendorName(v.displayProperties?.name) ?? '';
     if (!name || vagueVendors.test(name)) {
       continue;
     }

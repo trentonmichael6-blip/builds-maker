@@ -11,6 +11,7 @@ interface CssExports {
   'text': string;
   'unsure': string;
   'upgrade': string;
+  'weaker': string;
   'wishlist': string;
 }
 export const cssExports: CssExports;

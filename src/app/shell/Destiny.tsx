@@ -83,6 +83,10 @@ const WishlistPage = lazy(
 );
 
 const ScrollPage = lazy(() => import(/* webpackChunkName: "scroll" */ 'app/scroll/ScrollPage'));
+const CreatorPage = lazy(
+  () => import(/* webpackChunkName: "builds" */ 'app/community/CreatorPage'),
+);
+const SetupsPage = lazy(() => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage'));
 const TodayPage = lazy(() => import(/* webpackChunkName: "today" */ 'app/today/TodayPage'));
 const FinderPage = lazy(
   () => import(/* webpackChunkName: "finder" */ 'app/build-finder/FinderPage'),
@@ -309,6 +313,26 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="matches" key="matches">
                     <MatchesPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="creators/:personId"
+                element={
+                  <ErrorBoundary name="creator" key="creator">
+                    <CreatorPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="setups"
+                element={
+                  <ErrorBoundary name="setups" key="setups">
+                    <SetupsPage account={account} />
                   </ErrorBoundary>
                 }
               />

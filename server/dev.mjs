@@ -30,6 +30,7 @@ const mf = new Miniflare({
     WEB_API_KEY: 'x',
     ADMIN_ID: '1',
     SITE_ORIGIN: process.env.SITE_ORIGIN ?? 'https://localhost:8444',
+    SITE_URL: `${process.env.SITE_ORIGIN ?? 'https://localhost:8444'}/builds-maker/`,
     BUNGIE_ORIGIN: `http://127.0.0.1:${port + 1}`,
   },
 });

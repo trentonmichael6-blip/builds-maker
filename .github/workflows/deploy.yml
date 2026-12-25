@@ -46,6 +46,7 @@ jobs:
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           ADMIN_ID: ${{ vars.ADMIN_ID || '35421148' }}
           SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::notice::Posting is off. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to turn it on."
@@ -58,6 +59,8 @@ jobs:
           VERSION: 0.1.${{ github.run_number }}
           PR_BUILD: '1'
           BUILDS_API_URL: ${{ steps.api.outputs.url }}
+          # A tip page link. Leave the variable unset until Bungie agrees in writing.
+          SUPPORT_URL: ${{ vars.SUPPORT_URL }}
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           WEB_OAUTH_CLIENT_ID: ${{ secrets.WEB_OAUTH_CLIENT_ID }}
           WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}

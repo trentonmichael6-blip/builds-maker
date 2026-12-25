@@ -10,6 +10,7 @@ import { errorMessage } from 'app/utils/errors';
 import { errorLog, infoLog } from 'app/utils/log';
 import { once } from 'es-toolkit';
 import { clearWishLists, loadWishLists, touchWishLists } from './actions';
+import { PackedRolls, unpackRolls } from './pack';
 import type { WishListsState } from './reducer';
 import { wishListsSelector } from './selectors';
 import { WishListAndInfo } from './types';
@@ -149,7 +150,11 @@ function loadWishListAndInfoFromIndexedDB(): ThunkResult {
     }
 
     try {
-      const wishListState = await get<WishListsState>('wishlist');
+      const wishListState = await get<WishListsState & { packed?: PackedRolls }>('wishlist');
+      if (wishListState?.packed) {
+        wishListState.wishListAndInfo.wishListRolls = unpackRolls(wishListState.packed);
+        delete wishListState.packed;
+      }
 
       if (getState().wishLists.loaded) {
         return;

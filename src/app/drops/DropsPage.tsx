@@ -21,13 +21,22 @@ import { usePageTitle } from 'app/utils/hooks';
 import { isKillTrackerSocket } from 'app/utils/item-utils';
 import { getSocketsByIndexes, getWeaponSockets } from 'app/utils/socket-utils';
 import { WishlistEntry, matchesRoll, useWishlist } from 'app/wishlist-tab/wishlist';
-import { wishListFunctionSelector } from 'app/wishlists/selectors';
+import { wishListFunctionSelector, wishListsByHashSelector } from 'app/wishlists/selectors';
+import { WishListRoll } from 'app/wishlists/types';
 import { InventoryWishListRoll } from 'app/wishlists/wishlists';
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import * as styles from './DropsPage.m.scss';
-import { DropFacts, Verdict, judge, sameOrBetterPerks, verdictNames } from './verdict';
+import {
+  DropFacts,
+  Verdict,
+  judge,
+  likedPerks,
+  sameOrBetterPerks,
+  strongerPiece,
+  verdictNames,
+} from './verdict';
 
 const PAGE = 30;
 /** How far back "new" goes. Older items belong in the Organizer. */
@@ -42,6 +51,17 @@ function perkColumns(item: DimItem) {
     : [];
 }
 
+/** The two columns that define a weapon roll, by perk name. */
+function mainPerks(item: DimItem) {
+  const sockets = item.sockets && getWeaponSockets(item, {})?.perks;
+  return sockets
+    ? getSocketsByIndexes(item.sockets!, sockets.socketIndexes)
+        .filter((s) => s.plugged?.plugDef.plug.plugCategoryIdentifier === 'frames')
+        .map((s) => s.plugOptions.map((p) => p.plugDef.displayProperties.name))
+        .slice(-2)
+    : [];
+}
+
 export default function DropsPage({ account }: { account: DestinyAccount }) {
   usePageTitle('New Drops');
   const loaded = useLoadStores(account);
@@ -50,6 +70,7 @@ export default function DropsPage({ account }: { account: DestinyAccount }) {
   const getTag = useSelector(getTagSelector);
   const loadouts = useSelector(loadoutsByItemSelector);
   const communityRoll = useSelector(wishListFunctionSelector);
+  const communityLists = useSelector(wishListsByHashSelector);
   const dispatch = useThunkDispatch();
   const [wishlist] = useWishlist();
   const [drafts] = useDrafts();
@@ -68,9 +89,10 @@ export default function DropsPage({ account }: { account: DestinyAccount }) {
       wishlist,
       builds: [...drafts, ...starterBuilds],
       communityRoll,
+      communityLists,
       perkName,
     });
-  }, [defs, allItems, getTag, loadouts, wishlist, drafts, communityRoll]);
+  }, [defs, allItems, getTag, loadouts, wishlist, drafts, communityRoll, communityLists]);
 
   if (!loaded || !defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
@@ -165,6 +187,7 @@ function judgeAll({
   wishlist,
   builds,
   communityRoll,
+  communityLists,
   perkName,
 }: {
   items: DimItem[];
@@ -173,6 +196,7 @@ function judgeAll({
   wishlist: WishlistEntry[];
   builds: Build[];
   communityRoll: (item: DimItem) => InventoryWishListRoll | undefined;
+  communityLists: Map<number, WishListRoll[]>;
   perkName: (hash: number) => string;
 }) {
   const gear = items.filter(
@@ -194,6 +218,35 @@ function judgeAll({
   );
   const kindOf = (p: Piece) => `${p.slot}|${p.classType}|${p.setHash ?? ''}|${p.exotic ?? ''}`;
   const kinds = Map.groupBy(pieces.values(), kindOf);
+
+  // The same gun comes back under a new number each time it is reissued, so go by name
+  const listsByName = Map.groupBy(communityLists.keys(), perkName);
+  // How often the lists ask for each perk on a weapon
+  const votesFor = new Map<string, { votes: Map<string, number>; rolls: number }>();
+  const listVotes = (gun: string) => {
+    let v = votesFor.get(gun);
+    if (!v) {
+      const rolls = (listsByName.get(gun) ?? [])
+        .flatMap((h) => communityLists.get(h) ?? [])
+        .filter((r) => !r.isUndesirable);
+      const votes = new Map<string, number>();
+      for (const r of rolls) {
+        for (const name of new Set(
+          [...r.recommendedPerks].map((p) => perkName(p).replace(/^Enhanced /, '')),
+        )) {
+          votes.set(name, (votes.get(name) ?? 0) + 1);
+        }
+      }
+      v = { votes, rolls: rolls.length };
+      votesFor.set(gun, v);
+    }
+    return v;
+  };
+  const liked = (item: DimItem) => {
+    const { votes, rolls } = listVotes(item.name);
+    const columns = mainPerks(item);
+    return rolls && columns.length === 2 ? likedPerks(columns, votes, rolls) : undefined;
+  };
 
   const facts = (item: DimItem): DropFacts => {
     const isArmor = Boolean(item.bucket.inArmor);
@@ -238,12 +291,17 @@ function judgeAll({
         }
       }
       const by = beaten.get(item.id);
+      const stronger = piece.exotic ? undefined : strongerPiece(piece, others);
       return {
         ...base,
         upgrades: [...upgrades],
         otherCopies: others.length,
         beatenBy: by && byId.get(by.id)?.name,
         higherPower: by && item.power > by.power,
+        strongerPiece: stronger && {
+          name: byId.get(stronger.piece.id)?.name ?? 'other piece',
+          by: stronger.by,
+        },
         nearCopy: byId.get(others.find((o) => isSimilar(o, piece))?.id ?? '')?.name,
         totals: others.length
           ? { mine: total(piece), best: Math.max(...others.map(total)) }
@@ -265,10 +323,17 @@ function judgeAll({
         acquisitionRecencyComparator(item, o) < 0
       );
     });
+    const mineLiked = item.isExotic ? undefined : liked(item);
+    const best = others
+      .filter((o) => o.tier >= item.tier)
+      .map((o) => liked(o) ?? [])
+      .sort((a, b) => b.length - a.length)[0];
     return {
       ...base,
       upgrades: [...upgrades],
       otherCopies: others.length,
+      perks: mineLiked && { liked: mineLiked, best },
+      mainPerks: mainPerks(item).map((c) => c.join(' or ')),
       community: roll && (roll.isUndesirable ? 'bad' : 'good'),
       beatenBy: by?.name,
       higherPower: by && item.power > by.power,

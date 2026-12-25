@@ -234,6 +234,10 @@ export const dimApi = (
           };
     }
 
+    // Doesn't touch the update queue: replaying old local edits would undo newer ones
+    case getType(actions.profilesSynced):
+      return { ...state, profiles: { ...state.profiles, ...action.payload } };
+
     case getType(actions.profileLoaded): {
       const { profileResponse, account } = action.payload;
       return profileLoaded(state, profileResponse, account);

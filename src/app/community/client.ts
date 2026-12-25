@@ -1,4 +1,5 @@
 import { getActiveToken } from 'app/bungie-api/authenticated-fetch';
+import { Setup } from 'app/setups/options';
 import { useLocalSetting } from 'app/utils/local-setting';
 import starters from './starters.json';
 import { Build, Comment, Mode, Sort, Votes } from './types';
@@ -60,6 +61,9 @@ async function signIn() {
   return session;
 }
 
+/** Sign in to the community server if needed, and say who that is. */
+export const ensureSession = async () => getSession() ?? (await signIn());
+
 async function act<T>(method: string, path: string, body?: unknown): Promise<T> {
   const session = getSession() ?? (await signIn());
   try {
@@ -83,6 +87,19 @@ export interface ListQuery {
   page: number;
   author?: string;
   video?: boolean;
+  following?: boolean;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  creator: boolean;
+  bio: string;
+  youtube: string;
+  followers: number;
+  following: boolean;
+  builds: number;
+  up: number;
 }
 
 export const listBuilds = (l: ListQuery) =>
@@ -95,6 +112,7 @@ export const listBuilds = (l: ListQuery) =>
       page: String(l.page),
       author: l.author ?? '',
       video: l.video ? '1' : '',
+      following: l.following ? '1' : '',
     }).toString()}`,
   );
 /** What the signed-in person may do. Undefined when they haven't signed in here yet. */
@@ -102,6 +120,10 @@ export const getMe = async () =>
   getSession()
     ? read<{ id: string; name: string; admin: boolean; creator: boolean }>('/me')
     : undefined;
+export const getPerson = (id: string) => read<Person>(`/users/${encodeURIComponent(id)}`);
+export const followPerson = (id: string, on: boolean) =>
+  act<{ following: boolean; followers: number }>('POST', `/users/${id}/follow`, { on });
+export const saveMyPage = (page: { bio: string; youtube: string }) => act('PUT', '/me', page);
 export const setCreator = (id: string, on: boolean) => act('POST', `/creators/${id}`, { on });
 export const getBuild = (id: string) => read<Build>(`/builds/${encodeURIComponent(id)}`);
 export const publishBuild = (b: unknown) => act<{ id: string }>('POST', '/builds', b);
@@ -118,7 +140,26 @@ export const postComment = (id: string, text: string, parent?: string) =>
 export const deleteComment = (id: string) => act('DELETE', `/comments/${id}`);
 export const voteComment = (id: string, v: number) =>
   act<{ up: number; down: number; myVote: number }>('POST', `/comments/${id}/vote`, { v });
-export const report = (kind: 'build' | 'comment', target: string, reason: string) =>
+export interface SyncRow {
+  kind: string;
+  key: string;
+  /** null means it was deleted */
+  value: string | null;
+}
+export const pushSync = (since: number, first: boolean, changes: SyncRow[]) =>
+  act<{ rev: number; reset?: boolean; rows: SyncRow[] }>('POST', '/sync', {
+    since,
+    first,
+    changes,
+  });
+export const eraseSync = () => act('DELETE', '/sync');
+export const listSetups = (f: Record<string, string>) =>
+  read<{ setups: Setup[] }>(`/setups?${new URLSearchParams(f).toString()}`).then((r) => r.setups);
+export const saveSetup = (s: unknown) => act('PUT', '/setups', s);
+export const deleteSetup = (id: string) => act('DELETE', `/setups/${id}`);
+export const helpfulSetup = (id: string, on: boolean) =>
+  act<{ helpful: number; myHelpful: boolean }>('POST', `/setups/${id}/helpful`, { on });
+export const report = (kind: 'build' | 'comment' | 'setup', target: string, reason: string) =>
   act('POST', '/reports', { kind, target, reason });
 export const banUser = (id: string) => act('POST', `/ban/${id}`, {});
 export const eraseMyPosts = async () => {

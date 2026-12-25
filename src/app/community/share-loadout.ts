@@ -33,10 +33,9 @@ export function shareLoadout(
   defs: D2ManifestDefinitions,
   loadout: Loadout,
   allItems: DimItem[],
-): { loadout: SharedLoadout; details: Rolls; itemNames: string } {
+): { loadout: SharedLoadout; details: Rolls } {
   const api = convertDimLoadoutToApiLoadout(loadout);
   const details: Rolls = {};
-  const names: string[] = [];
   const equipped: SharedLoadout['equipped'] = [];
   for (const i of api.equipped) {
     const bucket = bucketOf(defs, i.hash);
@@ -47,7 +46,6 @@ export function shareLoadout(
       hash: i.hash,
       ...(i.socketOverrides && { socketOverrides: i.socketOverrides }),
     });
-    names.push(defs.InventoryItem.get(i.hash).displayProperties.name);
     const mine = allItems.find((x) => x.id === i.id);
     if (weaponBuckets.includes(bucket)) {
       const category = mine && getWeaponSockets(mine, {})?.perks;
@@ -72,7 +70,6 @@ export function shareLoadout(
       exoticArmorHash: api.parameters?.exoticArmorHash,
     },
     details,
-    itemNames: names.join(' '),
   };
 }
 
@@ -88,4 +85,17 @@ export function toLoadout(build: Build, shared: SharedLoadout, name: string): Lo
     unequipped: [],
     parameters: { mods: shared.mods, exoticArmorHash: shared.exoticArmorHash },
   });
+}
+
+/** What a link preview needs: item names, and one of Bungie's own pictures of a weapon. */
+export function previewOf(defs: D2ManifestDefinitions, shared: SharedLoadout) {
+  const def = (bucket: number) =>
+    defs.InventoryItem.getOptional(
+      shared.equipped.find((i) => bucketOf(defs, i.hash) === bucket)?.hash ?? 0,
+    );
+  const items = [...weaponBuckets, ...armorBuckets].map(def).filter((d) => d !== undefined);
+  return {
+    gear: items.map((d) => d.displayProperties.name),
+    preview: items.find((d) => d.itemType === 3 && d.screenshot)?.screenshot,
+  };
 }

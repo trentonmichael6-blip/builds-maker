@@ -91,7 +91,7 @@ export default function DimApiSettings() {
   return (
     <section className={styles.storage} id="storage">
       {confirmDialog}
-      <h2>{t('Storage.MenuTitle')}</h2>
+      <h2>Backups</h2>
 
       {$featureFlags.dimSync && (
         <div className={settingClass}>

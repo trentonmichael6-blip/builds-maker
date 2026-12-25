@@ -36,6 +36,9 @@ const Debug = lazy(
 const Privacy = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Privacy'),
 );
+const Support = lazy(
+  () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Support'),
+);
 const About = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/About'),
 );
@@ -72,6 +75,7 @@ export default function App() {
                   </ErrorBoundary>
                 }
               />
+              <Route path="support" element={<Support />} />
               <Route
                 path="privacy"
                 element={
@@ -137,6 +141,7 @@ export default function App() {
                 <>
                   <Route path="armory/*" element={<DefaultAccount />} />
                   <Route path="builds/*" element={<DefaultAccount />} />
+                  <Route path="creators/*" element={<DefaultAccount />} />
                   <Route path=":membershipId/:destinyVersion/*" element={<Destiny />} />
                   <Route path="*" element={<DefaultAccount />} />
                 </>

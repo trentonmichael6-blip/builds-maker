@@ -15,12 +15,20 @@ export default function Privacy() {
         Your sign-in token, loadouts, tags, scores, wishlist, match log and settings are stored in
         this browser. There are no analytics and no ads.
       </p>
+      <h2>Sync</h2>
+      <p>
+        Sync is off until you turn it on. When it is on, the Builds Maker server keeps a copy of
+        your loadouts, tags, wishlist, scores, build drafts and match log so your other devices can
+        load them. Only your own sign-in can read it. You can turn it off or delete the copy in
+        Settings.
+      </p>
       <h2>Community builds</h2>
       <p>
         The first time you post, vote, comment or report, your browser sends your Bungie sign-in to
         the Builds Maker server once, so it can ask Bungie.net who you are. It is not saved. The
-        server keeps your Bungie name and ID, what you post, and your votes. Your name shows on
-        builds and comments. Votes are counted but not shown with your name.
+        server keeps your Bungie name and ID, what you post (setups included), who you follow, and
+        your votes. Your name shows on builds and comments. Votes are counted but not shown with
+        your name.
       </p>
       <p>
         Builds only include the items, perks, stats and mods in the loadout you pick. You can delete
@@ -48,7 +56,11 @@ function EraseButton() {
     return null;
   }
   const erase = async () => {
-    if (await confirm("Delete all your builds, comments and votes? This can't be undone.")) {
+    if (
+      await confirm(
+        "Delete all your builds, comments, votes, follows and synced data? This can't be undone.",
+      )
+    ) {
       try {
         await eraseMyPosts();
         showNotification({ type: 'success', title: 'Everything you posted was deleted' });

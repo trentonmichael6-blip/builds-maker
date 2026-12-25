@@ -41,6 +41,15 @@ import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from './share-loadou
 import { Build } from './types';
 import { youtube } from './video';
 
+/** Starter builds and drafts have no page to go to. */
+function AuthorLink({ build }: { build: Build }) {
+  return build.starter || build.draft || !build.author.id ? (
+    <>{build.author.name}</>
+  ) : (
+    <Link to={`../creators/${build.author.id}`}>{build.author.name}</Link>
+  );
+}
+
 export default function BuildPage({ account }: { account: DestinyAccount }) {
   const { buildId = '' } = useParams();
   const navigate = useNavigate();
@@ -205,7 +214,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
             ))}
           </span>
           <p className={styles.dim}>
-            by {build.author.name}
+            by <AuthorLink build={build} />
             {build.author.creator && ' (creator)'}, updated{' '}
             {new Date(build.updated).toLocaleDateString()}
           </p>
@@ -228,7 +237,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
           Add what I need to wishlist ({missing.length})
         </button>
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
-          Share image
+          Share
         </button>
         <Link className="dim-button" to={`../matches?build=${build.id}`}>
           Test it

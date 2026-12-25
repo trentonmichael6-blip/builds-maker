@@ -42,6 +42,10 @@ export function weekend(now: number) {
   return ends < starts ? { open: true, changes: ends } : { open: false, changes: starts };
 }
 
+/** Xûr's shelves are vendors of their own with other names */
+export const vendorName = (name: string | undefined) =>
+  name && /^Strange Gear|^More Strange/.test(name) ? 'Xûr' : name;
+
 export type Status = 'on' | 'off' | 'unknown';
 
 /**
@@ -243,7 +247,7 @@ export function vendorOffers(
   return Object.entries(sales).flatMap(([key, { saleItems }]) => {
     const vendorHash = Number(key);
     const top = root(vendorHash);
-    const seller = defs.Vendor.getOptional(top)?.displayProperties?.name;
+    const seller = vendorName(defs.Vendor.getOptional(top)?.displayProperties?.name);
     const permanent = [vendorHash, top].some((v) =>
       /EXOTIC_ARCHIVE|SEASONS/.test(defs.Vendor.getOptional(v)?.vendorIdentifier ?? ''),
     );

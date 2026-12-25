@@ -53,13 +53,14 @@ form.set(
           { type: 'secret_text', name: 'WEB_API_KEY', text: env.WEB_API_KEY },
           { type: 'plain_text', name: 'ADMIN_ID', text: env.ADMIN_ID ?? '' },
           { type: 'plain_text', name: 'SITE_ORIGIN', text: env.SITE_ORIGIN.toLowerCase() },
+          { type: 'plain_text', name: 'SITE_URL', text: env.SITE_URL },
         ],
       }),
     ],
     { type: 'application/json' },
   ),
 );
-for (const f of ['worker.js', 'rank.js']) {
+for (const f of ['worker.js', 'rank.js', 'page.js', 'sync.js', 'setups.js']) {
   form.set(
     f,
     new File([fs.readFileSync(new URL(`src/${f}`, here))], f, {

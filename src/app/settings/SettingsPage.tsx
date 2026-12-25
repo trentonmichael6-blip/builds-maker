@@ -16,6 +16,7 @@ import SoundSettings from 'app/sounds/SoundSettings';
 import DimApiSettings from 'app/storage/DimApiSettings';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import StreamDeckSettings from 'app/stream-deck/StreamDeckSettings/StreamDeckSettings';
+import { SyncSettings } from 'app/sync/Sync';
 import { clearAppBadge } from 'app/utils/app-badge';
 import { compact } from 'app/utils/collections';
 import { compareByIndex } from 'app/utils/comparators';
@@ -246,7 +247,8 @@ export default function SettingsPage() {
     { id: 'items', title: t('Settings.Items') },
     { id: 'sounds', title: 'Sounds' },
     $featureFlags.wishLists ? { id: 'wishlist', title: t('WishListRoll.Header') } : undefined,
-    { id: 'storage', title: t('Storage.MenuTitle') },
+    { id: 'sync', title: 'Sync' },
+    { id: 'storage', title: 'Backups' },
     { id: 'spreadsheets', title: t('Settings.Data') },
     $featureFlags.elgatoStreamDeck && !isPhonePortrait
       ? { id: 'stream-deck', title: 'Elgato Stream Deck' }
@@ -606,6 +608,8 @@ export default function SettingsPage() {
           </section>
 
           {$featureFlags.wishLists && <WishListSettings />}
+
+          <SyncSettings />
 
           <ErrorBoundary name="StorageSettings">
             <DimApiSettings />

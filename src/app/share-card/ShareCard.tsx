@@ -120,7 +120,11 @@ export default function ShareCard({
       });
     }
   };
-  const link = `${siteUrl()}builds/${build.id}`;
+  // The server's page has the preview that chat apps show. Starter builds only live here.
+  const link =
+    $BUILDS_API_URL && !build.starter
+      ? `${$BUILDS_API_URL}/b/${build.id}`
+      : `${siteUrl()}builds/${build.id}`;
 
   return (
     <Sheet onClose={onClose} header={<h1 className={styles.title}>Share {build.title}</h1>}>

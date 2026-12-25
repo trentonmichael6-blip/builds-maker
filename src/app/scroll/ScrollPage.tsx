@@ -194,7 +194,12 @@ function Slide({
               ))}
           </div>
           <p className={styles.by}>
-            {build.mode}, by {build.author.name}
+            {build.mode}, by{' '}
+            {build.starter ? (
+              build.author.name
+            ) : (
+              <Link to={`../creators/${build.author.id}`}>{build.author.name}</Link>
+            )}
           </p>
           <div className={styles.buttons}>
             <Link className="dim-button" to={`../builds/${build.id}`}>

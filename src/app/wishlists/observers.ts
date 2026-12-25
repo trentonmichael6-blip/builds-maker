@@ -1,5 +1,6 @@
 import { set } from 'app/storage/idb-keyval';
 import { StoreObserver } from 'app/store/observerMiddleware';
+import { packRolls } from './pack';
 import { WishListsState } from './reducer';
 
 export function createWishlistObserver(): StoreObserver<WishListsState> {
@@ -9,7 +10,8 @@ export function createWishlistObserver(): StoreObserver<WishListsState> {
     sideEffect: ({ current }) => {
       if (current.loaded) {
         set('wishlist', {
-          wishListAndInfo: current.wishListAndInfo,
+          wishListAndInfo: { ...current.wishListAndInfo, wishListRolls: [] },
+          packed: packRolls(current.wishListAndInfo.wishListRolls),
           lastFetched: current.lastFetched,
         });
       }

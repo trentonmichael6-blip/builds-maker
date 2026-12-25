@@ -486,3 +486,16 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     }
   }
 }
+
+.creatorHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 8px;
+
+  > div:first-child {
+    max-width: 68ch;
+  }
+}

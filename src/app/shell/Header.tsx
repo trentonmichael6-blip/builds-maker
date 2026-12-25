@@ -12,6 +12,7 @@ import DimApiWarningBanner from 'app/storage/DimApiWarningBanner';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import StreamDeckButton from 'app/stream-deck/StreamDeckButton/StreamDeckButton';
 import { streamDeckEnabledSelector } from 'app/stream-deck/selectors';
+import Sync from 'app/sync/Sync';
 import { isiOSBrowser } from 'app/utils/browsers';
 import { compact } from 'app/utils/collections';
 import { useSetCSSVarToHeight } from 'app/utils/hooks';
@@ -26,6 +27,7 @@ import { useSubscription } from 'use-subscription';
 import ClickOutside from '../dim-ui/ClickOutside';
 import SearchFilter from '../search/SearchFilter';
 import AppInstallBanner from './AppInstallBanner';
+import BottomBar from './BottomBar';
 import * as styles from './Header.m.scss';
 import MenuBadge from './MenuBadge';
 import PostmasterWarningBanner from './PostmasterWarningBanner';
@@ -149,6 +151,11 @@ export default function Header() {
       <NavLink to="/about" className={navLinkClassName}>
         {t('Header.About')}
       </NavLink>
+      {$SUPPORT_URL && (
+        <NavLink to="/support" className={navLinkClassName}>
+          Support the site
+        </NavLink>
+      )}
       {isStandalone && (
         <a className={styles.menuItem} onClick={() => window.location.reload()}>
           {t('Header.ReloadApp')}
@@ -209,6 +216,7 @@ export default function Header() {
           link('wishlist', 'Wishlist'),
           link('matches', 'Match Log'),
           link('tiers', 'Tier List'),
+          link('setups', 'Setups'),
         ],
       },
     ];
@@ -401,6 +409,7 @@ export default function Header() {
           </span>
         )}
         {isPhonePortrait && installable && <AppInstallBanner onClick={installDim} />}
+        <Sync />
         <PostmasterWarningBanner />
         {$featureFlags.warnNoSync && <DimApiWarningBanner />}
         {promptIosPwa && (
@@ -409,6 +418,9 @@ export default function Header() {
           </Sheet>
         )}
       </header>
+      {isPhonePortrait && account?.destinyVersion === 2 && (
+        <BottomBar path={accountRoute(account)} />
+      )}
     </PressTipRoot>
   );
 }

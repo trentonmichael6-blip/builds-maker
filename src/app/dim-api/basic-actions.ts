@@ -34,6 +34,9 @@ export const profileLoadedFromIDB = createAction('dim-api/LOADED_PROFILE_FROM_ID
   ProfileIndexedDBState | undefined
 >();
 
+/** Loadouts and tags that arrived from another of the person's devices */
+export const profilesSynced = createAction('dim-api/PROFILES_SYNCED')<DimApiState['profiles']>();
+
 /** Track or untrack a Triumph */
 export const trackTriumph = createAction('dim-api/TRACK_TRIUMPH')<{
   recordHash: number;

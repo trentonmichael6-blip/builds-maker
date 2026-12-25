@@ -76,3 +76,49 @@ CREATE TABLE IF NOT EXISTS reports (
   created INTEGER NOT NULL,
   PRIMARY KEY (target, user)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS profiles (
+  id TEXT PRIMARY KEY,
+  bio TEXT NOT NULL DEFAULT '',
+  youtube TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS follows (
+  user TEXT NOT NULL,
+  creator TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (user, creator)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS follows_creator ON follows (creator);
+CREATE TABLE IF NOT EXISTS sync_state (
+  user TEXT PRIMARY KEY,
+  rev INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sync (
+  user TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  rev INTEGER NOT NULL,
+  PRIMARY KEY (user, kind, key)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS setups (
+  id TEXT PRIMARY KEY,
+  author TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  input TEXT NOT NULL,
+  aim TEXT NOT NULL,
+  body TEXT NOT NULL,
+  search TEXT NOT NULL,
+  fps INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL,
+  updated INTEGER NOT NULL,
+  helpful INTEGER NOT NULL DEFAULT 0,
+  reports INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (author, platform)
+);
+CREATE INDEX IF NOT EXISTS setups_helpful ON setups (hidden, helpful DESC);
+CREATE TABLE IF NOT EXISTS setup_votes (
+  setup TEXT NOT NULL,
+  user TEXT NOT NULL,
+  PRIMARY KEY (setup, user)
+) WITHOUT ROWID;

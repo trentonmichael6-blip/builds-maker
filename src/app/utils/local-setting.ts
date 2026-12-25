@@ -17,6 +17,28 @@ function read<T>(key: string, fallback: T): T {
   return value as T;
 }
 
+/** Save a value from outside a component, and update everything showing it. */
+export function writeLocalSetting(key: string, value: unknown) {
+  if (value === undefined) {
+    localStorage.removeItem(key);
+  } else {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+  for (const l of listeners) {
+    l();
+  }
+}
+
+/** Hear about every saved value that changes, in this tab or another one. */
+export function onLocalSettingChange(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
 /** A small value that lives in this browser and updates every component using it. */
 export function useLocalSetting<T>(key: string, fallback: T): [T, (value: T) => void] {
   const value = useSyncExternalStore(
@@ -32,10 +54,7 @@ export function useLocalSetting<T>(key: string, fallback: T): [T, (value: T) => 
   );
   const setValue = useCallback(
     (next: T) => {
-      localStorage.setItem(key, JSON.stringify(next));
-      for (const l of listeners) {
-        l();
-      }
+      writeLocalSetting(key, next);
     },
     [key],
   );

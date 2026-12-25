@@ -185,6 +185,151 @@ test('videos are for creators, and only the owner picks creators', async () => {
   assert.equal((await call('GET', '/me', undefined, 4)).creator, false);
 });
 
+const push = (who, since, changes, first) =>
+  call(
+    'POST',
+    '/sync',
+    { since, first, changes: changes.map(([key, value]) => ({ kind: 'loadout', key, value })) },
+    who,
+  );
+const values = (r) => Object.fromEntries(r.rows.map((x) => [x.key, x.value]));
+
+test('sync carries changes between two browsers', async () => {
+  assert.equal((await call('POST', '/sync', { since: 0, changes: [] })).status, 401);
+  let a = await push(
+    5,
+    0,
+    [
+      ['x', '1'],
+      ['y', '1'],
+    ],
+    true,
+  );
+  assert.deepEqual(a.rows, []);
+  // A second browser joins with its own copy of x and something new
+  let b = await push(
+    5,
+    0,
+    [
+      ['x', 'old'],
+      ['z', '1'],
+    ],
+    true,
+  );
+  assert.deepEqual(values(b), { x: '1', y: '1' }, 'joining never replaces what is saved');
+  a = await push(5, a.rev, []);
+  assert.deepEqual(values(a), { z: '1' });
+  // Both change x: the later edit wins and the other browser hears about it
+  a = await push(5, a.rev, [['x', 'A']]);
+  b = await push(5, b.rev, [['x', 'B']]);
+  a = await push(5, a.rev, []);
+  assert.deepEqual(values(a), { x: 'B' });
+  // One edits y while the other deletes it: the edit survives
+  await push(5, a.rev, [['y', 'edited']]);
+  b = await push(5, b.rev, [['y', null]]);
+  assert.deepEqual(values(b), { y: 'edited' });
+  // A plain delete reaches the other browser
+  b = await push(5, b.rev, [['z', null]]);
+  a = await push(5, a.rev, []);
+  assert.equal(values(a).z, null);
+  // Nobody else can see any of it
+  assert.deepEqual((await push(4, 0, [])).rows, []);
+});
+
+test('sync refuses bad input and starts over after an erase', async () => {
+  const bad = (c) => call('POST', '/sync', { since: 0, changes: [c] }, 5);
+  assert.equal((await bad({ kind: 'nope', key: 'a', value: '1' })).status, 400);
+  assert.equal((await bad({ kind: 'tag', key: "a'; --", value: '1' })).status, 400);
+  assert.equal((await bad({ kind: 'tag', key: 'a', value: 'x'.repeat(60_001) })).status, 400);
+  const { rev } = await push(5, 0, []);
+  await call('DELETE', '/sync', undefined, 5);
+  assert.equal((await push(5, rev, [])).reset, true);
+});
+
+test('creator pages and follows', async () => {
+  assert.equal((await call('PUT', '/me', { bio: 'hi' }, 4)).status, 403);
+  assert.equal((await call('PUT', '/me', { youtube: 'https://evil.test' }, 1)).status, 400);
+  await call('PUT', '/me', { bio: 'Random builds', youtube: 'https://youtube.com/@GhostGrip' }, 1);
+  await call('POST', '/builds', build({ title: 'Owner build' }), 1);
+  assert.deepEqual(
+    await call('POST', '/users/1/follow', { on: true }, 4).then((r) => r.followers),
+    1,
+  );
+  assert.equal((await call('POST', '/users/1/follow', { on: true }, 1)).status, 400);
+  assert.equal((await call('POST', '/users/nobody/follow', { on: true }, 4)).status, 404);
+  const page = await call('GET', '/users/1', undefined, 4);
+  assert.equal(page.following, true);
+  assert.equal(page.creator, true);
+  assert.equal(page.bio, 'Random builds');
+  const feed = await call('GET', '/builds?following=1', undefined, 4);
+  assert.ok(feed.builds.length > 0 && feed.builds.every((b) => b.author.id === '1'));
+  assert.equal((await call('GET', '/builds?following=1')).status, 401);
+  assert.equal((await call('POST', '/users/1/follow', { on: false }, 4)).followers, 0);
+});
+
+test('shared links are safe pages with a preview', async () => {
+  const { id } = await call(
+    'POST',
+    '/builds',
+    build({
+      title: '<script>x</script>',
+      gear: ['Bygones', '"><img src=x>'],
+      preview: '/common/destiny2_content/screenshots/123.jpg',
+    }),
+    1,
+  );
+  const r = await mf.dispatchFetch(`https://api.test/b/${id}`);
+  const html = await r.text();
+  assert.match(r.headers.get('content-type'), /text\/html/);
+  assert.ok(!html.includes('<script') && !html.includes('<img src=x'));
+  assert.ok(
+    html.includes(
+      'og:image" content="https://www.bungie.net/common/destiny2_content/screenshots/123.jpg',
+    ),
+  );
+  const other = await call('POST', '/builds', build({ preview: 'https://evil.test/a.jpg' }), 1);
+  const plain = await (await mf.dispatchFetch(`https://api.test/b/${other.id}`)).text();
+  assert.ok(!plain.includes('evil.test'));
+  assert.equal((await mf.dispatchFetch('https://api.test/b/nothing')).status, 404);
+});
+
+test('setups: one per platform, checked, filtered and voted on', async () => {
+  const setup = (o) => ({
+    platform: 'PC',
+    input: 'Mouse and keyboard',
+    aim: 'Wrist',
+    gpu: 'RTX 4070',
+    fpsPvp: 200,
+    dpi: 1600,
+    sens: 5,
+    video: { shadow: 'Low', evil: 'x', ssao: '<b>' },
+    ...o,
+  });
+  assert.equal((await call('PUT', '/setups', setup(), undefined)).status, 401);
+  assert.equal((await call('PUT', '/setups', setup({ platform: 'Switch' }), 4)).status, 400);
+  assert.equal((await call('PUT', '/setups', setup({ dpi: 999_999 }), 4)).status, 400);
+  await call('PUT', '/setups', setup(), 4);
+  await call('PUT', '/setups', setup({ sens: 6 }), 4);
+  await call('PUT', '/setups', setup({ platform: 'Xbox', input: 'Controller', gpu: '' }), 4);
+  const pc = (await call('GET', '/setups?platform=PC&aim=Wrist&q=4070')).setups;
+  assert.equal(pc.length, 1);
+  assert.equal(pc[0].sens, 6);
+  assert.deepEqual(pc[0].video, { shadow: 'Low' });
+  assert.equal((await call('GET', '/setups?platform=Xbox')).setups[0].aim, undefined);
+  assert.equal((await call('GET', '/setups?platform=PlayStation')).setups.length, 0);
+  const { id } = pc[0];
+  assert.equal((await call('POST', `/setups/${id}/helpful`, { on: true }, 4)).status, 400);
+  assert.equal((await call('POST', `/setups/${id}/helpful`, { on: true }, 5)).helpful, 1);
+  assert.equal((await call('POST', `/setups/${id}/helpful`, { on: true }, 5)).helpful, 1);
+  assert.equal((await call('DELETE', `/setups/${id}`, undefined, 5)).status, 403);
+  assert.equal(
+    (await call('POST', '/reports', { kind: 'setup', target: id, reason: 'spam' }, 5)).ok,
+    true,
+  );
+  assert.equal((await call('GET', '/setups?mine=1', undefined, 4)).setups.length, 2);
+  assert.equal((await call('DELETE', `/setups/${id}`, undefined, 4)).ok, true);
+});
+
 test('limits, reports, bans and erasing', async () => {
   let last;
   for (let i = 0; i < 6; i++) {

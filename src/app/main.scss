@@ -311,6 +311,19 @@
     margin: 0 auto;
   }
 
+  // Room for the phone tab bar
+  :root {
+    --bottom-bar: 0px;
+  }
+
+  :root.bottom-bar {
+    --bottom-bar: calc(56px + env(safe-area-inset-bottom));
+
+    body {
+      padding-bottom: var(--bottom-bar);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .dim-page,
     [role='main'] {

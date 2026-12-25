@@ -32,7 +32,7 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
   const defs = useD2Definitions();
   const session = useSession();
   const [drafts] = useDrafts();
-  const [tab, setTab] = useState<'all' | 'mine'>('all');
+  const [tab, setTab] = useState<'all' | 'following' | 'mine'>('all');
   const [sort, setSort] = useState<Sort>('popular');
   const [mode, setMode] = useState<Mode | ''>('');
   const [classType, setClassType] = useState('');
@@ -50,15 +50,16 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
     return () => clearTimeout(timer);
   }, [typed]);
 
+  const signedIn = Boolean(session);
   const author = tab === 'mine' ? session?.user.id : undefined;
   useEffect(() => {
-    if (!communityOnline || (tab === 'mine' && !author)) {
+    if (!communityOnline || (tab === 'mine' && !author) || (tab === 'following' && !signedIn)) {
       setData({ builds: [], more: false });
       return;
     }
     let canceled = false;
     setError('');
-    listBuilds({ sort, mode, classType, q, page, author })
+    listBuilds({ sort, mode, classType, q, page, author, following: tab === 'following' })
       .then((d) => {
         if (!canceled) {
           setData((old) =>
@@ -75,7 +76,7 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
     return () => {
       canceled = true;
     };
-  }, [sort, mode, classType, q, page, author, tab]);
+  }, [sort, mode, classType, q, page, author, tab, signedIn]);
 
   if (!loaded || !defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
@@ -85,7 +86,7 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
     b.loadout.equipped
       .map((i) => defs.InventoryItem.getOptional(i.hash)?.displayProperties.name)
       .join(' ');
-  const local = (tab === 'mine' ? drafts : starterBuilds).filter(
+  const local = (tab === 'mine' ? drafts : tab === 'all' ? starterBuilds : []).filter(
     (b) =>
       (!mode || b.mode === mode) &&
       (!classType || b.classType === 3 || String(b.classType) === classType) &&
@@ -108,6 +109,11 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
       <div className={styles.titleRow}>
         <h1>Builds</h1>
         <div className={styles.row}>
+          {session && (
+            <Link className="dim-button" to={`../creators/${session.user.id}`}>
+              My page
+            </Link>
+          )}
           <Link className="dim-button" to="../scroll">
             Scroll builds
           </Link>
@@ -117,10 +123,15 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
         </div>
       </div>
       <div className={styles.row} role="group" aria-label="Whose builds">
-        <Toggle on={tab === 'all'} onClick={() => setTab('all')}>
+        <Toggle on={tab === 'all'} onClick={() => change(setTab)('all')}>
           Everyone
         </Toggle>
-        <Toggle on={tab === 'mine'} onClick={() => setTab('mine')}>
+        {communityOnline && (
+          <Toggle on={tab === 'following'} onClick={() => change(setTab)('following')}>
+            Following
+          </Toggle>
+        )}
+        <Toggle on={tab === 'mine'} onClick={() => change(setTab)('mine')}>
           My builds{drafts.length ? ` (${drafts.length})` : ''}
         </Toggle>
       </div>
@@ -174,14 +185,16 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
       {!data && <p>Loading builds…</p>}
       <div className={styles.list}>
         {[...(data?.builds ?? []), ...local].map((b) => (
-          <Card key={b.id} build={b} onVote={onVote(b.id)} />
+          <BuildCard key={b.id} build={b} onVote={onVote(b.id)} />
         ))}
       </div>
       {data && !error && data.builds.length + local.length === 0 && (
         <p>
           {tab === 'mine'
             ? "You haven't made a build yet."
-            : 'No builds match. Clear a filter, or post the first one.'}
+            : tab === 'following'
+              ? 'Nothing here yet. Open a build and follow the person who made it.'
+              : 'No builds match. Clear a filter, or post the first one.'}
         </p>
       )}
       {data?.more && (
@@ -214,7 +227,7 @@ function Toggle({
   );
 }
 
-function Card({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }) {
+export function BuildCard({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }) {
   const defs = useD2Definitions()!;
   const icons = [...weaponBuckets, ...armorBuckets]
     .map((bucket) => b.loadout.equipped.find((i) => bucketOf(defs, i.hash) === bucket))
@@ -224,7 +237,7 @@ function Card({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }
   return (
     <article className={styles.card}>
       <VoteBox build={b} onChange={onVote} />
-      <Link to={b.id} className={styles.cardMain}>
+      <Link to={`../builds/${b.id}`} className={styles.cardMain}>
         <h2>
           {b.title} <span className={styles.dim}>{b.version}</span>
           {b.hidden && <span className={styles.need}> Hidden</span>}

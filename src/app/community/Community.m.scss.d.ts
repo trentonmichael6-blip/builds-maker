@@ -8,6 +8,7 @@ interface CssExports {
   'cardMain': string;
   'comment': string;
   'commentActions': string;
+  'creatorHead': string;
   'dim': string;
   'down': string;
   'exotic': string;

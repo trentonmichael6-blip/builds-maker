@@ -24,7 +24,7 @@ import {
   useDrafts,
   useSession,
 } from './client';
-import { shareLoadout } from './share-loadout';
+import { previewOf, shareLoadout } from './share-loadout';
 import { Build, Mode, modes } from './types';
 import { youtube } from './video';
 
@@ -135,6 +135,7 @@ export default function EditBuild({ account }: { account: DestinyAccount }) {
     if (!m && !original) {
       throw new Error('Pick the loadout for this build first.');
     }
+    const preview = previewOf(defs, m?.loadout ?? original!.loadout);
     return {
       title: form.title.trim(),
       version: form.version.trim() || '1.0',
@@ -157,11 +158,9 @@ export default function EditBuild({ account }: { account: DestinyAccount }) {
       wishlist: form.wishlistId === 'none' ? undefined : (w?.loadout ?? original?.wishlist),
       wishlistDetails:
         form.wishlistId === 'none' ? undefined : (w?.details ?? original?.wishlistDetails),
-      itemNames:
-        m?.itemNames ??
-        original!.loadout.equipped
-          .map((i) => defs.InventoryItem.getOptional(i.hash)?.displayProperties.name)
-          .join(' '),
+      gear: preview.gear,
+      preview: preview.preview,
+      itemNames: preview.gear.join(' '),
       updated: Date.now(),
       author: { id: session?.user.id ?? '', name: session?.user.name ?? account.displayName },
       up: 0,
