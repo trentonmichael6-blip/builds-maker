@@ -165,6 +165,7 @@ export default function Header() {
   if (account) {
     const path = accountRoute(account);
     links = compact([
+      account.destinyVersion === 2 && { to: `${path}/today`, text: 'Today' },
       {
         to: `${path}/inventory`,
         text: t('Header.Inventory'),
@@ -192,6 +193,10 @@ export default function Header() {
         text: t('Organizer.Organizer'),
       },
       account.destinyVersion === 2 && { to: `${path}/builds`, text: 'Builds' },
+      account.destinyVersion === 2 && { to: `${path}/finder`, text: 'Build Finder' },
+      account.destinyVersion === 2 && { to: `${path}/armor`, text: 'Armor Picker' },
+      account.destinyVersion === 2 && { to: `${path}/drops`, text: 'New Drops' },
+      account.destinyVersion === 2 && { to: `${path}/matches`, text: 'Match Log' },
       account.destinyVersion === 2 && { to: `${path}/wishlist`, text: 'Wishlist' },
       account.destinyVersion === 2 && { to: `${path}/tiers`, text: 'Tier List' },
       account.destinyVersion === 2 &&

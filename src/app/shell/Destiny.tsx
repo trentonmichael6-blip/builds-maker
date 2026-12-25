@@ -82,6 +82,14 @@ const WishlistPage = lazy(
   () => import(/* webpackChunkName: "wishlist" */ 'app/wishlist-tab/WishlistPage'),
 );
 
+const TodayPage = lazy(() => import(/* webpackChunkName: "today" */ 'app/today/TodayPage'));
+const FinderPage = lazy(
+  () => import(/* webpackChunkName: "finder" */ 'app/build-finder/FinderPage'),
+);
+const ArmorPage = lazy(() => import(/* webpackChunkName: "armor" */ 'app/armor-picker/ArmorPage'));
+const DropsPage = lazy(() => import(/* webpackChunkName: "drops" */ 'app/drops/DropsPage'));
+const MatchesPage = lazy(() => import(/* webpackChunkName: "matches" */ 'app/matches/MatchesPage'));
+
 const SearchHistory = lazy(
   () => import(/* webpackChunkName: "searchHistory" */ '../search/SearchHistory'),
 );
@@ -250,6 +258,56 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="loadouts" key="loadouts">
                     <Loadouts account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="today"
+                element={
+                  <ErrorBoundary name="today" key="today">
+                    <TodayPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="finder"
+                element={
+                  <ErrorBoundary name="finder" key="finder">
+                    <FinderPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="armor"
+                element={
+                  <ErrorBoundary name="armor" key="armor">
+                    <ArmorPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="drops"
+                element={
+                  <ErrorBoundary name="drops" key="drops">
+                    <DropsPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="matches"
+                element={
+                  <ErrorBoundary name="matches" key="matches">
+                    <MatchesPage account={account} />
                   </ErrorBoundary>
                 }
               />

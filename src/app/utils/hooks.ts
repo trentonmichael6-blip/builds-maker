@@ -106,7 +106,7 @@ export function usePageTitle(title: string, active?: boolean) {
   useEffect(() => {
     if (active !== false) {
       const titleElem = document.getElementsByTagName('title')[0];
-      titleElem.textContent = `DIM - ${title}`;
+      titleElem.textContent = `${title} | Builds Maker`;
       return () => {
         titleElem.textContent = `DIM`;
       };
