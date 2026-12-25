@@ -12,8 +12,8 @@ export default function Privacy() {
       <h1>Privacy</h1>
       <p>You sign in on Bungie.net. Builds Maker never sees your password.</p>
       <p>
-        Your sign-in token, loadouts, tags, scores, wishlist and settings are stored in this
-        browser. There are no analytics and no ads.
+        Your sign-in token, loadouts, tags, scores, wishlist, match log and settings are stored in
+        this browser. There are no analytics and no ads.
       </p>
       <h2>Community builds</h2>
       <p>

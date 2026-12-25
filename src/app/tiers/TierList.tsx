@@ -1,3 +1,4 @@
+/* eslint css-modules/no-unused-class: off -- these files share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
@@ -11,21 +12,39 @@ import { DestinyClass } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
+import CommunityTiers from './CommunityTiers';
 import * as styles from './TierList.m.scss';
 import { tierFor, tiers, useScores } from './scores';
+import { tierStyles } from './tier-styles';
 
-const tierStyles = {
-  S: styles.tierS,
-  A: styles.tierA,
-  B: styles.tierB,
-  C: styles.tierC,
-  D: styles.tierD,
-};
+/** Your own scores, or everyone's votes. */
+export default function TierListPage({ account }: { account: DestinyAccount }) {
+  usePageTitle('Tier List');
+  const [tab, setTab] = useState<'yours' | 'community'>('yours');
+  return (
+    <div className={clsx('dim-page', styles.page)}>
+      <h1>Tier list</h1>
+      <div className={styles.filters} role="group" aria-label="Whose tier list">
+        {(['yours', 'community'] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={tab === name}
+            className={clsx('dim-button', { selected: tab === name })}
+            onClick={() => setTab(name)}
+          >
+            {name === 'yours' ? 'Yours' : 'Community'}
+          </button>
+        ))}
+      </div>
+      {tab === 'yours' ? <TierList account={account} /> : <CommunityTiers />}
+    </div>
+  );
+}
 
 /** Score your own loadouts from 1 to 100 and see them as a tier list. */
-export default function TierList({ account }: { account: DestinyAccount }) {
+function TierList({ account }: { account: DestinyAccount }) {
   const loaded = useLoadStores(account);
-  usePageTitle('Tier List');
   const store = useSelector(currentStoreSelector);
   const loadouts = useSelector(
     loadoutsForClassTypeSelector(store?.classType ?? DestinyClass.Unknown),
@@ -65,8 +84,7 @@ export default function TierList({ account }: { account: DestinyAccount }) {
   const unranked = loadouts.filter((l) => !scores[l.id]);
 
   return (
-    <div className={clsx('dim-page', styles.page)}>
-      <h1>Tier list</h1>
+    <>
       <p>Pick a loadout and score it from 1 to 100. Scores stay in this browser for now.</p>
       {picked && (
         <div className={styles.scorer}>
@@ -111,6 +129,6 @@ export default function TierList({ account }: { account: DestinyAccount }) {
       <div className={styles.unranked}>
         {unranked.length ? unranked.map(chip) : <p>Nothing left to score.</p>}
       </div>
-    </div>
+    </>
   );
 }

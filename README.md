@@ -11,6 +11,7 @@ Builds Maker is made from [Destiny Item Manager](https://github.com/DestinyItemM
 - Inventory page laid out like the in-game character screen (`src/app/inventory-page/BuildsMakerStores.tsx`)
 - Tier list that scores your loadouts from 1 to 100 (`src/app/tiers`)
 - Community builds with votes and comments (`src/app/community`), and a wishlist that says where to farm each item (`src/app/wishlist-tab`)
+- Match log that tracks each build version's real matches (`src/app/matches`), and share cards (`src/app/share-card`)
 - Its own menu, theme, name and logo
 - No analytics or error tracking
 - No DIM Sync. Loadouts, tags and settings stay in your browser. Use Settings to download or import a backup.

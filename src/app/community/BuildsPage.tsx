@@ -7,6 +7,7 @@ import { useLoadStores } from 'app/inventory/store/hooks';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
+import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -219,7 +220,7 @@ function Card({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }
     .map((bucket) => b.loadout.equipped.find((i) => bucketOf(defs, i.hash) === bucket))
     .filter((i) => i !== undefined)
     .map((i) => defs.InventoryItem.get(i.hash))
-    .filter((d) => d.itemType === 3 || d.inventory?.tierTypeName === 'Exotic');
+    .filter((d) => d.itemType === 3 || d.inventory?.tierType === TierType.Exotic);
   return (
     <article className={styles.card}>
       <VoteBox build={b} onChange={onVote} />

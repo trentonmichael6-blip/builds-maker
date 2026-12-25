@@ -3,6 +3,7 @@ import BungieImage from 'app/dim-ui/BungieImage';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { OwnState } from 'app/wishlist-tab/wishlist';
+import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import * as styles from './Community.m.scss';
 import { Roll } from './types';
@@ -60,7 +61,7 @@ export default function ItemCard({
           <DefItemIcon itemDef={def} />
         </span>
         <span className={styles.itemText}>
-          <b className={clsx(def.inventory?.tierTypeName === 'Exotic' && styles.exotic)}>
+          <b className={clsx(def.inventory?.tierType === TierType.Exotic && styles.exotic)}>
             {def.displayProperties.name}
           </b>
           <span className={styles.dim}>{def.itemTypeDisplayName}</span>

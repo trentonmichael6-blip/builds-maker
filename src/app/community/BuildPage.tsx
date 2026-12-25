@@ -10,6 +10,7 @@ import { useLoadStores } from 'app/inventory/store/hooks';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
+import ShareCard from 'app/share-card/ShareCard';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import HowToGet from 'app/wishlist-tab/HowToGet';
@@ -53,6 +54,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
   const [remote, setRemote] = useState<Build>();
   const [error, setError] = useState('');
   const [wish, setWish] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [open, setOpen] = useState<number>();
   const [reason, setReason] = useState<string>();
   const [dialog, confirm] = useConfirm();
@@ -225,6 +227,12 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
         <button type="button" className="dim-button" onClick={saveToWishlist}>
           Add what I need to wishlist ({missing.length})
         </button>
+        <button type="button" className="dim-button" onClick={() => setSharing(true)}>
+          Share image
+        </button>
+        <Link className="dim-button" to={`../matches?build=${build.id}`}>
+          Test it
+        </Link>
         {build.wishlist && (
           <span className={styles.row} role="group" aria-label="Version">
             <button
@@ -366,6 +374,14 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
               </form>
             ))}
         </>
+      )}
+      {sharing && (
+        <ShareCard
+          build={build}
+          shared={shared}
+          wishlist={shared === build.wishlist}
+          onClose={() => setSharing(false)}
+        />
       )}
       {open !== undefined && (
         <HowToGet

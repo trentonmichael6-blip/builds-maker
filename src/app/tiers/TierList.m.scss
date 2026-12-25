@@ -1,11 +1,39 @@
 .page {
   max-width: 1200px;
+  padding-top: 24px !important;
+
+  @media (max-width: 700px) {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
+  }
+
+  select {
+    min-height: 42px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--theme-text);
+    background: #0b0f14;
+    border: 1px solid #46535f;
+  }
 
   h1,
   h2 {
     font-family: 'Archivo Narrow', Archivo, sans-serif;
     text-transform: none;
     letter-spacing: 0;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+
+  :global(.dim-button) {
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
   }
 }
 
@@ -110,6 +138,7 @@
   font-weight: 600;
   color: var(--theme-text);
   background: #0b0f14;
+  text-decoration: none;
   border: 1px solid #46535f;
   cursor: pointer;
 
