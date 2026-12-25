@@ -42,6 +42,8 @@ export function VideoFrame({
   muted?: boolean;
 }) {
   return (
+    // The page policy only lets this load youtube-nocookie.com, and a sandbox breaks its player
+    // eslint-disable-next-line react/iframe-missing-sandbox
     <iframe
       src={embedUrl(video, true, muted)}
       title={`Video for ${title}`}
