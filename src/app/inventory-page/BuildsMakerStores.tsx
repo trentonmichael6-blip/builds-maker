@@ -125,6 +125,7 @@ function Slot({
 
   const onYou = findItemsByBucket(store, bucket.hash);
   const equipped = onYou.find((i) => i.equipped);
+  const held = onYou.filter((i) => !i.equipped);
   const inVault = findItemsByBucket(vault, bucket.hash);
   // Open any slot that has a match so search results are never hidden
   const showHeld = open || (searching && onYou.some((i) => !i.equipped && filter(i)));
@@ -133,19 +134,22 @@ function Slot({
   return (
     <div className={styles.slot}>
       <div className={styles.row}>
-        {equipped && <StoreInventoryItem item={equipped} />}
+        {equipped && (
+          <div className={styles.equipped}>
+            <StoreInventoryItem item={equipped} />
+          </div>
+        )}
         <button
           type="button"
           className={styles.name}
           aria-expanded={showHeld}
+          title="Open this slot to drag items into it"
           onClick={() => setOpen(!open)}
         >
           <b className={clsx({ [styles.exotic]: equipped?.isExotic })}>
             {equipped?.name ?? bucket.name}
           </b>
-          <span>
-            {bucket.name}, {onYou.length - (equipped ? 1 : 0)} more on you
-          </span>
+          <span>{bucket.name}</span>
         </button>
         <button
           type="button"
@@ -155,6 +159,13 @@ function Slot({
         >
           Vault {inVault.length}
         </button>
+        {!showHeld && held.length > 0 && (
+          <div className={styles.strip}>
+            {held.map((i) => (
+              <StoreInventoryItem key={i.index} item={i} />
+            ))}
+          </div>
+        )}
       </div>
       {showHeld && (
         <div className={clsx(styles.held, 'store-cell')}>

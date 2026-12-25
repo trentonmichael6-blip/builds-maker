@@ -311,6 +311,28 @@
     margin: 0 auto;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .dim-page,
+    [role='main'] {
+      animation: page-in 0.18s ease-out;
+    }
+
+    .dim-button,
+    a,
+    button {
+      transition:
+        background-color 0.12s,
+        color 0.12s,
+        border-color 0.12s;
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   // Use this to make images not tappable (Android Chrome will show a download menu)
   .no-pointer-events,
   .app-icon {

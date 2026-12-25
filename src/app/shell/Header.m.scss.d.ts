@@ -6,6 +6,8 @@ interface CssExports {
   'container': string;
   'dev': string;
   'dropdown': string;
+  'group': string;
+  'groupTitle': string;
   'header': string;
   'headerLinks': string;
   'headerRight': string;

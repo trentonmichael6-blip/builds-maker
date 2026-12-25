@@ -58,6 +58,8 @@ $header-height: 44px;
 
 .logoLink {
   height: 24px;
+  display: flex;
+  align-items: center;
 
   @include phone-portrait {
     height: 44px;
@@ -155,6 +157,7 @@ $header-height: 44px;
   }
 
   .menuItem {
+    font-size: 14px;
     height: 26px;
     display: flex;
     align-items: center;
@@ -176,7 +179,8 @@ $header-height: 44px;
   left: 0;
   margin: 0;
   padding: 0;
-  min-width: 150px;
+  min-width: 210px;
+  box-shadow: 12px 0 30px #0008;
   background-color: var(--theme-header-nav-slideout-menu-bg);
   padding-left: env(safe-area-inset-left);
   padding-bottom: Max(4px, env(safe-area-inset-bottom));
@@ -227,6 +231,17 @@ $header-height: 44px;
   }
 }
 
+.group {
+  padding: 6px 0 4px;
+}
+
+.groupTitle {
+  display: block;
+  padding: 6px 1rem 2px;
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
 .pwaPrompt {
   margin: 1em 10px;
   font-size: 14px;
@@ -255,7 +270,10 @@ $header-height: 44px;
 }
 
 .wordmark {
-  font: 700 20px/1 'Archivo Narrow', Archivo, sans-serif;
+  font:
+    700 20px/1 'Archivo Narrow',
+    Archivo,
+    sans-serif;
   margin-left: 8px;
   white-space: nowrap;
 

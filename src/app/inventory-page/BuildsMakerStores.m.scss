@@ -44,9 +44,30 @@
 .row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 6px 14px;
   align-items: center;
-  padding: 7px 0;
+  padding: 9px 0;
+}
+
+// Big equipped icon with the rest of the slot beside it, like the in-game screen
+.equipped {
+  --item-size: 76px;
+
+  grid-row: span 2;
+  align-self: start;
+
+  @media (max-width: 700px) {
+    --item-size: 60px;
+  }
+}
+
+.strip {
+  --item-size: 38px;
+
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 4px;
 }
 
 .name {

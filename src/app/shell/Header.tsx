@@ -162,55 +162,60 @@ export default function Header() {
     text: string;
     badge?: React.ReactNode;
   }[] = [];
-  if (account) {
+  // The Destiny 2 menu, in groups
+  let groups: { title: string; links: { to: string; text: string }[] }[] = [];
+  if (account?.destinyVersion === 1) {
     const path = accountRoute(account);
-    links = compact([
-      account.destinyVersion === 2 && { to: `${path}/today`, text: 'Today' },
-      {
-        to: `${path}/inventory`,
-        text: t('Header.Inventory'),
-      },
-      account.destinyVersion === 2 && {
-        to: `${path}/progress`,
-        text: t('Progress.Progress'),
-      },
-      {
-        to: `${path}/vendors`,
-        text: t('Vendors.Vendors'),
-      },
-      account.destinyVersion === 2 && {
-        to: `${path}/records`,
-        text: t('Records.Title'),
-      },
-      account.destinyVersion === 2
-        ? { to: `${path}/loadouts`, text: t('Loadouts.Loadouts') }
-        : {
-            to: `${path}/optimizer`,
-            text: t('LB.LB'),
-          },
-      {
-        to: `${path}/organizer`,
-        text: t('Organizer.Organizer'),
-      },
-      account.destinyVersion === 2 && { to: `${path}/builds`, text: 'Builds' },
-      account.destinyVersion === 2 && { to: `${path}/finder`, text: 'Build Finder' },
-      account.destinyVersion === 2 && { to: `${path}/armor`, text: 'Armor Picker' },
-      account.destinyVersion === 2 && { to: `${path}/drops`, text: 'New Drops' },
-      account.destinyVersion === 2 && { to: `${path}/matches`, text: 'Match Log' },
-      account.destinyVersion === 2 && { to: `${path}/wishlist`, text: 'Wishlist' },
-      account.destinyVersion === 2 && { to: `${path}/tiers`, text: 'Tier List' },
-      account.destinyVersion === 2 &&
-        isPhonePortrait && { to: `${path}/item-feed`, text: t('ItemFeed.Description') },
-      account.destinyVersion === 1 && {
-        to: `${path}/record-books`,
-        text: t('RecordBooks.RecordBooks'),
-      },
-      account.destinyVersion === 1 && {
-        to: `${path}/activities`,
-        text: t('Activities.Activities'),
-      },
-    ]);
+    links = [
+      { to: `${path}/inventory`, text: t('Header.Inventory') },
+      { to: `${path}/vendors`, text: t('Vendors.Vendors') },
+      { to: `${path}/optimizer`, text: t('LB.LB') },
+      { to: `${path}/organizer`, text: t('Organizer.Organizer') },
+      { to: `${path}/record-books`, text: t('RecordBooks.RecordBooks') },
+      { to: `${path}/activities`, text: t('Activities.Activities') },
+    ];
   }
+
+  if (account?.destinyVersion === 2) {
+    const path = accountRoute(account);
+    const link = (route: string, text: string) => ({ to: `${path}/${route}`, text });
+    groups = [
+      {
+        title: 'Play',
+        links: compact([
+          link('today', 'Today'),
+          link('inventory', t('Header.Inventory')),
+          link('drops', 'New Drops'),
+          link('vendors', t('Vendors.Vendors')),
+          link('progress', t('Progress.Progress')),
+          link('records', t('Records.Title')),
+          isPhonePortrait && link('item-feed', t('ItemFeed.Description')),
+        ]),
+      },
+      {
+        title: 'Build',
+        links: [
+          link('builds', 'Builds'),
+          link('finder', 'Build Finder'),
+          link('loadouts', t('Loadouts.Loadouts')),
+          link('armor', 'Armor Picker'),
+          link('organizer', t('Organizer.Organizer')),
+        ],
+      },
+      {
+        title: 'Track',
+        links: [
+          link('wishlist', 'Wishlist'),
+          link('matches', 'Match Log'),
+          link('tiers', 'Tier List'),
+        ],
+      },
+    ];
+  }
+  const quickRoutes = ['/today', '/inventory', '/builds', '/finder', '/loadouts'];
+  const quickLinks = groups
+    .flatMap((g) => g.links)
+    .filter((l) => quickRoutes.some((r) => l.to.endsWith(r)));
 
   const linkNodes = links.map((link) => (
     <NavLink className={navLinkClassName} key={link.to} to={link.to}>
@@ -313,6 +318,16 @@ export default function Header() {
                   onClickOutside={hideDropdown}
                 >
                   {destinyLinks}
+                  {groups.map((g) => (
+                    <div key={g.title} role="group" aria-label={g.title} className={styles.group}>
+                      <span className={styles.groupTitle}>{g.title}</span>
+                      {g.links.map((l) => (
+                        <NavLink className={navLinkClassName} key={l.to} to={l.to}>
+                          {l.text}
+                        </NavLink>
+                      ))}
+                    </div>
+                  ))}
                   <hr />
                   <NavLink className={navLinkClassName} to="/settings">
                     {t('Settings.Settings')}
@@ -348,6 +363,15 @@ export default function Header() {
             />
             <span className={styles.wordmark}>Builds Maker</span>
           </Link>
+          {quickLinks.length > 0 && (
+            <nav className={styles.headerLinks} aria-label="Quick links">
+              {quickLinks.map((l) => (
+                <NavLink className={navLinkClassName} key={l.to} to={l.to}>
+                  {l.text}
+                </NavLink>
+              ))}
+            </nav>
+          )}
           <div className={styles.headerRight}>
             {account && !isPhonePortrait && (
               <span className={styles.searchLink}>

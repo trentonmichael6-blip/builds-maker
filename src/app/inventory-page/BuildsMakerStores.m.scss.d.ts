@@ -3,6 +3,7 @@
 interface CssExports {
   'characters': string;
   'columns': string;
+  'equipped': string;
   'exotic': string;
   'held': string;
   'name': string;
@@ -11,6 +12,7 @@ interface CssExports {
   'rest': string;
   'row': string;
   'slot': string;
+  'strip': string;
   'top': string;
   'vault': string;
 }
