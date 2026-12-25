@@ -28,7 +28,7 @@ import { characterVendorItemsSelector, vendorsByCharacterSelector } from 'app/ve
 import HowToGet from 'app/wishlist-tab/HowToGet';
 import { howToGet } from 'app/wishlist-tab/sources';
 import { matchesRoll, ownState, useWishlist, WishlistEntry } from 'app/wishlist-tab/wishlist';
-import { DestinyCollectibleState } from 'bungie-api-ts/destiny2';
+import { DestinyCollectibleState, TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import focusingOutputs from 'data/d2/focusing-item-outputs.json';
 import { useEffect, useMemo, useState } from 'react';
@@ -195,7 +195,7 @@ export default function TodayPage({ account }: { account: DestinyAccount }) {
     }
     const def = defs.InventoryItem.get(o.hash);
     const item = vendorItem(o.hash, o.vendorHash);
-    if (def.inventory?.tierTypeName === 'Exotic' && missing(o.hash)) {
+    if (def.inventory?.tierType === TierType.Exotic && missing(o.hash)) {
       highlights.set(o.hash, { why: "An exotic you don't have", seller: o.seller });
     } else if (
       def.itemType === armorTypes &&

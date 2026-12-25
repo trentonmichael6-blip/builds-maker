@@ -42,6 +42,7 @@ export default function VoteBox({
     <button
       type="button"
       disabled={busy}
+      data-sound="vote"
       aria-label={v === 1 ? 'Upvote' : 'Downvote'}
       aria-pressed={build.myVote === v}
       className={clsx(styles.arrow, build.myVote === v && (v === 1 ? styles.up : styles.down))}
@@ -60,6 +61,7 @@ export default function VoteBox({
       <button
         type="button"
         disabled={busy}
+        data-sound="vote"
         aria-pressed={build.myFun}
         className={clsx(styles.fun, build.myFun && styles.up)}
         onClick={() => vote({ fun: !build.myFun })}

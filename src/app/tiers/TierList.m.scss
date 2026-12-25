@@ -1,4 +1,14 @@
 .page {
+  h1 {
+    margin: 0 0 12px;
+    font:
+      700 36px/1.1 'Archivo Narrow',
+      Archivo,
+      sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
   max-width: 1200px;
   padding-top: 24px !important;
 

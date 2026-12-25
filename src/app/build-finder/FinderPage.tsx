@@ -273,6 +273,7 @@ function Finder({
         <button
           type="button"
           className={clsx('dim-button', styles.primary, styles.big)}
+          data-sound="roll"
           onClick={randomBuild}
         >
           Random build

@@ -90,6 +90,10 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     font: 700 38px/1.05 $head;
     text-transform: none;
     letter-spacing: 0;
+
+    @media (max-width: 900px) {
+      font-size: 26px;
+    }
   }
 
   small {

@@ -14,6 +14,7 @@ import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
+import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -161,7 +162,7 @@ function Slide({
     .map((b) => build.loadout.equipped.find((i) => bucketOf(defs, i.hash) === b)?.hash)
     .filter((h) => h !== undefined)
     .map((h) => defs.InventoryItem.get(h))
-    .filter((d) => d.itemType === 3 || d.inventory?.tierTypeName === 'Exotic');
+    .filter((d) => d.itemType === 3 || d.inventory?.tierType === TierType.Exotic);
 
   return (
     <article className={styles.slide} aria-label={build.title}>

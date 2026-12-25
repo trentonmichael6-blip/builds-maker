@@ -26,6 +26,8 @@ export default function csp(
       SELF,
       // Community server
       ...(process.env.BUILDS_API_URL ? [process.env.BUILDS_API_URL] : []),
+      // Match details
+      'https://stats.bungie.net',
       // Bungie.net API
       'https://www.bungie.net',
       // Sentry
