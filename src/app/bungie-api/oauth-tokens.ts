@@ -60,9 +60,9 @@ export function hasValidAuthTokens() {
     return false;
   }
 
-  // Get a new token from refresh token
-  const refreshTokenIsValid = token && !hasTokenExpired(token.refreshToken);
-  return refreshTokenIsValid;
+  // Bungie.net only gives refresh tokens to "Confidential" apps. Without one,
+  // the sign-in still works until the access token runs out.
+  return !hasTokenExpired(token.refreshToken) || !hasTokenExpired(token.accessToken);
 }
 
 /**

@@ -1,3 +1,17 @@
+// If Bungie.net sends someone back to any page other than return.html (because the
+// app registration's redirect URL is the site address), finish the sign-in there
+// instead of silently showing the login page again.
+{
+  const params = new URLSearchParams(window.location.search);
+  if (
+    params.has('code') &&
+    params.has('state') &&
+    !window.location.pathname.endsWith('/return.html')
+  ) {
+    window.location.replace(`${$PUBLIC_PATH}return.html${window.location.search}`);
+  }
+}
+
 window.onerror = (message, source, line, col, error) => {
   const params = { message, source, line, col };
   // eslint-disable-next-line no-console

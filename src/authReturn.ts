@@ -18,7 +18,9 @@ async function handleAuthReturn() {
   }
 
   if (!code?.length) {
-    setError("We expected an authorization code parameter from Bungie.net, but didn't get one.");
+    setError(
+      `Bungie.net didn't send a sign-in code. ${queryParams.get('error_description') ?? queryParams.get('error') ?? ''}`,
+    );
     return;
   }
 
@@ -43,7 +45,11 @@ async function handleAuthReturn() {
     // If we have a stored path from before we logged in (e.g. a loadout or armory link), send them back to that.
     // Only follow it if it stays on our own origin - a crafted value like "//evil.com" would otherwise be treated
     // as a protocol-relative URL and redirect the user off-site once they've logged in.
-    const returnPath = localStorage.getItem('returnPath');
+    let returnPath = localStorage.getItem('returnPath');
+    if (returnPath?.includes('/login') || returnPath?.includes('code=')) {
+      localStorage.removeItem('returnPath');
+      returnPath = null;
+    }
     window.location.href =
       returnPath && new URL(returnPath, window.location.origin).origin === window.location.origin
         ? returnPath
@@ -51,7 +57,7 @@ async function handleAuthReturn() {
   } catch (error) {
     if (error instanceof TypeError || (error instanceof HttpStatusError && error.status === -1)) {
       setError(
-        'A content blocker is interfering with either DIM or Bungie.net, or you are not connected to the internet.',
+        'A content blocker is interfering with either Builds Maker or Bungie.net, or you are not connected to the internet.',
       );
       return;
     }

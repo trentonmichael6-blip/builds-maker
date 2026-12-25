@@ -91,7 +91,7 @@ export default function App() {
                 path="login"
                 element={
                   <ErrorBoundary name="login" key="login">
-                    <Login />
+                    {needsLogin ? <Login /> : <Navigate to="/" replace />}
                   </ErrorBoundary>
                 }
               />
