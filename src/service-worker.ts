@@ -18,6 +18,12 @@ cleanupOutdatedCaches();
 // No need to wait for a refresh.
 clientsClaim();
 
+// Switch to a new version as soon as it has downloaded, instead of showing the
+// old one until someone finds the update button.
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
 registerRoute(
   /https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
   new CacheFirst({

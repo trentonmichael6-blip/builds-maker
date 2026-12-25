@@ -94,7 +94,9 @@ export default function registerServiceWorker() {
                     // Loadout optimizer is all about state, don't reload it
                     !window.location.pathname.endsWith('/optimizer') &&
                     // If a sheet is up, the user is doing something. We check sheetsOpen here, because it is not reactive!
-                    sheetsOpen.open <= 0
+                    sheetsOpen.open <= 0 &&
+                    // Don't throw away something they are typing
+                    !document.activeElement?.matches('input, textarea')
                   ) {
                     window.location.reload();
                   } else {
@@ -151,7 +153,7 @@ export default function registerServiceWorker() {
  * Fetch a file on the server that contains the currently uploaded version number.
  */
 async function getServerVersion() {
-  const response = await fetch('/version.json');
+  const response = await fetch(`${$PUBLIC_PATH}version.json`, { cache: 'no-store' });
   if (response.ok) {
     const data = (await response.json()) as { version?: string };
     if (!data.version) {
