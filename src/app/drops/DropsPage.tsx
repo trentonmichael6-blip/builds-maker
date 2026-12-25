@@ -1,7 +1,282 @@
+/* eslint css-modules/no-unused-class: off -- verdict colors are looked up by name */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import { Piece, beats, findBeaten, isSimilar, total } from 'app/armor-picker/compare';
+import { isComparable, toPiece, whyProtected } from 'app/armor-picker/pieces';
+import { starterBuilds, useDrafts } from 'app/community/client';
+import { Build } from 'app/community/types';
+import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { t } from 'app/i18next-t';
+import ConnectedInventoryItem from 'app/inventory/ConnectedInventoryItem';
+import ItemPopupTrigger from 'app/inventory/ItemPopupTrigger';
+import { setTag } from 'app/inventory/actions';
+import { TagValue } from 'app/inventory/dim-item-info';
+import { DimItem } from 'app/inventory/item-types';
+import { allItemsSelector, getTagSelector } from 'app/inventory/selectors';
+import { useLoadStores } from 'app/inventory/store/hooks';
+import { LoadoutsByItem, loadoutsByItemSelector } from 'app/loadout/selectors';
+import { useD2Definitions } from 'app/manifest/selectors';
+import { acquisitionRecencyComparator } from 'app/shell/item-comparators';
+import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { usePageTitle } from 'app/utils/hooks';
+import { isKillTrackerSocket } from 'app/utils/item-utils';
+import { getSocketsByIndexes, getWeaponSockets } from 'app/utils/socket-utils';
+import { WishlistEntry, matchesRoll, useWishlist } from 'app/wishlist-tab/wishlist';
+import { wishListFunctionSelector } from 'app/wishlists/selectors';
+import { InventoryWishListRoll } from 'app/wishlists/wishlists';
+import clsx from 'clsx';
+import { useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import * as styles from './DropsPage.m.scss';
+import { DropFacts, Verdict, judge, sameOrBetterPerks, verdictNames } from './verdict';
+
+const PAGE = 30;
+/** How far back "new" goes. Older items belong in the Organizer. */
+const RECENT = 150;
+
+function perkColumns(item: DimItem) {
+  const category = item.sockets && getWeaponSockets(item, {})?.perks;
+  return category
+    ? getSocketsByIndexes(item.sockets!, category.socketIndexes)
+        .filter((s) => !isKillTrackerSocket(s))
+        .map((s) => s.plugOptions.map((p) => p.plugDef.displayProperties.name))
+    : [];
+}
 
 export default function DropsPage({ account }: { account: DestinyAccount }) {
   usePageTitle('New Drops');
-  return <div className="dim-page">{account.displayName}</div>;
+  const loaded = useLoadStores(account);
+  const defs = useD2Definitions();
+  const allItems = useSelector(allItemsSelector);
+  const getTag = useSelector(getTagSelector);
+  const loadouts = useSelector(loadoutsByItemSelector);
+  const communityRoll = useSelector(wishListFunctionSelector);
+  const dispatch = useThunkDispatch();
+  const [wishlist] = useWishlist();
+  const [drafts] = useDrafts();
+  const [only, setOnly] = useState<Verdict>();
+  const [show, setShow] = useState(PAGE);
+
+  const drops = useMemo(() => {
+    if (!defs) {
+      return [];
+    }
+    const perkName = (h: number) => defs.InventoryItem.getOptional(h)?.displayProperties.name ?? '';
+    return judgeAll({
+      items: allItems,
+      getTag,
+      loadouts,
+      wishlist,
+      builds: [...drafts, ...starterBuilds],
+      communityRoll,
+      perkName,
+    });
+  }, [defs, allItems, getTag, loadouts, wishlist, drafts, communityRoll]);
+
+  if (!loaded || !defs) {
+    return <ShowPageLoading message={t('Loading.Profile')} />;
+  }
+
+  const counts = Map.groupBy(drops, (d) => d.verdict);
+  const shown = only ? (counts.get(only) ?? []) : drops;
+
+  return (
+    <div className={clsx('dim-page', styles.page)}>
+      <h1>New Drops</h1>
+      <p>
+        Your newest gear, checked against your loadouts, builds and wishlist. Nothing here deletes
+        anything.
+      </p>
+      <div className={styles.row} role="group" aria-label="Show">
+        <button
+          type="button"
+          aria-pressed={!only}
+          className={clsx('dim-button', { selected: !only })}
+          onClick={() => setOnly(undefined)}
+        >
+          All ({drops.length})
+        </button>
+        {(Object.keys(verdictNames) as Verdict[]).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={only === v}
+            disabled={!counts.has(v)}
+            className={clsx('dim-button', { selected: only === v })}
+            onClick={() => {
+              setOnly(v);
+              setShow(PAGE);
+            }}
+          >
+            {verdictNames[v]} ({counts.get(v)?.length ?? 0})
+          </button>
+        ))}
+      </div>
+      {!shown.length && <p>Nothing here right now.</p>}
+      <div className={styles.list}>
+        {shown.slice(0, show).map(({ item, verdict, label, reason }) => {
+          const tag = getTag(item);
+          return (
+            <article key={item.id} className={styles.drop}>
+              <ItemPopupTrigger item={item}>
+                {(ref, onClick) => (
+                  <ConnectedInventoryItem item={item} ref={ref} onClick={onClick} />
+                )}
+              </ItemPopupTrigger>
+              <div className={styles.text}>
+                <b>{item.name}</b>
+                <span className={styles.dim}>
+                  {item.typeName}
+                  {item.tier > 0 && `, tier ${item.tier}`}
+                </span>
+                <span>
+                  <b className={styles[verdict]}>{label}.</b> {reason}
+                </span>
+              </div>
+              <div className={styles.row}>
+                {(['keep', 'junk'] as const).map((tagName) => (
+                  <button
+                    key={tagName}
+                    type="button"
+                    aria-pressed={tag === tagName}
+                    className={clsx('dim-button', { selected: tag === tagName })}
+                    onClick={() => dispatch(setTag(item, tag === tagName ? 'clear' : tagName))}
+                  >
+                    {tagName === 'keep' ? 'Tag keep' : 'Tag junk'}
+                  </button>
+                ))}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {shown.length > show && (
+        <button type="button" className="dim-button" onClick={() => setShow(show + PAGE)}>
+          Show more
+        </button>
+      )}
+    </div>
+  );
+}
+
+function judgeAll({
+  items,
+  getTag,
+  loadouts,
+  wishlist,
+  builds,
+  communityRoll,
+  perkName,
+}: {
+  items: DimItem[];
+  getTag: (item: DimItem) => TagValue | undefined;
+  loadouts: LoadoutsByItem;
+  wishlist: WishlistEntry[];
+  builds: Build[];
+  communityRoll: (item: DimItem) => InventoryWishListRoll | undefined;
+  perkName: (hash: number) => string;
+}) {
+  const gear = items.filter(
+    (i) => i.instanced && i.power > 0 && (isComparable(i) || i.bucket.inWeapons),
+  );
+  // Things already marked as junk can't be a reason to delete something else
+  const staying = gear.filter((i) => getTag(i) !== 'junk');
+  const byId = new Map(gear.map((i) => [i.id, i]));
+  const byHash = Map.groupBy(staying, (i) => i.hash);
+  const protection = (i: DimItem) => whyProtected(i, getTag(i), Boolean(loadouts[i.id]));
+  const pieces = new Map<string, Piece>(
+    staying.filter(isComparable).map((i) => [i.id, toPiece(i)]),
+  );
+  const beaten = new Map(
+    findBeaten([...pieces.values()], (id) => Boolean(protection(byId.get(id)!))).map((b) => [
+      b.piece.id,
+      b.by,
+    ]),
+  );
+  const kindOf = (p: Piece) => `${p.slot}|${p.classType}|${p.setHash ?? ''}|${p.exotic ?? ''}`;
+  const kinds = Map.groupBy(pieces.values(), kindOf);
+
+  const facts = (item: DimItem): DropFacts => {
+    const isArmor = Boolean(item.bucket.inArmor);
+    const wanted = wishlist.filter((w) => w.hash === item.hash && !w.got);
+    const match = wanted.find((w) => matchesRoll(item, w, perkName));
+    const upgrades = new Set<string>();
+
+    // Builds that spell out the roll they want, unless you already own that roll
+    for (const b of builds) {
+      for (const [set, rolls] of [
+        [b.loadout, b.details],
+        [b.wishlist, b.wishlistDetails],
+      ] as const) {
+        const roll = rolls?.[item.hash];
+        if (
+          (roll?.perks?.length || Object.keys(roll?.stats ?? {}).length) &&
+          set?.equipped.some((e) => e.hash === item.hash) &&
+          matchesRoll(item, roll!, perkName) &&
+          !byHash.get(item.hash)?.some((o) => o !== item && matchesRoll(o, roll!, perkName))
+        ) {
+          upgrades.add(b.title);
+        }
+      }
+    }
+
+    const base = {
+      isArmor,
+      isExotic: item.isExotic,
+      wishlist: match && { build: match.from?.title },
+      wishlistOtherRoll: wanted.length > 0 && !match,
+      protectedBecause: protection(item),
+      junk: getTag(item) === 'junk',
+    };
+    if (isArmor) {
+      const piece = pieces.get(item.id) ?? toPiece(item);
+      const others = (kinds.get(kindOf(piece)) ?? []).filter((p) => p.id !== item.id);
+      for (const o of others) {
+        if (beats(piece, o) === 'better') {
+          for (const l of loadouts[o.id] ?? []) {
+            upgrades.add(l.loadout.name);
+          }
+        }
+      }
+      const by = beaten.get(item.id);
+      return {
+        ...base,
+        upgrades: [...upgrades],
+        otherCopies: others.length,
+        beatenBy: by && byId.get(by.id)?.name,
+        higherPower: by && item.power > by.power,
+        nearCopy: byId.get(others.find((o) => isSimilar(o, piece))?.id ?? '')?.name,
+        totals: others.length
+          ? { mine: total(piece), best: Math.max(...others.map(total)) }
+          : undefined,
+        bestTotal: others.every((o) => total(o) < total(piece)),
+      };
+    }
+    const others = (byHash.get(item.hash) ?? []).filter((o) => o.id !== item.id);
+    const mine = perkColumns(item);
+    const roll = communityRoll(item);
+    const by = others.find((o) => {
+      if (o.tier < item.tier || !sameOrBetterPerks(perkColumns(o), mine)) {
+        return false;
+      }
+      // Two equal copies: the older one stays, so only one of them is called spare
+      return (
+        !sameOrBetterPerks(mine, perkColumns(o)) ||
+        o.tier > item.tier ||
+        acquisitionRecencyComparator(item, o) < 0
+      );
+    });
+    return {
+      ...base,
+      upgrades: [...upgrades],
+      otherCopies: others.length,
+      community: roll && (roll.isUndesirable ? 'bad' : 'good'),
+      beatenBy: by?.name,
+      higherPower: by && item.power > by.power,
+    };
+  };
+
+  return gear
+    .sort(acquisitionRecencyComparator)
+    .slice(0, RECENT)
+    .map((item) => ({ item, ...judge(facts(item)) }));
 }
