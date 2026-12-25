@@ -85,6 +85,7 @@ export default function ScrollPage({ account }: { account: DestinyAccount }) {
 
   return (
     <div className={styles.wrap}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={feed}
         className={styles.feed}

@@ -75,7 +75,7 @@ export default function EditBuild({ account }: { account: DestinyAccount }) {
     if (communityOnline) {
       getMe()
         .then((me) => setCreator(Boolean(me?.creator)))
-        .catch(() => {});
+        .catch(() => setCreator(false));
     }
   }, []);
 

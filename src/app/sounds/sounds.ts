@@ -67,7 +67,7 @@ export function play(sound: Sound) {
   try {
     context ??= new AudioContext();
     if (context.state === 'suspended') {
-      context.resume().catch(() => {});
+      context.resume().catch(() => undefined);
     }
     for (const [frequency, start, length, loudness, wave] of notes[sound]) {
       const at = context.currentTime + start;

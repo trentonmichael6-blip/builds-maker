@@ -167,7 +167,6 @@ test('only the author edits, bad input is refused', async () => {
   assert.equal((await call('POST', '/builds', build({ howTo: 'x'.repeat(7000) }), 4)).status, 400);
 });
 
-TESTCREATOR;
 test('videos are for creators, and only the owner picks creators', async () => {
   const video = 'https://youtu.be/dQw4w9WgXcQ';
   assert.equal((await call('POST', '/builds', build({ video }), 4)).status, 403);
