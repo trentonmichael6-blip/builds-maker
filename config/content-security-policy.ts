@@ -47,6 +47,8 @@ export default function csp(
       'data:',
       // Bungie.net images
       'https://www.bungie.net',
+      // Video thumbnails
+      'https://i.ytimg.com',
     ],
     fontSrc: [
       SELF,
@@ -55,7 +57,7 @@ export default function csp(
       'https://fonts.gstatic.com',
     ],
     childSrc: [SELF],
-    frameSrc: ["'none'"],
+    frameSrc: ['https://www.youtube-nocookie.com'],
     objectSrc: SELF,
     // Web app manifest
     manifestSrc: SELF,

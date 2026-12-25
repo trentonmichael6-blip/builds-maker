@@ -1,0 +1,226 @@
+import { DestinyAccount } from 'app/accounts/destiny-account';
+import { VideoFrame } from 'app/community/VideoEmbed';
+import VoteBox from 'app/community/VoteBox';
+import { communityOnline, listBuilds, starterBuilds } from 'app/community/client';
+import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from 'app/community/share-loadout';
+import { Build, Votes } from 'app/community/types';
+import { youtube } from 'app/community/video';
+import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { t } from 'app/i18next-t';
+import { DefItemIcon } from 'app/inventory/ItemIcon';
+import { currentStoreSelector } from 'app/inventory/selectors';
+import { useLoadStores } from 'app/inventory/store/hooks';
+import { editLoadout } from 'app/loadout-drawer/loadout-events';
+import { useD2Definitions } from 'app/manifest/selectors';
+import { errorMessage } from 'app/utils/errors';
+import { usePageTitle } from 'app/utils/hooks';
+import clsx from 'clsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router';
+import * as styles from './Scroll.m.scss';
+
+/** One build per screen. Swipe, scroll or use the arrow keys. */
+export default function ScrollPage({ account }: { account: DestinyAccount }) {
+  usePageTitle('Scroll builds');
+  const loaded = useLoadStores(account);
+  const defs = useD2Definitions();
+  const [builds, setBuilds] = useState<Build[]>(communityOnline ? [] : starterBuilds);
+  const [more, setMore] = useState(communityOnline);
+  const [error, setError] = useState('');
+  const [active, setActive] = useState(0);
+  const [sound, setSound] = useState(false);
+  const page = useRef(0);
+  const busy = useRef(false);
+  const feed = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    if (busy.current) {
+      return;
+    }
+    busy.current = true;
+    try {
+      const r = await listBuilds({
+        sort: 'popular',
+        mode: '',
+        classType: '',
+        q: '',
+        page: page.current,
+      });
+      page.current++;
+      setBuilds((old) => {
+        const seen = new Set(old.map((b) => b.id));
+        return [
+          ...old,
+          ...r.builds.filter((b) => !seen.has(b.id)),
+          ...(r.more ? [] : starterBuilds),
+        ];
+      });
+      setMore(r.more);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBuilds((old) => (old.length ? old : starterBuilds));
+      setMore(false);
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (more && active >= builds.length - 4) {
+      load();
+    }
+  }, [active, builds.length, load, more]);
+
+  const go = (by: number) => {
+    const el = feed.current;
+    el?.children[Math.min(builds.length - 1, Math.max(0, active + by))]?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  };
+
+  if (!loaded || !defs) {
+    return <ShowPageLoading message={t('Loading.Profile')} />;
+  }
+
+  return (
+    <div className={styles.wrap}>
+      <div
+        ref={feed}
+        className={styles.feed}
+        role="feed"
+        aria-label="Builds"
+        // The feed is the page here, so it takes focus for the arrow keys
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setActive(Math.round(el.scrollTop / el.clientHeight));
+        }}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && ['ArrowDown', 'ArrowUp', 'j', 'k'].includes(e.key)) {
+            e.preventDefault();
+            go(e.key === 'ArrowDown' || e.key === 'j' ? 1 : -1);
+          }
+        }}
+      >
+        {builds.map((b, i) => (
+          <Slide
+            key={b.id}
+            build={b}
+            near={Math.abs(i - active) < 2}
+            active={i === active}
+            sound={sound}
+            onSound={() => setSound(!sound)}
+            onVote={(v) => setBuilds((old) => old.map((x) => (x.id === b.id ? { ...x, ...v } : x)))}
+          />
+        ))}
+      </div>
+      <div className={styles.arrows}>
+        <button type="button" aria-label="Previous build" disabled={!active} onClick={() => go(-1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6 22 17H2z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label="Next build"
+          disabled={active >= builds.length - 1}
+          onClick={() => go(1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 18 2 7h20z" />
+          </svg>
+        </button>
+      </div>
+      {error && <p className={styles.error}>{error}</p>}
+    </div>
+  );
+}
+
+function Slide({
+  build,
+  near,
+  active,
+  sound,
+  onSound,
+  onVote,
+}: {
+  build: Build;
+  near: boolean;
+  active: boolean;
+  sound: boolean;
+  onSound: () => void;
+  onVote: (v: Votes) => void;
+}) {
+  const defs = useD2Definitions()!;
+  const store = useSelector(currentStoreSelector);
+  const video = youtube(build.video);
+  const items = [...weaponBuckets, ...armorBuckets]
+    .map((b) => build.loadout.equipped.find((i) => bucketOf(defs, i.hash) === b)?.hash)
+    .filter((h) => h !== undefined)
+    .map((h) => defs.InventoryItem.get(h))
+    .filter((d) => d.itemType === 3 || d.inventory?.tierTypeName === 'Exotic');
+
+  return (
+    <article className={styles.slide} aria-label={build.title}>
+      {video && (
+        <div className={clsx(styles.video, video.tall && styles.tall)}>
+          {active ? (
+            <VideoFrame key={String(sound)} video={video} title={build.title} muted={!sound} />
+          ) : (
+            near && <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" />
+          )}
+        </div>
+      )}
+      <div className={styles.info}>
+        <VoteBox build={build} onChange={onVote} />
+        <div className={styles.text}>
+          <h2>
+            {build.title} <small>{build.version}</small>
+          </h2>
+          <p>{build.summary}</p>
+          <div className={clsx(styles.items, video && styles.small)}>
+            {near &&
+              items.map((d) => (
+                <span key={d.hash}>
+                  <span className="item">
+                    <DefItemIcon itemDef={d} />
+                  </span>
+                  {!video && <span>{d.displayProperties.name}</span>}
+                </span>
+              ))}
+          </div>
+          <p className={styles.by}>
+            {build.mode}, by {build.author.name}
+          </p>
+          <div className={styles.buttons}>
+            <Link className="dim-button" to={`../builds/${build.id}`}>
+              Open build{build.comments ? ` (${build.comments} comments)` : ''}
+            </Link>
+            {store && (
+              <button
+                type="button"
+                className="dim-button"
+                onClick={() =>
+                  editLoadout(
+                    toLoadout(build, build.loadout, `${build.title} ${build.version}`),
+                    store.id,
+                    { fromExternal: true },
+                  )
+                }
+              >
+                Save as loadout
+              </button>
+            )}
+            {video && (
+              <button type="button" className="dim-button" aria-pressed={sound} onClick={onSound}>
+                {sound ? 'Mute' : 'Sound on'}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}

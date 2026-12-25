@@ -82,6 +82,7 @@ export interface ListQuery {
   q: string;
   page: number;
   author?: string;
+  video?: boolean;
 }
 
 export const listBuilds = (l: ListQuery) =>
@@ -93,8 +94,15 @@ export const listBuilds = (l: ListQuery) =>
       q: l.q,
       page: String(l.page),
       author: l.author ?? '',
+      video: l.video ? '1' : '',
     }).toString()}`,
   );
+/** What the signed-in person may do. Undefined when they haven't signed in here yet. */
+export const getMe = async () =>
+  getSession()
+    ? read<{ id: string; name: string; admin: boolean; creator: boolean }>('/me')
+    : undefined;
+export const setCreator = (id: string, on: boolean) => act('POST', `/creators/${id}`, { on });
 export const getBuild = (id: string) => read<Build>(`/builds/${encodeURIComponent(id)}`);
 export const publishBuild = (b: unknown) => act<{ id: string }>('POST', '/builds', b);
 export const updateBuild = (id: string, b: unknown) =>

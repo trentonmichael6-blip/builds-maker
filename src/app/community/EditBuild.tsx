@@ -18,6 +18,7 @@ import { complain } from './VoteBox';
 import {
   communityOnline,
   getBuild,
+  getMe,
   publishBuild,
   updateBuild,
   useDrafts,
@@ -25,6 +26,7 @@ import {
 } from './client';
 import { shareLoadout } from './share-loadout';
 import { Build, Mode, modes } from './types';
+import { youtube } from './video';
 
 const blank = {
   title: '',
@@ -65,8 +67,17 @@ export default function EditBuild({ account }: { account: DestinyAccount }) {
     return blank;
   });
   const [error, setError] = useState('');
+  const [creator, setCreator] = useState(!communityOnline);
   const [busy, setBusy] = useState(false);
   usePageTitle(buildId ? 'Edit build' : 'Post a build');
+
+  useEffect(() => {
+    if (communityOnline) {
+      getMe()
+        .then((me) => setCreator(Boolean(me?.creator)))
+        .catch(() => {});
+    }
+  }, []);
 
   // Fill the form when editing
   useEffect(() => {
@@ -307,9 +318,26 @@ export default function EditBuild({ account }: { account: DestinyAccount }) {
         </div>
         {area('swaps', 'Swaps', "What to use if you don't have something", 2000)}
         <label>
-          <span>YouTube or Twitch link (optional)</span>
-          <input type="url" maxLength={200} value={form.video} onChange={set('video')} />
+          <span>YouTube link (optional)</span>
+          <input
+            type="url"
+            maxLength={200}
+            placeholder="A video or a Short"
+            disabled={!creator && !form.video}
+            value={form.video}
+            onChange={set('video')}
+          />
+          <span className={styles.dim}>
+            {creator
+              ? 'It plays right on your build page and in the scroll feed.'
+              : 'Videos are for creators. The site owner can turn this on for your account.'}
+          </span>
         </label>
+        {form.video && !youtube(form.video) && (
+          <p className={styles.notice}>
+            That doesn&apos;t look like a YouTube video link, so it won&apos;t play on the page.
+          </p>
+        )}
         <div className={styles.row}>
           {communityOnline && (
             <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>

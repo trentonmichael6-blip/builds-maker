@@ -22,6 +22,7 @@ import GATracker from './shell/GATracker';
 import Header from './shell/Header';
 import ScrollToTop from './shell/ScrollToTop';
 import SneakyUpdates from './shell/SneakyUpdates';
+import Sounds from './sounds/Sounds';
 
 const WhatsNew = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './whats-new/WhatsNew'),
@@ -143,6 +144,7 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
         <NotificationsContainer />
+        <Sounds />
         <AutoRefresh />
         <HotkeysCheatSheet />
       </ClickOutsideRoot>

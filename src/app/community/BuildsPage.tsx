@@ -15,6 +15,7 @@ import VoteBox from './VoteBox';
 import { communityOnline, listBuilds, starterBuilds, useDrafts, useSession } from './client';
 import { armorBuckets, bucketOf, weaponBuckets } from './share-loadout';
 import { Build, Mode, Sort, Votes, modes } from './types';
+import { youtube } from './video';
 
 export const classNames = ['Titan', 'Hunter', 'Warlock', 'Any class'];
 const sorts: { key: Sort; name: string }[] = [
@@ -105,9 +106,14 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
     <div className={clsx('dim-page', styles.page)}>
       <div className={styles.titleRow}>
         <h1>Builds</h1>
-        <Link className={clsx('dim-button', styles.primary)} to="new">
-          Post a build
-        </Link>
+        <div className={styles.row}>
+          <Link className="dim-button" to="../scroll">
+            Scroll builds
+          </Link>
+          <Link className={clsx('dim-button', styles.primary)} to="new">
+            Post a build
+          </Link>
+        </div>
       </div>
       <div className={styles.row} role="group" aria-label="Whose builds">
         <Toggle on={tab === 'all'} onClick={() => setTab('all')}>
@@ -227,6 +233,7 @@ function Card({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }
           {[b.mode, classNames[b.classType], ...b.tags].map((x) => (
             <span key={x}>{x}</span>
           ))}
+          {youtube(b.video) && <span className={styles.wishTag}>Video</span>}
           {b.wishlist && <span className={styles.wishTag}>Has a wishlist version</span>}
         </span>
         <span className={styles.dim}>

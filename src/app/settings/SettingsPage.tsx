@@ -12,6 +12,7 @@ import { allItemsSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
 import WishListSettings from 'app/settings/WishListSettings';
 import { useIsPhonePortrait } from 'app/shell/selectors';
+import SoundSettings from 'app/sounds/SoundSettings';
 import DimApiSettings from 'app/storage/DimApiSettings';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import StreamDeckSettings from 'app/stream-deck/StreamDeckSettings/StreamDeckSettings';
@@ -243,6 +244,7 @@ export default function SettingsPage() {
     { id: 'appearance', title: t('Settings.Appearance') },
     { id: 'inventory', title: t('Settings.Inventory') },
     { id: 'items', title: t('Settings.Items') },
+    { id: 'sounds', title: 'Sounds' },
     $featureFlags.wishLists ? { id: 'wishlist', title: t('WishListRoll.Header') } : undefined,
     { id: 'storage', title: t('Storage.MenuTitle') },
     { id: 'spreadsheets', title: t('Settings.Data') },
@@ -451,6 +453,8 @@ export default function SettingsPage() {
               />
             </div>
           </section>
+
+          <SoundSettings />
 
           <section id="items">
             <h2>{t('Settings.Items')}</h2>

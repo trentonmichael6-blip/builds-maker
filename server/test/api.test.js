@@ -167,6 +167,25 @@ test('only the author edits, bad input is refused', async () => {
   assert.equal((await call('POST', '/builds', build({ howTo: 'x'.repeat(7000) }), 4)).status, 400);
 });
 
+TESTCREATOR;
+test('videos are for creators, and only the owner picks creators', async () => {
+  const video = 'https://youtu.be/dQw4w9WgXcQ';
+  assert.equal((await call('POST', '/builds', build({ video }), 4)).status, 403);
+  assert.equal((await call('POST', '/creators/4', { on: true }, 3)).status, 403);
+  assert.equal((await call('POST', '/creators/4', { on: true }, 1)).status, 200);
+  assert.equal((await call('GET', '/me', undefined, 4)).creator, true);
+  const { id } = await call('POST', '/builds', build({ video, title: 'With video' }), 4);
+  assert.equal((await call('GET', `/builds/${id}`)).author.creator, true);
+  const list = await call('GET', '/builds?video=1');
+  assert.deepEqual(
+    list.builds.map((b) => b.title),
+    ['With video'],
+  );
+  assert.equal((await call('GET', '/me', undefined, 1)).creator, true);
+  await call('POST', '/creators/4', { on: false }, 1);
+  assert.equal((await call('GET', '/me', undefined, 4)).creator, false);
+});
+
 test('limits, reports, bans and erasing', async () => {
   let last;
   for (let i = 0; i < 6; i++) {

@@ -99,13 +99,16 @@ function cleanDetails(d) {
   return out;
 }
 
-function parseBuild(b) {
+function parseBuild(b, canVideo) {
   const video = text(b.video, 200, 'The video link');
   if (
     video &&
     !/^https:\/\/(www\.)?(youtube\.com|youtu\.be|twitch\.tv|clips\.twitch\.tv)\//.test(video)
   ) {
     throw new Fail(400, 'The video link has to be a YouTube or Twitch link.');
+  }
+  if (video && !canVideo) {
+    throw new Fail(403, 'Only creators can add a video. Remove the link to post this build.');
   }
   const body = {
     summary: text(b.summary, 240, 'The short description', true),
@@ -159,7 +162,7 @@ const card = (r) => ({
   fun: r.fun,
   comments: r.comments,
   hidden: Boolean(r.hidden),
-  author: { id: r.author, name: r.name },
+  author: { id: r.author, name: r.name, creator: Boolean(r.creator) },
   myVote: r.my_v ?? 0,
   myFun: Boolean(r.my_fun),
   ...JSON.parse(r.body),
@@ -194,6 +197,8 @@ async function handle(req, env) {
     ).first();
     if (me) {
       me.admin = Boolean(env.ADMIN_ID) && me.id === env.ADMIN_ID;
+      me.creator =
+        me.admin || Boolean(await q('SELECT id FROM creators WHERE id = ?', me.id).first());
     }
   }
   const need = () => {
@@ -267,6 +272,26 @@ async function handle(req, env) {
     };
   }
 
+  if (root === 'me' && m === 'GET') {
+    need();
+    return { id: me.id, name: me.name, admin: me.admin, creator: me.creator };
+  }
+
+  // The site owner decides who can add videos
+  if (root === 'creators' && key && m === 'POST') {
+    need();
+    if (!me.admin) {
+      throw new Fail(403, 'Only the site owner can do that.');
+    }
+    const { on } = await body();
+    await (
+      on
+        ? q('INSERT OR IGNORE INTO creators (id, created) VALUES (?, ?)', key, now)
+        : q('DELETE FROM creators WHERE id = ?', key)
+    ).run();
+    return { ok: true };
+  }
+
   if (root === 'me' && m === 'DELETE') {
     // Erase everything this person posted
     need();
@@ -282,6 +307,7 @@ async function handle(req, env) {
       q('DELETE FROM comment_votes WHERE user = ?', me.id),
       q('DELETE FROM reports WHERE user = ?', me.id),
       q('DELETE FROM sessions WHERE user = ?', me.id),
+      q('DELETE FROM creators WHERE id = ?', me.id),
       q('DELETE FROM users WHERE id = ? AND banned = 0', me.id),
     ]);
     for (const b of touched.slice(0, 15)) {
@@ -335,12 +361,18 @@ async function handle(req, env) {
       where.push("b.search LIKE ? ESCAPE '\\'");
       args.push(`%${w.slice(0, 30).replace(/[%_\\]/g, '\\$&')}%`);
     }
+    if (p.get('video')) {
+      where.push(`b.body LIKE '%"video":"https%'`);
+    }
     const sort = SORTS[p.get('sort')] ?? 'hot';
     const page = Math.min(Math.max(Number.parseInt(p.get('page') ?? '0', 10) || 0, 0), 200);
     const rows = await q(
-      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun FROM builds b JOIN users u ON u.id = b.author
+      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun,
+         (b.author = ? OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
+       FROM builds b JOIN users u ON u.id = b.author
        LEFT JOIN votes v ON v.build = b.id AND v.user = ?
        WHERE ${where.join(' AND ')} ORDER BY b.${sort} DESC, b.created DESC LIMIT ? OFFSET ?`,
+      env.ADMIN_ID ?? '',
       me?.id ?? '',
       ...args,
       PAGE + 1,
@@ -352,7 +384,7 @@ async function handle(req, env) {
   if (root === 'builds' && !key && m === 'POST') {
     need();
     await limit('builds', 5, DAY, 'You can post 5 builds a day. Try again tomorrow.');
-    const b = parseBuild(await body());
+    const b = parseBuild(await body(), me.creator);
     const newId = id();
     await db.batch([
       q(
@@ -379,8 +411,11 @@ async function handle(req, env) {
 
   if (root === 'builds' && key) {
     const row = await q(
-      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun FROM builds b JOIN users u ON u.id = b.author
+      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun,
+         (b.author = ? OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
+       FROM builds b JOIN users u ON u.id = b.author
        LEFT JOIN votes v ON v.build = b.id AND v.user = ? WHERE b.id = ?`,
+      env.ADMIN_ID ?? '',
       me?.id ?? '',
       key,
     ).first();
@@ -397,7 +432,7 @@ async function handle(req, env) {
       if (row.author !== me.id) {
         throw new Fail(403, 'Only the author can edit a build.');
       }
-      const b = parseBuild(await body());
+      const b = parseBuild(await body(), me.creator);
       await q(
         'UPDATE builds SET title = ?, mode = ?, class = ?, tags = ?, version = ?, body = ?, search = ?, updated = ? WHERE id = ?',
         b.title,

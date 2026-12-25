@@ -54,7 +54,7 @@ export interface Build extends BuildContent, Votes {
   id: string;
   created: number;
   updated: number;
-  author: { id: string; name: string };
+  author: { id: string; name: string; creator?: boolean };
   hidden?: boolean;
   /** Ships with the site. Has no votes or comments. */
   starter?: boolean;

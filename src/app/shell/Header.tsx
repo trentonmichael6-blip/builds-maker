@@ -196,6 +196,7 @@ export default function Header() {
         title: 'Build',
         links: [
           link('builds', 'Builds'),
+          link('scroll', 'Scroll Builds'),
           link('finder', 'Build Finder'),
           link('loadouts', t('Loadouts.Loadouts')),
           link('armor', 'Armor Picker'),

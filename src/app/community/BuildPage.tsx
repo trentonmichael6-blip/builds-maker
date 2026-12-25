@@ -22,6 +22,7 @@ import { classNames } from './BuildsPage';
 import Comments from './Comments';
 import * as styles from './Community.m.scss';
 import ItemCard from './ItemCard';
+import VideoEmbed from './VideoEmbed';
 import VoteBox, { complain } from './VoteBox';
 import {
   banUser,
@@ -30,12 +31,14 @@ import {
   getBuild,
   hideBuild,
   report,
+  setCreator,
   starterBuilds,
   useDrafts,
   useSession,
 } from './client';
 import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from './share-loadout';
 import { Build } from './types';
+import { youtube } from './video';
 
 export default function BuildPage({ account }: { account: DestinyAccount }) {
   const { buildId = '' } = useParams();
@@ -99,6 +102,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
     modCounts.set(m, (modCounts.get(m) ?? 0) + 1);
   }
   const mine = Boolean(session && build.author.id && session.user.id === build.author.id);
+  const video = youtube(build.video);
   const name = wish ? `${build.title} Wishlist` : `${build.title} ${build.version}`;
 
   const saveToWishlist = () => {
@@ -199,7 +203,9 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
             ))}
           </span>
           <p className={styles.dim}>
-            by {build.author.name}, updated {new Date(build.updated).toLocaleDateString()}
+            by {build.author.name}
+            {build.author.creator && ' (creator)'}, updated{' '}
+            {new Date(build.updated).toLocaleDateString()}
           </p>
         </div>
       </div>
@@ -267,6 +273,22 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
                 type="button"
                 className="dim-button"
                 onClick={() =>
+                  admin(
+                    build.author.creator
+                      ? `Stop ${build.author.name} from adding videos?`
+                      : `Make ${build.author.name} a creator, so they can add videos?`,
+                    () => setCreator(build.author.id, !build.author.creator),
+                  )
+                }
+              >
+                {build.author.creator ? 'Remove creator' : 'Make creator'}
+              </button>
+            )}
+            {!mine && (
+              <button
+                type="button"
+                className="dim-button"
+                onClick={() =>
                   admin(`Ban ${build.author.name} and hide everything they posted?`, () =>
                     banUser(build.author.id),
                   )
@@ -278,6 +300,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
           </>
         )}
       </div>
+      {video && <VideoEmbed video={video} title={build.title} />}
       {cards('Weapons', weapons)}
       {cards('Armor', armor)}
       {subclass && (
@@ -300,7 +323,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
         {section('Strengths', build.strengths)}
         {section('Weaknesses', build.weaknesses)}
         {section('Swaps', build.swaps)}
-        {build.video && (
+        {build.video && !video && (
           <section>
             <h2>Video</h2>
             <ExternalLink href={build.video}>{build.video}</ExternalLink>
