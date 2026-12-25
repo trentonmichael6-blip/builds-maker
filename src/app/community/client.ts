@@ -1,5 +1,7 @@
-import { getActiveToken } from 'app/bungie-api/authenticated-fetch';
+import { FatalTokenError, getActiveToken } from 'app/bungie-api/authenticated-fetch';
+import { getToken } from 'app/bungie-api/oauth-tokens';
 import { Setup } from 'app/setups/options';
+import { SignInNeeded, askToSignIn$ } from 'app/sign-in/sign-in';
 import { useLocalSetting } from 'app/utils/local-setting';
 import starters from './starters.json';
 import { Build, Comment, Mode, Sort, Votes } from './types';
@@ -14,6 +16,9 @@ interface Session {
   user: { id: string; name: string; admin: boolean };
 }
 const noDrafts: Build[] = [];
+
+/** Is there a Bungie sign-in here at all? */
+export const signedOut = () => !getToken();
 
 export const useSession = () => useLocalSetting<Session | null>(sessionKey, null)[0];
 export const useDrafts = () => useLocalSetting<Build[]>('bm-build-drafts', noDrafts);
@@ -54,7 +59,16 @@ async function request<T>(method: string, path: string, body?: unknown, session?
  * before. The server checks the Bungie sign-in once and does not keep it.
  */
 async function signIn() {
-  const token = await getActiveToken();
+  let token;
+  try {
+    token = await getActiveToken();
+  } catch (e) {
+    if (e instanceof FatalTokenError) {
+      askToSignIn$.next('do that');
+      throw new SignInNeeded();
+    }
+    throw e;
+  }
   const session = await request<Session>('POST', '/auth', { token: token.accessToken.value });
   localStorage.setItem(sessionKey, JSON.stringify(session));
   window.dispatchEvent(new Event('storage'));

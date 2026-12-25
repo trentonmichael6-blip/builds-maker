@@ -3,8 +3,9 @@ import { DestinyAccount } from 'app/accounts/destiny-account';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
-import { useLoadStores } from 'app/inventory/store/hooks';
 import { useD2Definitions } from 'app/manifest/selectors';
+import { SignInLink } from 'app/sign-in/SignInPrompt';
+import { usePageReady } from 'app/sign-in/page-ready';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import { TierType } from 'bungie-api-ts/destiny2';
@@ -26,10 +27,9 @@ const sorts: { key: Sort; name: string }[] = [
   { key: 'new', name: 'New' },
 ];
 
-export default function BuildsPage({ account }: { account: DestinyAccount }) {
+export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Builds');
-  const loaded = useLoadStores(account);
-  const defs = useD2Definitions();
+  const defs = usePageReady(account);
   const session = useSession();
   const [drafts] = useDrafts();
   const [tab, setTab] = useState<'all' | 'following' | 'mine'>('all');
@@ -78,7 +78,7 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
     };
   }, [sort, mode, classType, q, page, author, tab, signedIn]);
 
-  if (!loaded || !defs) {
+  if (!defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
   }
 
@@ -109,7 +109,7 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
       <div className={styles.titleRow}>
         <h1>Builds</h1>
         <div className={styles.row}>
-          {session && (
+          {account && session && (
             <Link className="dim-button" to={`../creators/${session.user.id}`}>
               My page
             </Link>
@@ -122,19 +122,27 @@ export default function BuildsPage({ account }: { account: DestinyAccount }) {
           </Link>
         </div>
       </div>
-      <div className={styles.row} role="group" aria-label="Whose builds">
-        <Toggle on={tab === 'all'} onClick={() => change(setTab)('all')}>
-          Everyone
-        </Toggle>
-        {communityOnline && (
-          <Toggle on={tab === 'following'} onClick={() => change(setTab)('following')}>
-            Following
+      {!account && (
+        <p className={styles.welcome}>
+          Destiny 2 builds from other players. Sign in to see what you already own, save a build and
+          equip it on your character. <SignInLink>Sign in with Bungie</SignInLink>
+        </p>
+      )}
+      {account && (
+        <div className={styles.row} role="group" aria-label="Whose builds">
+          <Toggle on={tab === 'all'} onClick={() => change(setTab)('all')}>
+            Everyone
           </Toggle>
-        )}
-        <Toggle on={tab === 'mine'} onClick={() => change(setTab)('mine')}>
-          My builds{drafts.length ? ` (${drafts.length})` : ''}
-        </Toggle>
-      </div>
+          {communityOnline && (
+            <Toggle on={tab === 'following'} onClick={() => change(setTab)('following')}>
+              Following
+            </Toggle>
+          )}
+          <Toggle on={tab === 'mine'} onClick={() => change(setTab)('mine')}>
+            My builds{drafts.length ? ` (${drafts.length})` : ''}
+          </Toggle>
+        </div>
+      )}
       <div className={styles.filters}>
         <input
           type="search"

@@ -231,6 +231,25 @@ $header-height: 44px;
   }
 }
 
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin: 0 8px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b0f14;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--theme-accent-primary);
+
+  &:hover {
+    color: #0b0f14;
+    background: #a5e6dd;
+  }
+}
+
 .group {
   padding: 6px 0 4px;
 }

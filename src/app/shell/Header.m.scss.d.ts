@@ -20,6 +20,7 @@ interface CssExports {
   'pwaPrompt': string;
   'searchButton': string;
   'searchLink': string;
+  'signIn': string;
   'wordmark': string;
 }
 export const cssExports: CssExports;

@@ -9,9 +9,10 @@ import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { currentStoreSelector } from 'app/inventory/selectors';
-import { useLoadStores } from 'app/inventory/store/hooks';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { useD2Definitions } from 'app/manifest/selectors';
+import { usePageReady } from 'app/sign-in/page-ready';
+import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import { TierType } from 'bungie-api-ts/destiny2';
@@ -22,10 +23,9 @@ import { Link } from 'react-router';
 import * as styles from './Scroll.m.scss';
 
 /** One build per screen. Swipe, scroll or use the arrow keys. */
-export default function ScrollPage({ account }: { account: DestinyAccount }) {
+export default function ScrollPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Scroll builds');
-  const loaded = useLoadStores(account);
-  const defs = useD2Definitions();
+  const defs = usePageReady(account);
   const [builds, setBuilds] = useState<Build[]>(communityOnline ? [] : starterBuilds);
   const [more, setMore] = useState(communityOnline);
   const [error, setError] = useState('');
@@ -80,7 +80,7 @@ export default function ScrollPage({ account }: { account: DestinyAccount }) {
     });
   };
 
-  if (!loaded || !defs) {
+  if (!defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
   }
 
@@ -203,23 +203,26 @@ function Slide({
           </p>
           <div className={styles.buttons}>
             <Link className="dim-button" to={`../builds/${build.id}`}>
-              Open build{build.comments ? ` (${build.comments} comments)` : ''}
+              Open build
+              {build.comments
+                ? ` (${build.comments} comment${build.comments === 1 ? '' : 's'})`
+                : ''}
             </Link>
-            {store && (
-              <button
-                type="button"
-                className="dim-button"
-                onClick={() =>
-                  editLoadout(
-                    toLoadout(build, build.loadout, `${build.title} ${build.version}`),
-                    store.id,
-                    { fromExternal: true },
-                  )
-                }
-              >
-                Save as loadout
-              </button>
-            )}
+            <button
+              type="button"
+              className="dim-button"
+              onClick={() =>
+                store
+                  ? editLoadout(
+                      toLoadout(build, build.loadout, `${build.title} ${build.version}`),
+                      store.id,
+                      { fromExternal: true },
+                    )
+                  : askToSignIn$.next('save and equip builds')
+              }
+            >
+              {store ? 'Save as loadout' : 'Save and equip'}
+            </button>
             {video && (
               <button type="button" className="dim-button" aria-pressed={sound} onClick={onSound}>
                 {sound ? 'Mute' : 'Sound on'}

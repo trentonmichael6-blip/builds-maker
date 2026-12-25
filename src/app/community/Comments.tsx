@@ -1,11 +1,21 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { showNotification } from 'app/notifications/notifications';
+import { SignInLink } from 'app/sign-in/SignInPrompt';
+import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { errorMessage } from 'app/utils/errors';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import * as styles from './Community.m.scss';
 import { complain } from './VoteBox';
-import { deleteComment, getComments, postComment, report, useSession, voteComment } from './client';
+import {
+  deleteComment,
+  getComments,
+  postComment,
+  report,
+  signedOut,
+  useSession,
+  voteComment,
+} from './client';
 import { Build, Comment } from './types';
 
 export default function Comments({
@@ -89,7 +99,11 @@ export default function Comments({
               <button
                 type="button"
                 className={styles.linkButton}
-                onClick={() => setReplyTo(replyTo === c.id ? undefined : c.id)}
+                onClick={() =>
+                  signedOut()
+                    ? askToSignIn$.next('reply')
+                    : setReplyTo(replyTo === c.id ? undefined : c.id)
+                }
               >
                 Reply
               </button>
@@ -136,7 +150,13 @@ export default function Comments({
           <option value="new">Newest</option>
         </select>
       </div>
-      <Box label="Comment" onSend={(text) => send(text)} />
+      {signedOut() ? (
+        <p>
+          <SignInLink>Sign in to comment</SignInLink>
+        </p>
+      ) : (
+        <Box label="Comment" onSend={(text) => send(text)} />
+      )}
       {error && <p className={styles.notice}>{error}</p>}
       {comments
         ?.filter((c) => !c.parent)

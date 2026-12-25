@@ -10,6 +10,7 @@ export default function Privacy() {
   return (
     <StaticPage>
       <h1>Privacy</h1>
+      <p>You can look at builds without signing in.</p>
       <p>You sign in on Bungie.net. Builds Maker never sees your password.</p>
       <p>
         Your sign-in token, loadouts, tags, scores, wishlist, match log and settings are stored in

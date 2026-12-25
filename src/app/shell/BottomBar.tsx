@@ -23,8 +23,15 @@ const tabs = [
   },
 ];
 
-/** The main pages, in thumb reach on a phone. */
-export default function BottomBar({ path }: { path: string }) {
+const setups = {
+  to: 'setups',
+  text: 'Setups',
+  icon: 'M3 4h18v12H3zM9 20h6M12 16v4',
+};
+const publicTabs = [...tabs.filter((t) => t.to === 'builds' || t.to === 'scroll'), setups];
+
+/** The main pages, in thumb reach on a phone. No path means nobody is signed in. */
+export default function BottomBar({ path }: { path?: string }) {
   // Pages leave room for the bar through this class
   useEffect(() => {
     document.documentElement.classList.add('bottom-bar');
@@ -32,10 +39,10 @@ export default function BottomBar({ path }: { path: string }) {
   }, []);
   return (
     <nav className={styles.bar} aria-label="Main pages">
-      {tabs.map((t) => (
+      {(path === undefined ? publicTabs : tabs).map((t) => (
         <NavLink
           key={t.to}
-          to={`${path}/${t.to}`}
+          to={`${path ?? ''}/${t.to}`}
           className={({ isActive }) => clsx(styles.tab, isActive && styles.active)}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">

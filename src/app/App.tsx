@@ -4,7 +4,7 @@ import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { useSelector } from 'react-redux';
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import * as styles from './App.m.scss';
 import Developer from './developer/Developer';
 import AutoRefresh from './dim-ui/AutoRefresh';
@@ -22,6 +22,8 @@ import GATracker from './shell/GATracker';
 import Header from './shell/Header';
 import ScrollToTop from './shell/ScrollToTop';
 import SneakyUpdates from './shell/SneakyUpdates';
+import PublicPages from './sign-in/PublicPages';
+import SignInPrompt from './sign-in/SignInPrompt';
 import Sounds from './sounds/Sounds';
 
 const WhatsNew = lazy(
@@ -49,7 +51,6 @@ export default function App() {
   const charColMobile = useSelector(settingSelector('charColMobile'));
   const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
   const needsDeveloper = useSelector((state: RootState) => state.accounts.needsDeveloper);
-  const { pathname, search } = useLocation();
 
   return (
     <div
@@ -133,7 +134,7 @@ export default function App() {
                     $DIM_FLAVOR === 'dev' && needsDeveloper ? (
                       <Navigate to="/developer" />
                     ) : (
-                      <Navigate to="/login" state={{ path: `${pathname}${search}` }} />
+                      <PublicPages />
                     )
                   }
                 />
@@ -151,6 +152,7 @@ export default function App() {
         </ErrorBoundary>
         <NotificationsContainer />
         <Sounds />
+        <SignInPrompt />
         <AutoRefresh />
         <HotkeysCheatSheet />
       </ClickOutsideRoot>

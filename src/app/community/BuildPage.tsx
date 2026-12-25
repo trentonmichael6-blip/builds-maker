@@ -6,11 +6,11 @@ import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { t } from 'app/i18next-t';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
-import { useLoadStores } from 'app/inventory/store/hooks';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
-import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
 import ShareCard from 'app/share-card/ShareCard';
+import { usePageReady } from 'app/sign-in/page-ready';
+import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import HowToGet from 'app/wishlist-tab/HowToGet';
@@ -50,11 +50,10 @@ function AuthorLink({ build }: { build: Build }) {
   );
 }
 
-export default function BuildPage({ account }: { account: DestinyAccount }) {
+export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const { buildId = '' } = useParams();
   const navigate = useNavigate();
-  const loaded = useLoadStores(account);
-  const defs = useD2Definitions();
+  const defs = usePageReady(account);
   const store = useSelector(currentStoreSelector);
   const allItems = useSelector(allItemsSelector);
   const session = useSession();
@@ -90,7 +89,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
       </div>
     );
   }
-  if (!loaded || !defs || !store || !build) {
+  if (!defs || (account && !store) || !build) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
   }
 
@@ -103,7 +102,7 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
       .filter((h) => h !== undefined);
   const weapons = pick(weaponBuckets);
   const armor = pick(armorBuckets);
-  const own = (h: number) => ownState(h, rolls[h] ?? {}, allItems, perkName);
+  const own = (h: number) => account && ownState(h, rolls[h] ?? {}, allItems, perkName);
   const missing = [...weapons, ...armor].filter((h) => own(h) !== 'have');
   const subclass = shared.equipped.find(
     (i) => ![...weapons, ...armor].includes(i.hash) && defs.InventoryItem.getOptional(i.hash),
@@ -112,7 +111,9 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
   for (const m of shared.mods) {
     modCounts.set(m, (modCounts.get(m) ?? 0) + 1);
   }
-  const mine = Boolean(session && build.author.id && session.user.id === build.author.id);
+  const mine = Boolean(
+    account && session && build.author.id && session.user.id === build.author.id,
+  );
   const video = youtube(build.video);
   const name = wish ? `${build.title} Wishlist` : `${build.title} ${build.version}`;
 
@@ -228,20 +229,26 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
           type="button"
           className={clsx('dim-button', styles.primary)}
           onClick={() =>
-            editLoadout(toLoadout(build, shared, name), store.id, { fromExternal: true })
+            store
+              ? editLoadout(toLoadout(build, shared, name), store.id, { fromExternal: true })
+              : askToSignIn$.next('save and equip builds')
           }
         >
-          Save as loadout
+          {account ? 'Save as loadout' : 'Save and equip'}
         </button>
-        <button type="button" className="dim-button" onClick={saveToWishlist}>
-          Add what I need to wishlist ({missing.length})
-        </button>
+        {account && (
+          <button type="button" className="dim-button" onClick={saveToWishlist}>
+            Add what I need to wishlist ({missing.length})
+          </button>
+        )}
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
           Share
         </button>
-        <Link className="dim-button" to={`../matches?build=${build.id}`}>
-          Test it
-        </Link>
+        {account && (
+          <Link className="dim-button" to={`../matches?build=${build.id}`}>
+            Test it
+          </Link>
+        )}
         {build.wishlist && (
           <span className={styles.row} role="group" aria-label="Version">
             <button
@@ -267,12 +274,12 @@ export default function BuildPage({ account }: { account: DestinyAccount }) {
             {build.draft && communityOnline ? 'Edit or post' : 'Edit'}
           </Link>
         )}
-        {(mine || build.draft || session?.user.admin) && !build.starter && (
+        {(mine || build.draft || (account && session?.user.admin)) && !build.starter && (
           <button type="button" className="dim-button" onClick={remove}>
             Delete
           </button>
         )}
-        {session?.user.admin && remote && (
+        {account && session?.user.admin && remote && (
           <>
             <button
               type="button"

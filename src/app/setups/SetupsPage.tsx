@@ -11,6 +11,7 @@ import {
 } from 'app/community/client';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { showNotification } from 'app/notifications/notifications';
+import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -26,7 +27,7 @@ const tabs = { all: 'Setups', aim: 'Aim helper', mine: 'My setup' } as const;
 const sorts = { helpful: 'Most helpful', fps: 'Highest FPS', new: 'New' };
 
 /** What people play on, how it runs and the settings they use. */
-export default function SetupsPage(_props: { account: DestinyAccount }) {
+export default function SetupsPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Setups');
   const [tab, setTab] = useState<keyof typeof tabs>('all');
   return (
@@ -50,6 +51,10 @@ export default function SetupsPage(_props: { account: DestinyAccount }) {
         <AimHelper />
       ) : !communityOnline ? (
         <p className={styles.notice}>Setups open when the community server is turned on.</p>
+      ) : tab === 'mine' && !account ? (
+        <p>
+          Sign in to add your own setup. <SignInLink />
+        </p>
       ) : tab === 'mine' ? (
         <SetupForm onSaved={() => setTab('all')} />
       ) : (

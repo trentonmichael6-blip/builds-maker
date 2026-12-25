@@ -45,7 +45,8 @@ export default function ItemCard({
 }: {
   hash: number;
   roll: Roll;
-  own: OwnState;
+  /** Left out when nobody is signed in */
+  own?: OwnState;
   children?: React.ReactNode;
   onClick: () => void;
 }) {
@@ -55,7 +56,7 @@ export default function ItemCard({
     return null;
   }
   return (
-    <div className={clsx(styles.item, own !== 'have' && styles.needed)}>
+    <div className={clsx(styles.item, own && own !== 'have' && styles.needed)}>
       <button type="button" className={styles.itemButton} onClick={onClick}>
         <span className={clsx('item', styles.icon)}>
           <DefItemIcon itemDef={def} />
@@ -66,12 +67,14 @@ export default function ItemCard({
           </b>
           <span className={styles.dim}>{def.itemTypeDisplayName}</span>
           <RollText roll={roll} />
-          <span className={own === 'have' ? styles.have : styles.need}>
-            {own === 'have'
-              ? 'You have it'
-              : own === 'other-roll'
-                ? 'You own one, different roll'
-                : 'Need it. Tap to see where to farm it'}
+          <span className={own === 'have' ? styles.have : own ? styles.need : styles.dim}>
+            {!own
+              ? 'Tap to see where to farm it'
+              : own === 'have'
+                ? 'You have it'
+                : own === 'other-roll'
+                  ? 'You own one, different roll'
+                  : 'Need it. Tap to see where to farm it'}
           </span>
         </span>
       </button>

@@ -25,7 +25,8 @@ export default function HowToGet({
   from,
   onClose,
 }: {
-  account: DestinyAccount;
+  /** Left out when nobody is signed in */
+  account?: DestinyAccount;
   hash: number;
   roll: Roll;
   from?: { id: string; title: string };
@@ -68,13 +69,15 @@ export default function HowToGet({
       }
     >
       <div className={styles.how}>
-        <p className={own === 'have' ? styles.today : styles.own}>
-          {own === 'have'
-            ? 'You already have this roll.'
-            : own === 'other-roll'
-              ? 'You own one, but not with this roll.'
-              : "You don't own this yet."}
-        </p>
+        {account && (
+          <p className={own === 'have' ? styles.today : styles.own}>
+            {own === 'have'
+              ? 'You already have this roll.'
+              : own === 'other-roll'
+                ? 'You own one, but not with this roll.'
+                : "You don't own this yet."}
+          </p>
+        )}
         <RollText roll={roll} />
         <h2>{how.title}</h2>
         {how.steps.length > 0 && (
@@ -95,27 +98,29 @@ export default function HowToGet({
           </p>
         )}
         {how.gameText && <p className={styles.dim}>In game it says: {how.gameText}</p>}
-        <div className={styles.row}>
-          <button
-            type="button"
-            className="dim-button"
-            onClick={() =>
-              setWishlist(
-                listed
-                  ? wishlist.filter((e) => e.hash !== hash)
-                  : mergeWishlist(wishlist, [{ hash, ...roll, from, added: Date.now() }]),
-              )
-            }
-          >
-            {listed ? 'Remove from wishlist' : 'Add to wishlist'}
-          </button>
-          <Link className="dim-button" to={`${accountRoute(account)}/armory/${hash}`}>
-            Full item page
-          </Link>
-          <Link className="dim-button" to={`${accountRoute(account)}/vendors`}>
-            Vendors
-          </Link>
-        </div>
+        {account && (
+          <div className={styles.row}>
+            <button
+              type="button"
+              className="dim-button"
+              onClick={() =>
+                setWishlist(
+                  listed
+                    ? wishlist.filter((e) => e.hash !== hash)
+                    : mergeWishlist(wishlist, [{ hash, ...roll, from, added: Date.now() }]),
+                )
+              }
+            >
+              {listed ? 'Remove from wishlist' : 'Add to wishlist'}
+            </button>
+            <Link className="dim-button" to={`${accountRoute(account)}/armory/${hash}`}>
+              Full item page
+            </Link>
+            <Link className="dim-button" to={`${accountRoute(account)}/vendors`}>
+              Vendors
+            </Link>
+          </div>
+        )}
       </div>
     </Sheet>
   );

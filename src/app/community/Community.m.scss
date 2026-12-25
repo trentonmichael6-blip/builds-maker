@@ -499,3 +499,13 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     max-width: 68ch;
   }
 }
+
+.welcome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  margin: 0 0 14px !important;
+  padding: 14px 18px;
+  background: #0b0f14b8;
+}

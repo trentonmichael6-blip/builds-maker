@@ -1,0 +1,33 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0b0f14;
+  text-decoration: none;
+  background: var(--theme-accent-primary);
+
+  &:hover {
+    color: #0b0f14;
+    background: #a5e6dd;
+  }
+}
+
+.title {
+  margin: 0;
+  font:
+    700 26px/1.2 'Archivo Narrow',
+    Archivo,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.body {
+  max-width: 68ch;
+  padding: 4px 16px 28px;
+  font-size: 15px;
+  line-height: 1.5;
+}

@@ -8,8 +8,10 @@ import { useHotkeys } from 'app/hotkeys/useHotkey';
 import { t } from 'app/i18next-t';
 import { accountRoute } from 'app/routes';
 import { SearchFilterRef } from 'app/search/SearchBar';
+import { SignInLink } from 'app/sign-in/SignInPrompt';
 import DimApiWarningBanner from 'app/storage/DimApiWarningBanner';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
+import { RootState } from 'app/store/types';
 import StreamDeckButton from 'app/stream-deck/StreamDeckButton/StreamDeckButton';
 import { streamDeckEnabledSelector } from 'app/stream-deck/selectors';
 import Sync from 'app/sync/Sync';
@@ -57,6 +59,7 @@ export default function Header() {
   const dispatch = useThunkDispatch();
   const isPhonePortrait = useIsPhonePortrait();
   const account = useSelector(currentAccountSelector);
+  const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
 
   // Hamburger menu
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -221,10 +224,22 @@ export default function Header() {
       },
     ];
   }
+  if (needsLogin) {
+    groups = [
+      {
+        title: 'Look around',
+        links: [
+          { to: '/builds', text: 'Builds' },
+          { to: '/scroll', text: 'Scroll Builds' },
+          { to: '/setups', text: 'Setups' },
+        ],
+      },
+    ];
+  }
   const quickRoutes = ['/today', '/inventory', '/builds', '/finder', '/loadouts'];
   const quickLinks = groups
     .flatMap((g) => g.links)
-    .filter((l) => quickRoutes.some((r) => l.to.endsWith(r)));
+    .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)));
 
   const linkNodes = links.map((link) => (
     <NavLink className={navLinkClassName} key={link.to} to={link.to}>
@@ -388,19 +403,25 @@ export default function Header() {
               </span>
             )}
             {streamDeckEnabled && <StreamDeckButton />}
-            <RefreshButton className={styles.menuItem} />
+            {needsLogin ? (
+              <SignInLink className={styles.signIn}>Sign in</SignInLink>
+            ) : (
+              <RefreshButton className={styles.menuItem} />
+            )}
             {!isPhonePortrait && (
               <Link className={styles.menuItem} to="/settings" title={t('Settings.Settings')}>
                 <AppIcon icon={settingsIcon} />
               </Link>
             )}
-            <button
-              type="button"
-              className={clsx(styles.menuItem, styles.searchButton)}
-              onClick={toggleSearch}
-            >
-              <AppIcon icon={searchIcon} />
-            </button>
+            {!needsLogin && (
+              <button
+                type="button"
+                className={clsx(styles.menuItem, styles.searchButton)}
+                onClick={toggleSearch}
+              >
+                <AppIcon icon={searchIcon} />
+              </button>
+            )}
           </div>
         </div>
         {account && isPhonePortrait && showSearch && (
@@ -418,8 +439,8 @@ export default function Header() {
           </Sheet>
         )}
       </header>
-      {isPhonePortrait && account?.destinyVersion === 2 && (
-        <BottomBar path={accountRoute(account)} />
+      {isPhonePortrait && (needsLogin || account?.destinyVersion === 2) && (
+        <BottomBar path={needsLogin ? undefined : accountRoute(account!)} />
       )}
     </PressTipRoot>
   );

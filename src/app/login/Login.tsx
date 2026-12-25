@@ -105,6 +105,9 @@ export default function Login() {
           )}
         </section>
       )}
+      <p>
+        <Link to="/builds">Look at builds without signing in</Link>
+      </p>
       <section className={styles.section}>
         <ExternalLink href={loginHelpLink}>{t('Views.Login.LearnMore')}</ExternalLink> |{' '}
         <Link to="/privacy">Privacy Policy</Link>

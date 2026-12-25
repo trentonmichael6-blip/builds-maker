@@ -11,13 +11,13 @@ import { loadAllVendors } from './actions';
  * when the app refreshes.
  */
 export function useLoadVendors(
-  account: DestinyAccount,
+  account: DestinyAccount | undefined,
   storeId: string | undefined,
   active = true,
 ) {
   const dispatch = useThunkDispatch();
   useEffect(() => {
-    if (storeId && active) {
+    if (account && storeId && active) {
       loadingTracker.addPromise(dispatch(loadAllVendors(account, storeId)));
     }
   }, [account, storeId, dispatch, active]);
@@ -25,7 +25,7 @@ export function useLoadVendors(
   useEventBusListener(
     refresh$,
     useCallback(() => {
-      if (storeId && active) {
+      if (account && storeId && active) {
         loadingTracker.addPromise(dispatch(loadAllVendors(account, storeId, true)));
       }
     }, [account, active, dispatch, storeId]),
