@@ -1,0 +1,91 @@
+import { D2ManifestDefinitions } from 'app/destiny2/d2-definitions';
+import { DimItem } from 'app/inventory/item-types';
+import {
+  convertDimApiLoadoutToLoadout,
+  convertDimLoadoutToApiLoadout,
+} from 'app/loadout/loadout-type-converters';
+import { Loadout } from 'app/loadout/loadout-types';
+import { isKillTrackerSocket } from 'app/utils/item-utils';
+import { getSocketsByIndexes, getWeaponSockets } from 'app/utils/socket-utils';
+import { BucketHashes } from 'data/d2/generated-enums';
+import { Build, Rolls, SharedLoadout } from './types';
+
+export const weaponBuckets: number[] = [
+  BucketHashes.KineticWeapons,
+  BucketHashes.EnergyWeapons,
+  BucketHashes.PowerWeapons,
+];
+export const armorBuckets: number[] = [
+  BucketHashes.Helmet,
+  BucketHashes.Gauntlets,
+  BucketHashes.ChestArmor,
+  BucketHashes.LegArmor,
+  BucketHashes.ClassArmor,
+];
+const buildBuckets = [...weaponBuckets, ...armorBuckets, BucketHashes.Subclass as number];
+
+export function bucketOf(defs: D2ManifestDefinitions, hash: number) {
+  return defs.InventoryItem.getOptional(hash)?.inventory?.bucketTypeHash ?? 0;
+}
+
+/** Turn someone's own loadout into one that is safe and useful to share. */
+export function shareLoadout(
+  defs: D2ManifestDefinitions,
+  loadout: Loadout,
+  allItems: DimItem[],
+): { loadout: SharedLoadout; details: Rolls; itemNames: string } {
+  const api = convertDimLoadoutToApiLoadout(loadout);
+  const details: Rolls = {};
+  const names: string[] = [];
+  const equipped: SharedLoadout['equipped'] = [];
+  for (const i of api.equipped) {
+    const bucket = bucketOf(defs, i.hash);
+    if (!buildBuckets.includes(bucket)) {
+      continue; // skip ghosts, ships and so on
+    }
+    equipped.push({
+      hash: i.hash,
+      ...(i.socketOverrides && { socketOverrides: i.socketOverrides }),
+    });
+    names.push(defs.InventoryItem.get(i.hash).displayProperties.name);
+    const mine = allItems.find((x) => x.id === i.id);
+    if (weaponBuckets.includes(bucket)) {
+      const category = mine && getWeaponSockets(mine, {})?.perks;
+      const perks = (category ? getSocketsByIndexes(mine.sockets!, category.socketIndexes) : [])
+        .filter((x) => !isKillTrackerSocket(x))
+        .map((x) => i.socketOverrides?.[x.socketIndex] ?? x.plugged?.plugDef.hash)
+        .filter((h) => h !== undefined);
+      if (perks.length) {
+        details[i.hash] = { perks: perks.slice(0, 6) };
+      }
+    } else if (armorBuckets.includes(bucket) && mine?.stats) {
+      const stats = Object.fromEntries(
+        mine.stats.filter((s) => s.statHash > 0 && s.base >= 10).map((s) => [s.statHash, s.base]),
+      );
+      details[i.hash] = { stats };
+    }
+  }
+  return {
+    loadout: {
+      equipped,
+      mods: api.parameters?.mods ?? [],
+      exoticArmorHash: api.parameters?.exoticArmorHash,
+    },
+    details,
+    itemNames: names.join(' '),
+  };
+}
+
+/** Turn a shared build back into a loadout the loadout editor can match to your own gear. */
+export function toLoadout(build: Build, shared: SharedLoadout, name: string): Loadout {
+  return convertDimApiLoadoutToLoadout({
+    id: globalThis.crypto.randomUUID(),
+    name,
+    notes: build.summary,
+    classType: build.classType,
+    clearSpace: false,
+    equipped: shared.equipped,
+    unequipped: [],
+    parameters: { mods: shared.mods, exoticArmorHash: shared.exoticArmorHash },
+  });
+}

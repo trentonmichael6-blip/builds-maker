@@ -1,0 +1,7 @@
+{
+  "name": "builds-maker-api",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/api.test.js" },
+  "devDependencies": { "miniflare": "^4.0.0" }
+}

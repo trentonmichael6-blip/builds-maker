@@ -1,0 +1,78 @@
+import { DestinyClass } from 'bungie-api-ts/destiny2';
+
+export const modes = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'] as const;
+export type Mode = (typeof modes)[number];
+
+/** A loadout with nothing personal in it: item hashes only, never instance IDs. */
+export interface SharedLoadout {
+  equipped: { hash: number; socketOverrides?: { [socketIndex: number]: number } }[];
+  mods: number[];
+  exoticArmorHash?: number;
+}
+
+/** The roll to look for on an item, keyed by item hash. */
+export interface Roll {
+  perks?: number[];
+  /** Armor base stats by stat hash */
+  stats?: { [statHash: string]: number };
+}
+export interface Rolls {
+  [itemHash: string]: Roll;
+}
+
+export interface BuildContent {
+  title: string;
+  mode: Mode;
+  classType: DestinyClass;
+  tags: string[];
+  version: string;
+  summary: string;
+  howTo: string;
+  why?: string;
+  strengths?: string;
+  weaknesses?: string;
+  swaps?: string;
+  video?: string;
+  /** The main version: what to run today */
+  loadout: SharedLoadout;
+  /** The perfect version to grind toward */
+  wishlist?: SharedLoadout;
+  details: Rolls;
+  wishlistDetails?: Rolls;
+}
+
+export interface Votes {
+  up: number;
+  down: number;
+  fun: number;
+  comments: number;
+  myVote: number;
+  myFun: boolean;
+}
+
+export interface Build extends BuildContent, Votes {
+  id: string;
+  created: number;
+  updated: number;
+  author: { id: string; name: string };
+  hidden?: boolean;
+  /** Ships with the site. Has no votes or comments. */
+  starter?: boolean;
+  /** Saved in this browser, not posted. */
+  draft?: boolean;
+}
+
+export interface Comment {
+  id: string;
+  parent: string | null;
+  text: string;
+  gone: boolean;
+  hidden: boolean;
+  created: number;
+  up: number;
+  down: number;
+  myVote: number;
+  author: { id: string; name: string } | null;
+}
+
+export type Sort = 'popular' | 'best' | 'fun' | 'new';

@@ -24,6 +24,8 @@ export default function csp(
     ],
     connectSrc: [
       SELF,
+      // Community server
+      ...(process.env.BUILDS_API_URL ? [process.env.BUILDS_API_URL] : []),
       // Bungie.net API
       'https://www.bungie.net',
       // Sentry

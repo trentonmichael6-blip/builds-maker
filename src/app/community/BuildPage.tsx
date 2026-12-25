@@ -1,0 +1,358 @@
+/* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
+import { DestinyAccount } from 'app/accounts/destiny-account';
+import BungieImage from 'app/dim-ui/BungieImage';
+import ExternalLink from 'app/dim-ui/ExternalLink';
+import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import useConfirm from 'app/dim-ui/useConfirm';
+import { t } from 'app/i18next-t';
+import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
+import { useLoadStores } from 'app/inventory/store/hooks';
+import { editLoadout } from 'app/loadout-drawer/loadout-events';
+import { useD2Definitions } from 'app/manifest/selectors';
+import { showNotification } from 'app/notifications/notifications';
+import { errorMessage } from 'app/utils/errors';
+import { usePageTitle } from 'app/utils/hooks';
+import HowToGet from 'app/wishlist-tab/HowToGet';
+import { mergeWishlist, ownState, useWishlist } from 'app/wishlist-tab/wishlist';
+import clsx from 'clsx';
+import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link, useNavigate, useParams } from 'react-router';
+import { classNames } from './BuildsPage';
+import Comments from './Comments';
+import * as styles from './Community.m.scss';
+import ItemCard from './ItemCard';
+import VoteBox, { complain } from './VoteBox';
+import {
+  banUser,
+  communityOnline,
+  deleteBuild,
+  getBuild,
+  hideBuild,
+  report,
+  starterBuilds,
+  useDrafts,
+  useSession,
+} from './client';
+import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from './share-loadout';
+import { Build } from './types';
+
+export default function BuildPage({ account }: { account: DestinyAccount }) {
+  const { buildId = '' } = useParams();
+  const navigate = useNavigate();
+  const loaded = useLoadStores(account);
+  const defs = useD2Definitions();
+  const store = useSelector(currentStoreSelector);
+  const allItems = useSelector(allItemsSelector);
+  const session = useSession();
+  const [drafts, setDrafts] = useDrafts();
+  const [wishlist, setWishlist] = useWishlist();
+  const [remote, setRemote] = useState<Build>();
+  const [error, setError] = useState('');
+  const [wish, setWish] = useState(false);
+  const [open, setOpen] = useState<number>();
+  const [reason, setReason] = useState<string>();
+  const [dialog, confirm] = useConfirm();
+
+  const local = [...starterBuilds, ...drafts].find((b) => b.id === buildId);
+  const build = local ?? remote;
+  usePageTitle(build?.title ?? 'Build');
+
+  useEffect(() => {
+    if (!local && communityOnline) {
+      getBuild(buildId)
+        .then(setRemote)
+        .catch((e) => setError(errorMessage(e)));
+    }
+  }, [buildId, local]);
+
+  if (error || (!local && !communityOnline)) {
+    return (
+      <div className={clsx('dim-page', styles.page)}>
+        <h1>{error || "That build isn't here anymore."}</h1>
+        <p>
+          <Link to="../builds">Back to builds</Link>
+        </p>
+      </div>
+    );
+  }
+  if (!loaded || !defs || !store || !build) {
+    return <ShowPageLoading message={t('Loading.Profile')} />;
+  }
+
+  const shared = wish && build.wishlist ? build.wishlist : build.loadout;
+  const rolls = wish && build.wishlist ? (build.wishlistDetails ?? {}) : build.details;
+  const perkName = (h: number) => defs.InventoryItem.getOptional(h)?.displayProperties.name ?? '';
+  const pick = (buckets: number[]) =>
+    buckets
+      .map((b) => shared.equipped.find((i) => bucketOf(defs, i.hash) === b)?.hash)
+      .filter((h) => h !== undefined);
+  const weapons = pick(weaponBuckets);
+  const armor = pick(armorBuckets);
+  const own = (h: number) => ownState(h, rolls[h] ?? {}, allItems, perkName);
+  const missing = [...weapons, ...armor].filter((h) => own(h) !== 'have');
+  const subclass = shared.equipped.find(
+    (i) => ![...weapons, ...armor].includes(i.hash) && defs.InventoryItem.getOptional(i.hash),
+  );
+  const modCounts = new Map<number, number>();
+  for (const m of shared.mods) {
+    modCounts.set(m, (modCounts.get(m) ?? 0) + 1);
+  }
+  const mine = Boolean(session && build.author.id && session.user.id === build.author.id);
+  const name = wish ? `${build.title} Wishlist` : `${build.title} ${build.version}`;
+
+  const saveToWishlist = () => {
+    if (!missing.length) {
+      showNotification({ type: 'success', title: 'You already have everything in this build' });
+      return;
+    }
+    setWishlist(
+      mergeWishlist(
+        wishlist,
+        missing.map((hash) => ({
+          hash,
+          ...rolls[hash],
+          from: { id: build.id, title: build.title },
+          added: Date.now(),
+        })),
+      ),
+    );
+    showNotification({
+      type: 'success',
+      title: `Added ${missing.length} item${missing.length === 1 ? '' : 's'} to your wishlist`,
+    });
+  };
+  const remove = async () => {
+    if (!(await confirm(`Delete ${build.title}? This can't be undone.`))) {
+      return;
+    }
+    try {
+      if (build.draft) {
+        setDrafts(drafts.filter((d) => d.id !== build.id));
+      } else {
+        await deleteBuild(build.id);
+      }
+      navigate('../builds');
+    } catch (e) {
+      complain(e);
+    }
+  };
+  const admin = async (question: string, fn: () => Promise<unknown>) => {
+    if (await confirm(question)) {
+      try {
+        await fn();
+        setRemote(await getBuild(build.id));
+      } catch (e) {
+        complain(e);
+      }
+    }
+  };
+  const plug = (hash: number, count = 1) => {
+    const d = defs.InventoryItem.getOptional(hash)?.displayProperties;
+    return (
+      d?.name && (
+        <span key={hash} className={styles.plug} title={d.description}>
+          {d.hasIcon && <BungieImage src={d.icon} height={36} width={36} alt="" />}
+          {d.name}
+          {count > 1 && ` x${count}`}
+        </span>
+      )
+    );
+  };
+  const section = (title: string, body?: string) =>
+    body && (
+      <section>
+        <h2>{title}</h2>
+        <p className={styles.prose}>{body}</p>
+      </section>
+    );
+  const cards = (title: string, hashes: number[]) =>
+    hashes.length > 0 && (
+      <section>
+        <h2>{title}</h2>
+        <div className={styles.items}>
+          {hashes.map((h) => (
+            <ItemCard
+              key={h}
+              hash={h}
+              roll={rolls[h] ?? {}}
+              own={own(h)}
+              onClick={() => setOpen(h)}
+            />
+          ))}
+        </div>
+      </section>
+    );
+
+  return (
+    <div className={clsx('dim-page', styles.page)}>
+      {dialog}
+      <Link to="../builds">All builds</Link>
+      <div className={styles.head}>
+        <VoteBox build={build} wide onChange={(v) => setRemote({ ...build, ...v })} />
+        <div>
+          <h1>{name}</h1>
+          <p>{build.summary}</p>
+          <span className={styles.tags}>
+            {[build.mode, classNames[build.classType], ...build.tags].map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </span>
+          <p className={styles.dim}>
+            by {build.author.name}, updated {new Date(build.updated).toLocaleDateString()}
+          </p>
+        </div>
+      </div>
+      {build.hidden && (
+        <p className={styles.notice}>This build is hidden because people reported it.</p>
+      )}
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={clsx('dim-button', styles.primary)}
+          onClick={() =>
+            editLoadout(toLoadout(build, shared, name), store.id, { fromExternal: true })
+          }
+        >
+          Save as loadout
+        </button>
+        <button type="button" className="dim-button" onClick={saveToWishlist}>
+          Add what I need to wishlist ({missing.length})
+        </button>
+        {build.wishlist && (
+          <span className={styles.row} role="group" aria-label="Version">
+            <button
+              type="button"
+              aria-pressed={!wish}
+              className={clsx('dim-button', { selected: !wish })}
+              onClick={() => setWish(false)}
+            >
+              Main {build.version}
+            </button>
+            <button
+              type="button"
+              aria-pressed={wish}
+              className={clsx('dim-button', { selected: wish })}
+              onClick={() => setWish(true)}
+            >
+              Wishlist
+            </button>
+          </span>
+        )}
+        {(mine || build.draft) && (
+          <Link className="dim-button" to={`../builds/${build.id}/edit`}>
+            {build.draft && communityOnline ? 'Edit or post' : 'Edit'}
+          </Link>
+        )}
+        {(mine || build.draft || session?.user.admin) && !build.starter && (
+          <button type="button" className="dim-button" onClick={remove}>
+            Delete
+          </button>
+        )}
+        {session?.user.admin && remote && (
+          <>
+            <button
+              type="button"
+              className="dim-button"
+              onClick={() =>
+                admin(build.hidden ? 'Show this build again?' : 'Hide this build?', () =>
+                  hideBuild(build.id, !build.hidden),
+                )
+              }
+            >
+              {build.hidden ? 'Unhide' : 'Hide'}
+            </button>
+            {!mine && (
+              <button
+                type="button"
+                className="dim-button"
+                onClick={() =>
+                  admin(`Ban ${build.author.name} and hide everything they posted?`, () =>
+                    banUser(build.author.id),
+                  )
+                }
+              >
+                Ban author
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {cards('Weapons', weapons)}
+      {cards('Armor', armor)}
+      {subclass && (
+        <section>
+          <h2>{defs.InventoryItem.get(subclass.hash).displayProperties.name}</h2>
+          <div className={styles.plugs}>
+            {Object.values(subclass.socketOverrides ?? {}).map((h) => plug(h))}
+          </div>
+        </section>
+      )}
+      {modCounts.size > 0 && (
+        <section>
+          <h2>Mods</h2>
+          <div className={styles.plugs}>{[...modCounts].map(([h, n]) => plug(h, n))}</div>
+        </section>
+      )}
+      <div className={styles.guide}>
+        {section('How to play it', build.howTo)}
+        {section('Why it works', build.why)}
+        {section('Strengths', build.strengths)}
+        {section('Weaknesses', build.weaknesses)}
+        {section('Swaps', build.swaps)}
+        {build.video && (
+          <section>
+            <h2>Video</h2>
+            <ExternalLink href={build.video}>{build.video}</ExternalLink>
+          </section>
+        )}
+      </div>
+      {remote && communityOnline && !build.starter && (
+        <>
+          <Comments build={build} onCount={(comments) => setRemote({ ...build, comments })} />
+          {!mine &&
+            (reason === undefined ? (
+              <button type="button" className={styles.linkButton} onClick={() => setReason('')}>
+                Report this build
+              </button>
+            ) : (
+              <form
+                className={styles.row}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    await report('build', build.id, reason);
+                    showNotification({ type: 'success', title: 'Thanks. It was reported.' });
+                    setReason(undefined);
+                  } catch (err) {
+                    complain(err);
+                  }
+                }}
+              >
+                <input
+                  aria-label="What's wrong with it"
+                  placeholder="What's wrong with it?"
+                  maxLength={300}
+                  required
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+                <button type="submit" className="dim-button">
+                  Send report
+                </button>
+              </form>
+            ))}
+        </>
+      )}
+      {open !== undefined && (
+        <HowToGet
+          account={account}
+          hash={open}
+          roll={rolls[open] ?? {}}
+          from={{ id: build.id, title: build.title }}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
+    </div>
+  );
+}

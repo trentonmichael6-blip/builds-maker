@@ -10,6 +10,7 @@ Builds Maker is made from [Destiny Item Manager](https://github.com/DestinyItemM
 
 - Inventory page laid out like the in-game character screen (`src/app/inventory-page/BuildsMakerStores.tsx`)
 - Tier list that scores your loadouts from 1 to 100 (`src/app/tiers`)
+- Community builds with votes and comments (`src/app/community`), and a wishlist that says where to farm each item (`src/app/wishlist-tab`)
 - Its own menu, theme, name and logo
 - No analytics or error tracking
 - No DIM Sync. Loadouts, tags and settings stay in your browser. Use Settings to download or import a backup.
@@ -24,7 +25,16 @@ Builds Maker is made from [Destiny Item Manager](https://github.com/DestinyItemM
 3. Under Settings, Pages, set the source to GitHub Actions.
 4. Push to `main`, or run the "Publish site" workflow.
 
-The three values end up inside the published JavaScript, the same way DIM ships its own. Use an app registration made only for this site.
+### Community server
+
+Posting, votes and comments need the small server in `server/`, a Cloudflare Worker with a D1 database. Add two more repository secrets and run the workflow again. It creates the database, publishes the server and points the site at it.
+
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN`, with the account permissions Workers Scripts Edit and D1 Edit
+
+Without them the site still works, and builds are saved as drafts in the browser. To give yourself the hide and ban buttons, set the repository variable `ADMIN_ID` to your Bungie.net membership ID.
+
+The three Bungie values end up inside the published JavaScript, the same way DIM ships its own. Use an app registration made only for this site.
 
 ## Run it locally
 

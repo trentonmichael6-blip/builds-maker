@@ -1,4 +1,8 @@
+import { complain } from 'app/community/VoteBox';
+import { communityOnline, eraseMyPosts, useSession } from 'app/community/client';
 import StaticPage from 'app/dim-ui/StaticPage';
+import useConfirm from 'app/dim-ui/useConfirm';
+import { showNotification } from 'app/notifications/notifications';
 import { usePageTitle } from 'app/utils/hooks';
 
 export default function Privacy() {
@@ -8,9 +12,22 @@ export default function Privacy() {
       <h1>Privacy</h1>
       <p>You sign in on Bungie.net. Builds Maker never sees your password.</p>
       <p>
-        Your sign-in token, loadouts, tags, scores and settings are stored in this browser. There is
-        no Builds Maker server, no analytics and no ads.
+        Your sign-in token, loadouts, tags, scores, wishlist and settings are stored in this
+        browser. There are no analytics and no ads.
       </p>
+      <h2>Community builds</h2>
+      <p>
+        The first time you post, vote, comment or report, your browser sends your Bungie sign-in to
+        the Builds Maker server once, so it can ask Bungie.net who you are. It is not saved. The
+        server keeps your Bungie name and ID, what you post, and your votes. Your name shows on
+        builds and comments. Votes are counted but not shown with your name.
+      </p>
+      <p>
+        Builds only include the items, perks, stats and mods in the loadout you pick. You can delete
+        any build or comment you posted.
+      </p>
+      {communityOnline && <EraseButton />}
+      <h2>Other services</h2>
       <p>
         The site talks directly to Bungie.net for your Destiny data. It also downloads fonts from
         Google, wish lists from GitHub and perk notes from Clarity, so those services see a normal
@@ -21,5 +38,31 @@ export default function Privacy() {
         settings, then clear this site&apos;s data in your browser.
       </p>
     </StaticPage>
+  );
+}
+
+function EraseButton() {
+  const session = useSession();
+  const [dialog, confirm] = useConfirm();
+  if (!session) {
+    return null;
+  }
+  const erase = async () => {
+    if (await confirm("Delete all your builds, comments and votes? This can't be undone.")) {
+      try {
+        await eraseMyPosts();
+        showNotification({ type: 'success', title: 'Everything you posted was deleted' });
+      } catch (e) {
+        complain(e);
+      }
+    }
+  };
+  return (
+    <p>
+      {dialog}
+      <button type="button" className="dim-button" onClick={erase}>
+        Delete everything I posted
+      </button>
+    </p>
   );
 }

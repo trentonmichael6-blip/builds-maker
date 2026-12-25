@@ -1,0 +1,654 @@
+/**
+ * Community API for Builds Maker: builds, votes, comments and reports.
+ * Runs on a Cloudflare Worker with a D1 database.
+ *
+ * Sign-in: the site sends the visitor's Bungie.net access token once. We ask
+ * Bungie.net who it belongs to, then hand back our own session token. The Bungie
+ * token is never stored or logged.
+ */
+import { best, hot } from './rank.js';
+
+const DAY = 86_400_000;
+const MODES = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'];
+const SORTS = { popular: 'hot', best: 'best', fun: 'fun', new: 'created' };
+const PAGE = 24;
+const HIDE_AT = 3;
+
+class Fail extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const id = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
+const sha = async (s) =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+function text(value, max, name, required = false) {
+  if (value === undefined || value === null) {
+    value = '';
+  }
+  if (typeof value !== 'string') {
+    throw new Fail(400, `${name} must be text.`);
+  }
+  // Drop control characters, keep line breaks
+  // eslint-disable-next-line no-control-regex
+  value = value.replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim();
+  if (required && !value) {
+    throw new Fail(400, `${name} is missing.`);
+  }
+  if (value.length > max) {
+    throw new Fail(400, `${name} is too long. The limit is ${max} characters.`);
+  }
+  return value;
+}
+
+/** Keep only the parts of a loadout other people need. Item instance IDs never leave the browser. */
+function cleanLoadout(l) {
+  if (!l) {
+    return undefined;
+  }
+  const num = (n) => Number.isInteger(n) && n > 0 && n <= 0xffffffff;
+  const items = (list) =>
+    (Array.isArray(list) ? list : [])
+      .filter((i) => num(i?.hash))
+      .slice(0, 20)
+      .map((i) => {
+        const o = { hash: i.hash };
+        const so = Object.entries(i.socketOverrides ?? {}).filter(
+          ([k, v]) => /^\d{1,2}$/.test(k) && num(v),
+        );
+        if (so.length) {
+          o.socketOverrides = Object.fromEntries(so.slice(0, 20));
+        }
+        return o;
+      });
+  const equipped = items(l.equipped);
+  if (!equipped.length) {
+    throw new Fail(400, 'That loadout has no items in it.');
+  }
+  return {
+    equipped,
+    mods: (Array.isArray(l.mods) ? l.mods : []).filter(num).slice(0, 60),
+    exoticArmorHash: num(l.exoticArmorHash) ? l.exoticArmorHash : undefined,
+  };
+}
+
+function cleanDetails(d) {
+  const out = {};
+  for (const [hash, v] of Object.entries(d ?? {}).slice(0, 24)) {
+    if (!/^\d{1,10}$/.test(hash) || typeof v !== 'object' || !v) {
+      continue;
+    }
+    const o = {};
+    if (Array.isArray(v.perks)) {
+      o.perks = v.perks.filter((n) => Number.isInteger(n) && n > 0).slice(0, 8);
+    }
+    if (v.stats && typeof v.stats === 'object') {
+      o.stats = Object.fromEntries(
+        Object.entries(v.stats)
+          .filter(([k, n]) => /^\d{1,10}$/.test(k) && Number.isInteger(n) && n >= -50 && n <= 200)
+          .slice(0, 6),
+      );
+    }
+    out[hash] = o;
+  }
+  return out;
+}
+
+function parseBuild(b) {
+  const video = text(b.video, 200, 'The video link');
+  if (
+    video &&
+    !/^https:\/\/(www\.)?(youtube\.com|youtu\.be|twitch\.tv|clips\.twitch\.tv)\//.test(video)
+  ) {
+    throw new Fail(400, 'The video link has to be a YouTube or Twitch link.');
+  }
+  const body = {
+    summary: text(b.summary, 240, 'The short description', true),
+    howTo: text(b.howTo, 6000, 'How to play it', true),
+    why: text(b.why, 3000, 'Why it works'),
+    strengths: text(b.strengths, 800, 'Strengths'),
+    weaknesses: text(b.weaknesses, 800, 'Weaknesses'),
+    swaps: text(b.swaps, 2000, 'Swaps'),
+    video,
+    loadout: cleanLoadout(b.loadout),
+    wishlist: cleanLoadout(b.wishlist),
+    details: cleanDetails(b.details),
+    wishlistDetails: cleanDetails(b.wishlistDetails),
+  };
+  if (!body.loadout) {
+    throw new Fail(400, 'Pick a loadout for this build.');
+  }
+  const mode = MODES.includes(b.mode) ? b.mode : 'Any';
+  const cls = [0, 1, 2].includes(b.classType) ? b.classType : 3;
+  const tags = (Array.isArray(b.tags) ? b.tags : [])
+    .map((t) => text(t, 24, 'A tag'))
+    .filter((t) => /^[\w' -]+$/.test(t))
+    .slice(0, 6);
+  const title = text(b.title, 60, 'The name', true);
+  const json = JSON.stringify(body);
+  if (json.length > 40_000) {
+    throw new Fail(400, 'That build is too big to save.');
+  }
+  return {
+    title,
+    mode,
+    cls,
+    tags,
+    version: text(b.version, 10, 'The version') || '1.0',
+    json,
+    search: `${title} ${tags.join(' ')} ${text(b.itemNames, 600, 'Item names')}`.toLowerCase(),
+  };
+}
+
+const card = (r) => ({
+  id: r.id,
+  title: r.title,
+  mode: r.mode,
+  classType: r.class,
+  tags: JSON.parse(r.tags),
+  version: r.version,
+  created: r.created,
+  updated: r.updated,
+  up: r.up,
+  down: r.down,
+  fun: r.fun,
+  comments: r.comments,
+  hidden: Boolean(r.hidden),
+  author: { id: r.author, name: r.name },
+  myVote: r.my_v ?? 0,
+  myFun: Boolean(r.my_fun),
+  ...JSON.parse(r.body),
+});
+
+async function handle(req, env) {
+  const db = env.DB;
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/$/, '').split('/').slice(1);
+  const now = Date.now();
+  const q = (sql, ...args) => db.prepare(sql).bind(...args);
+  const body = async () => {
+    const raw = await req.text();
+    if (raw.length > 60_000) {
+      throw new Fail(413, 'That is too big to save.');
+    }
+    try {
+      return JSON.parse(raw || '{}');
+    } catch {
+      throw new Fail(400, 'That request was not readable.');
+    }
+  };
+
+  // Who is asking
+  let me;
+  const bearer = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1];
+  if (bearer) {
+    me = await q(
+      'SELECT u.id, u.name, u.banned FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.expires > ?',
+      await sha(bearer),
+      now,
+    ).first();
+    if (me) {
+      me.admin = Boolean(env.ADMIN_ID) && me.id === env.ADMIN_ID;
+    }
+  }
+  const need = () => {
+    if (!me) {
+      throw new Fail(401, 'Sign in again to do that.');
+    }
+    if (me.banned) {
+      throw new Fail(403, 'This account can no longer post here.');
+    }
+    return me;
+  };
+  const limit = async (table, max, windowMs, message) => {
+    const r = await q(
+      `SELECT COUNT(*) AS n FROM ${table} WHERE author = ? AND created > ?`,
+      me.id,
+      now - windowMs,
+    ).first();
+    if (r.n >= max && !me.admin) {
+      throw new Fail(429, message);
+    }
+  };
+
+  const [root, key, sub] = path;
+  const m = req.method;
+
+  if (root === 'auth' && m === 'POST') {
+    const { token } = await body();
+    if (typeof token !== 'string' || token.length > 4000) {
+      throw new Fail(400, 'No sign-in was sent.');
+    }
+    const r = await fetch(
+      `${env.BUNGIE_ORIGIN ?? 'https://www.bungie.net'}/Platform/User/GetMembershipsForCurrentUser/`,
+      {
+        headers: {
+          'X-API-Key': env.WEB_API_KEY,
+          Authorization: `Bearer ${token}`,
+          Origin: env.SITE_ORIGIN.split(',')[0],
+          'User-Agent': 'BuildsMaker (+https://github.com/trentonmichael6-blip/builds-maker)',
+        },
+      },
+    );
+    const data = await r.json().catch(() => undefined);
+    const u = data?.Response?.bungieNetUser;
+    if (!r.ok || data?.ErrorCode !== 1 || !u?.membershipId) {
+      throw new Fail(401, "Bungie.net didn't confirm that sign-in.");
+    }
+    const name = String(u.uniqueName || u.displayName || 'Guardian').slice(0, 40);
+    const session = id() + id() + id();
+    await db.batch([
+      q(
+        'INSERT INTO users (id, name, created) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name',
+        u.membershipId,
+        name,
+        now,
+      ),
+      q('DELETE FROM sessions WHERE user = ? AND expires < ?', u.membershipId, now),
+      q(
+        'INSERT INTO sessions (hash, user, expires) VALUES (?, ?, ?)',
+        await sha(session),
+        u.membershipId,
+        now + 30 * DAY,
+      ),
+    ]);
+    return {
+      session,
+      user: {
+        id: u.membershipId,
+        name,
+        admin: Boolean(env.ADMIN_ID) && u.membershipId === env.ADMIN_ID,
+      },
+    };
+  }
+
+  if (root === 'me' && m === 'DELETE') {
+    // Erase everything this person posted
+    need();
+    const mine = await q('SELECT build AS b FROM votes WHERE user = ?', me.id).all();
+    const cb = await q('SELECT DISTINCT build AS b FROM comments WHERE author = ?', me.id).all();
+    const touched = [...new Set([...mine.results, ...cb.results].map((r) => r.b))];
+    await db.batch([
+      q('DELETE FROM comments WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
+      q('DELETE FROM votes WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
+      q('DELETE FROM builds WHERE author = ?', me.id),
+      q("UPDATE comments SET text = '', deleted = 1, author = 'deleted' WHERE author = ?", me.id),
+      q('DELETE FROM votes WHERE user = ?', me.id),
+      q('DELETE FROM comment_votes WHERE user = ?', me.id),
+      q('DELETE FROM reports WHERE user = ?', me.id),
+      q('DELETE FROM sessions WHERE user = ?', me.id),
+      q('DELETE FROM users WHERE id = ? AND banned = 0', me.id),
+    ]);
+    for (const b of touched.slice(0, 15)) {
+      await recount(b);
+    }
+    return { ok: true };
+  }
+
+  async function recount(build) {
+    const r = await q(
+      `SELECT b.created, (SELECT COUNT(*) FROM votes WHERE build = b.id AND v = 1) AS up,
+        (SELECT COUNT(*) FROM votes WHERE build = b.id AND v = -1) AS down,
+        (SELECT COUNT(*) FROM votes WHERE build = b.id AND fun = 1) AS fun,
+        (SELECT COUNT(*) FROM comments WHERE build = b.id AND deleted = 0 AND hidden = 0) AS comments
+       FROM builds b WHERE b.id = ?`,
+      build,
+    ).first();
+    if (!r) {
+      return undefined;
+    }
+    await q(
+      'UPDATE builds SET up = ?, down = ?, fun = ?, comments = ?, hot = ?, best = ? WHERE id = ?',
+      r.up,
+      r.down,
+      r.fun,
+      r.comments,
+      hot(r.up, r.down, r.created),
+      best(r.up, r.down),
+      build,
+    ).run();
+    return { up: r.up, down: r.down, fun: r.fun, comments: r.comments };
+  }
+
+  if (root === 'builds' && !key && m === 'GET') {
+    const p = url.searchParams;
+    const where = [me?.admin ? '1 = 1' : 'b.hidden = 0'];
+    const args = [];
+    if (MODES.includes(p.get('mode'))) {
+      where.push('b.mode = ?');
+      args.push(p.get('mode'));
+    }
+    if (/^[012]$/.test(p.get('class') ?? '')) {
+      where.push('b.class IN (?, 3)');
+      args.push(Number(p.get('class')));
+    }
+    if (p.get('author')) {
+      where.push('b.author = ?');
+      args.push(p.get('author'));
+    }
+    for (const w of (p.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5)) {
+      where.push("b.search LIKE ? ESCAPE '\\'");
+      args.push(`%${w.slice(0, 30).replace(/[%_\\]/g, '\\$&')}%`);
+    }
+    const sort = SORTS[p.get('sort')] ?? 'hot';
+    const page = Math.min(Math.max(Number.parseInt(p.get('page') ?? '0', 10) || 0, 0), 200);
+    const rows = await q(
+      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun FROM builds b JOIN users u ON u.id = b.author
+       LEFT JOIN votes v ON v.build = b.id AND v.user = ?
+       WHERE ${where.join(' AND ')} ORDER BY b.${sort} DESC, b.created DESC LIMIT ? OFFSET ?`,
+      me?.id ?? '',
+      ...args,
+      PAGE + 1,
+      page * PAGE,
+    ).all();
+    return { builds: rows.results.slice(0, PAGE).map(card), more: rows.results.length > PAGE };
+  }
+
+  if (root === 'builds' && !key && m === 'POST') {
+    need();
+    await limit('builds', 5, DAY, 'You can post 5 builds a day. Try again tomorrow.');
+    const b = parseBuild(await body());
+    const newId = id();
+    await db.batch([
+      q(
+        `INSERT INTO builds (id, author, title, mode, class, tags, version, body, search, created, updated, hot)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        newId,
+        me.id,
+        b.title,
+        b.mode,
+        b.cls,
+        JSON.stringify(b.tags),
+        b.version,
+        b.json,
+        b.search,
+        now,
+        now,
+        hot(1, 0, now),
+      ),
+      q('INSERT INTO votes (build, user, v) VALUES (?, ?, 1)', newId, me.id),
+    ]);
+    await recount(newId);
+    return { id: newId };
+  }
+
+  if (root === 'builds' && key) {
+    const row = await q(
+      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun FROM builds b JOIN users u ON u.id = b.author
+       LEFT JOIN votes v ON v.build = b.id AND v.user = ? WHERE b.id = ?`,
+      me?.id ?? '',
+      key,
+    ).first();
+    const mine = row && me && (row.author === me.id || me.admin);
+    if (!row || (row.hidden && !mine)) {
+      throw new Fail(404, "That build isn't here anymore.");
+    }
+
+    if (!sub && m === 'GET') {
+      return card(row);
+    }
+    if (!sub && m === 'PUT') {
+      need();
+      if (row.author !== me.id) {
+        throw new Fail(403, 'Only the author can edit a build.');
+      }
+      const b = parseBuild(await body());
+      await q(
+        'UPDATE builds SET title = ?, mode = ?, class = ?, tags = ?, version = ?, body = ?, search = ?, updated = ? WHERE id = ?',
+        b.title,
+        b.mode,
+        b.cls,
+        JSON.stringify(b.tags),
+        b.version,
+        b.json,
+        b.search,
+        now,
+        key,
+      ).run();
+      return { id: key };
+    }
+    if (!sub && m === 'DELETE') {
+      need();
+      if (!mine) {
+        throw new Fail(403, 'Only the author can delete a build.');
+      }
+      await db.batch([
+        q(
+          'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
+          key,
+        ),
+        q('DELETE FROM comments WHERE build = ?', key),
+        q('DELETE FROM votes WHERE build = ?', key),
+        q('DELETE FROM reports WHERE target = ?', key),
+        q('DELETE FROM builds WHERE id = ?', key),
+      ]);
+      return { ok: true };
+    }
+    if (!sub && m === 'PATCH') {
+      need();
+      if (!me.admin) {
+        throw new Fail(403, 'Only the site owner can do that.');
+      }
+      const { hidden } = await body();
+      await db.batch([
+        q('UPDATE builds SET hidden = ?, reports = 0 WHERE id = ?', hidden ? 1 : 0, key),
+        q('DELETE FROM reports WHERE target = ?', key),
+      ]);
+      return { ok: true };
+    }
+    if (sub === 'vote' && m === 'POST') {
+      need();
+      const { v, fun } = await body();
+      const vote = v === undefined ? (row.my_v ?? 0) : v;
+      if (![-1, 0, 1].includes(vote)) {
+        throw new Fail(400, 'That vote was not readable.');
+      }
+      const isFun = fun === undefined ? (row.my_fun ?? 0) : fun ? 1 : 0;
+      await q(
+        'INSERT INTO votes (build, user, v, fun) VALUES (?, ?, ?, ?) ON CONFLICT (build, user) DO UPDATE SET v = excluded.v, fun = excluded.fun',
+        key,
+        me.id,
+        vote,
+        isFun,
+      ).run();
+      return { ...(await recount(key)), myVote: vote, myFun: Boolean(isFun) };
+    }
+    if (sub === 'comments' && m === 'GET') {
+      const rows = await q(
+        `SELECT c.*, u.name, v.v AS my_v FROM comments c LEFT JOIN users u ON u.id = c.author
+         LEFT JOIN comment_votes v ON v.comment = c.id AND v.user = ?
+         WHERE c.build = ? ORDER BY c.created LIMIT 500`,
+        me?.id ?? '',
+        key,
+      ).all();
+      return {
+        comments: rows.results.map((c) => {
+          const gone = c.deleted || (c.hidden && !me?.admin);
+          return {
+            id: c.id,
+            parent: c.parent,
+            text: gone ? '' : c.text,
+            gone: Boolean(gone),
+            hidden: Boolean(c.hidden),
+            created: c.created,
+            up: c.up,
+            down: c.down,
+            myVote: c.my_v ?? 0,
+            author: gone ? null : { id: c.author, name: c.name },
+          };
+        }),
+      };
+    }
+    if (sub === 'comments' && m === 'POST') {
+      need();
+      await limit('comments', 6, 60_000, 'Slow down a little. Try again in a minute.');
+      await limit('comments', 60, DAY, 'That is the comment limit for today.');
+      const c = await body();
+      const t = text(c.text, 1500, 'The comment', true);
+      if (c.parent) {
+        const parent = await q(
+          'SELECT parent FROM comments WHERE id = ? AND build = ? AND deleted = 0',
+          String(c.parent),
+          key,
+        ).first();
+        if (!parent) {
+          throw new Fail(404, 'The comment you replied to is gone.');
+        }
+        c.parent = parent.parent ?? String(c.parent); // one level of replies
+      }
+      const newId = id();
+      await q(
+        'INSERT INTO comments (id, build, author, parent, text, created) VALUES (?, ?, ?, ?, ?, ?)',
+        newId,
+        key,
+        me.id,
+        c.parent ?? null,
+        t,
+        now,
+      ).run();
+      await recount(key);
+      return { id: newId };
+    }
+  }
+
+  if (root === 'comments' && key) {
+    need();
+    const c = await q('SELECT * FROM comments WHERE id = ? AND deleted = 0', key).first();
+    if (!c) {
+      throw new Fail(404, 'That comment is gone.');
+    }
+    if (!sub && m === 'DELETE') {
+      if (c.author !== me.id && !me.admin) {
+        throw new Fail(403, 'You can only delete your own comments.');
+      }
+      await q("UPDATE comments SET deleted = 1, text = '' WHERE id = ?", key).run();
+      await recount(c.build);
+      return { ok: true };
+    }
+    if (!sub && m === 'PATCH' && me.admin) {
+      const { hidden } = await body();
+      await db.batch([
+        q('UPDATE comments SET hidden = ?, reports = 0 WHERE id = ?', hidden ? 1 : 0, key),
+        q('DELETE FROM reports WHERE target = ?', key),
+      ]);
+      await recount(c.build);
+      return { ok: true };
+    }
+    if (sub === 'vote' && m === 'POST') {
+      const { v } = await body();
+      if (![-1, 0, 1].includes(v)) {
+        throw new Fail(400, 'That vote was not readable.');
+      }
+      await q(
+        'INSERT INTO comment_votes (comment, user, v) VALUES (?, ?, ?) ON CONFLICT (comment, user) DO UPDATE SET v = excluded.v',
+        key,
+        me.id,
+        v,
+      ).run();
+      const r = await q(
+        'SELECT COALESCE(SUM(v = 1), 0) AS up, COALESCE(SUM(v = -1), 0) AS down FROM comment_votes WHERE comment = ?',
+        key,
+      ).first();
+      await q('UPDATE comments SET up = ?, down = ? WHERE id = ?', r.up, r.down, key).run();
+      return { up: r.up, down: r.down, myVote: v };
+    }
+  }
+
+  if (root === 'reports' && m === 'POST') {
+    need();
+    const r = await body();
+    const table = r.kind === 'comment' ? 'comments' : 'builds';
+    const target = await q(`SELECT id FROM ${table} WHERE id = ?`, String(r.target)).first();
+    if (!target) {
+      throw new Fail(404, 'That is already gone.');
+    }
+    await q(
+      'INSERT OR IGNORE INTO reports (target, user, kind, reason, created) VALUES (?, ?, ?, ?, ?)',
+      target.id,
+      me.id,
+      table,
+      text(r.reason, 300, 'The reason', true),
+      now,
+    ).run();
+    const n = await q('SELECT COUNT(*) AS n FROM reports WHERE target = ?', target.id).first();
+    await q(
+      `UPDATE ${table} SET reports = ?, hidden = CASE WHEN ? >= ${HIDE_AT} THEN 1 ELSE hidden END WHERE id = ?`,
+      n.n,
+      n.n,
+      target.id,
+    ).run();
+    return { ok: true };
+  }
+
+  if (root === 'reports' && m === 'GET') {
+    need();
+    if (!me.admin) {
+      throw new Fail(403, 'Only the site owner can see reports.');
+    }
+    const rows = await q(
+      `SELECT r.target, r.kind, r.reason, r.created, b.title, c.text, COALESCE(c.build, b.id) AS build
+       FROM reports r LEFT JOIN builds b ON b.id = r.target LEFT JOIN comments c ON c.id = r.target
+       ORDER BY r.created DESC LIMIT 100`,
+    ).all();
+    return { reports: rows.results };
+  }
+
+  if (root === 'ban' && key && m === 'POST') {
+    need();
+    if (!me.admin || key === me.id) {
+      throw new Fail(403, 'Only the site owner can do that.');
+    }
+    await db.batch([
+      q('UPDATE users SET banned = 1 WHERE id = ?', key),
+      q('UPDATE builds SET hidden = 1 WHERE author = ?', key),
+      q('UPDATE comments SET hidden = 1 WHERE author = ?', key),
+      q('DELETE FROM sessions WHERE user = ?', key),
+    ]);
+    return { ok: true };
+  }
+
+  throw new Fail(404, 'Nothing here.');
+}
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin');
+    const allowed = (env.SITE_ORIGIN ?? '').split(',');
+    const headers = {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Origin',
+      ...(origin && allowed.includes(origin)
+        ? {
+            'Access-Control-Allow-Origin': origin,
+            'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+            'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE',
+            'Access-Control-Max-Age': '86400',
+          }
+        : {}),
+    };
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers });
+    }
+    try {
+      return new Response(JSON.stringify(await handle(req, env)), { headers });
+    } catch (e) {
+      const status = e instanceof Fail ? e.status : 500;
+      if (status === 500) {
+        console.error(e?.message);
+      }
+      return new Response(
+        JSON.stringify({
+          error: status === 500 ? 'Something broke on our side. Try again.' : e.message,
+        }),
+        { status, headers },
+      );
+    }
+  },
+};

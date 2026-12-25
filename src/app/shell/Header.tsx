@@ -191,7 +191,8 @@ export default function Header() {
         to: `${path}/organizer`,
         text: t('Organizer.Organizer'),
       },
-      account.destinyVersion === 2 && { to: `${path}/optimizer`, text: 'Builder' },
+      account.destinyVersion === 2 && { to: `${path}/builds`, text: 'Builds' },
+      account.destinyVersion === 2 && { to: `${path}/wishlist`, text: 'Wishlist' },
       account.destinyVersion === 2 && { to: `${path}/tiers`, text: 'Tier List' },
       account.destinyVersion === 2 &&
         isPhonePortrait && { to: `${path}/item-feed`, text: t('ItemFeed.Description') },

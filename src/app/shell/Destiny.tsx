@@ -75,6 +75,13 @@ const Loadouts = lazy(() => import(/* webpackChunkName: "loadouts" */ 'app/loado
 
 const TierList = lazy(() => import(/* webpackChunkName: "tiers" */ 'app/tiers/TierList'));
 
+const BuildsPage = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/BuildsPage'));
+const BuildPage = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/BuildPage'));
+const EditBuild = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/EditBuild'));
+const WishlistPage = lazy(
+  () => import(/* webpackChunkName: "wishlist" */ 'app/wishlist-tab/WishlistPage'),
+);
+
 const SearchHistory = lazy(
   () => import(/* webpackChunkName: "searchHistory" */ '../search/SearchHistory'),
 );
@@ -243,6 +250,56 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="loadouts" key="loadouts">
                     <Loadouts account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="builds"
+                element={
+                  <ErrorBoundary name="builds" key="builds">
+                    <BuildsPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="builds/new"
+                element={
+                  <ErrorBoundary name="newBuild" key="newBuild">
+                    <EditBuild account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="builds/:buildId"
+                element={
+                  <ErrorBoundary name="build" key="build">
+                    <BuildPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="builds/:buildId/edit"
+                element={
+                  <ErrorBoundary name="editBuild" key="editBuild">
+                    <EditBuild account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="wishlist"
+                element={
+                  <ErrorBoundary name="wishlist" key="wishlist">
+                    <WishlistPage account={account} />
                   </ErrorBoundary>
                 }
               />

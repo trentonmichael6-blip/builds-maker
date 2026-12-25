@@ -49,6 +49,8 @@ export function setToken(token: Tokens) {
  */
 export function removeToken() {
   localStorage.removeItem(localStorageKey);
+  // The community sign-in belongs to the same person
+  localStorage.removeItem('bm-session');
 }
 
 /**

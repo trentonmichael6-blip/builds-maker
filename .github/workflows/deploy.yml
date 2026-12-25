@@ -37,11 +37,27 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Optional. Without the two Cloudflare secrets the site still publishes, with posting turned off.
+      - name: Publish the community server
+        id: api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
+          ADMIN_ID: ${{ vars.ADMIN_ID || '35421148' }}
+          SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Posting is off. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to turn it on."
+          else
+            node server/deploy.mjs
+          fi
       - name: Build
         env:
           PUBLIC_PATH: /${{ github.event.repository.name }}/
           VERSION: 0.1.${{ github.run_number }}
           PR_BUILD: '1'
+          BUILDS_API_URL: ${{ steps.api.outputs.url }}
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           WEB_OAUTH_CLIENT_ID: ${{ secrets.WEB_OAUTH_CLIENT_ID }}
           WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}

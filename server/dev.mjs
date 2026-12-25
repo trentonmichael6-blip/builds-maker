@@ -1,0 +1,39 @@
+// Runs the community server locally with a stand-in for Bungie.net sign-in.
+import { Miniflare } from 'miniflare';
+import fs from 'node:fs';
+import http from 'node:http';
+const people = { a: ['1', 'GhostGrip#6315'], b: ['2', 'Tester#0002'] };
+const bungie = http
+  .createServer((q, r) => {
+    const p = people[/Bearer (\w+)/.exec(q.headers.authorization ?? '')?.[1]];
+    r.setHeader('content-type', 'application/json');
+    r.end(
+      JSON.stringify(
+        p
+          ? { ErrorCode: 1, Response: { bungieNetUser: { membershipId: p[0], uniqueName: p[1] } } }
+          : { ErrorCode: 99 },
+      ),
+    );
+  })
+  .listen(8446);
+const mf = new Miniflare({
+  modules: true,
+  modulesRoot: 'src',
+  scriptPath: 'src/worker.js',
+  modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
+  compatibilityDate: '2026-01-01',
+  d1Databases: ['DB'],
+  port: 8445,
+  https: true,
+  bindings: {
+    WEB_API_KEY: 'x',
+    ADMIN_ID: '1',
+    SITE_ORIGIN: 'https://localhost:8444',
+    BUNGIE_ORIGIN: 'http://127.0.0.1:8446',
+  },
+});
+const db = await mf.getD1Database('DB');
+for (const x of fs.readFileSync('schema.sql', 'utf8').split(';'))
+  if (x.trim()) await db.prepare(x).run();
+await mf.ready;
+console.log('ready');
