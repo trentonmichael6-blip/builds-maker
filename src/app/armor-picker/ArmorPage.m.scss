@@ -1,0 +1,278 @@
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
+.page {
+  max-width: 1240px;
+  padding-top: 24px !important;
+  font-size: 15px;
+  line-height: 1.5;
+
+  @media (max-width: 700px) {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
+  }
+
+  h1,
+  h2 {
+    margin: 0 0 10px;
+    font: 700 22px/1.2 $head;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  h1 {
+    font-size: 36px;
+  }
+
+  section {
+    margin-top: 26px;
+  }
+
+  p {
+    margin: 6px 0;
+  }
+
+  select {
+    box-sizing: border-box;
+    min-height: 42px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--theme-text);
+    background: #0b0f14;
+    border: 1px solid #46535f;
+  }
+
+  :global(.dim-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+
+.dim {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.primary:not(:disabled) {
+  font-weight: 700;
+  color: #0b0f14 !important;
+  background-color: var(--theme-accent-primary) !important;
+  text-shadow: none;
+}
+
+.actions {
+  margin: 12px 0;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin: 16px 0 10px;
+
+  label {
+    display: grid;
+    gap: 4px;
+  }
+
+  select {
+    width: 100%;
+  }
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+
+  label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+.stats {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 36px 72px;
+  gap: 12px;
+  align-items: center;
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr) 36px 72px;
+    gap: 0 10px;
+  }
+}
+
+.statName {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  @media (max-width: 700px) {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+
+.bar {
+  position: relative;
+  height: 36px;
+  background: #0b0f14;
+  border: 1px solid #46535f;
+
+  @media (max-width: 700px) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  &:focus-within {
+    outline: 2px solid #fff;
+  }
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+    touch-action: pan-y;
+  }
+}
+
+.reach {
+  background: #73d5ca40;
+}
+
+.fill {
+  background: var(--theme-accent-primary);
+}
+
+.now {
+  width: 2px;
+  background: var(--theme-accent-secondary);
+}
+
+.target {
+  font: 700 20px/1 $head;
+  text-align: right;
+}
+
+.linkButton {
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--theme-text-secondary);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.notice {
+  padding: 10px 14px;
+  background: #0b0f14b8;
+  border-left: 3px solid var(--theme-accent-secondary);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stale {
+  opacity: 0.5;
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 12px 14px;
+  background: #1e2730;
+}
+
+.cardStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+
+  > span {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  > .dim,
+  > .warn {
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.warn {
+  font-size: 13px;
+  color: #ecd06a;
+}
+
+.icons {
+  --item-size: 50px;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.piece {
+  --item-size: 44px;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+
+  > span {
+    display: grid;
+  }
+}
+
+.pick {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+}
