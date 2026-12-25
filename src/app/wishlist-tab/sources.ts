@@ -1,5 +1,6 @@
 import { D2ManifestDefinitions } from 'app/destiny2/d2-definitions';
 import { weakMemoize } from 'app/utils/memoize';
+import { TierType } from 'bungie-api-ts/destiny2';
 import focusingOutputs from 'data/d2/focusing-item-outputs.json';
 import { BucketHashes } from 'data/d2/generated-enums';
 import missingSources from 'data/d2/missing-source-info';
@@ -160,7 +161,7 @@ export function plan(
 export function howToGet(defs: D2ManifestDefinitions, hash: number): HowTo {
   const def = defs.InventoryItem.get(hash);
   const isArmor = def.itemType === 2;
-  const isExotic = def.inventory?.tierTypeName === 'Exotic';
+  const isExotic = def.inventory?.tierType === TierType.Exotic;
   let gameText =
     (def.collectibleHash && defs.Collectible.getOptional(def.collectibleHash)?.sourceString) || '';
   if (/^Random Perks/i.test(gameText)) {

@@ -3,6 +3,7 @@
 interface CssExports {
   'actions': string;
   'chip': string;
+  'filters': string;
   'page': string;
   'picked': string;
   'scorer': string;

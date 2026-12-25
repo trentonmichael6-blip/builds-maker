@@ -2,6 +2,7 @@
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import http from 'node:http';
+const port = Number(process.env.PORT ?? 8445);
 const people = { a: ['1', 'GhostGrip#6315'], b: ['2', 'Tester#0002'] };
 const bungie = http
   .createServer((q, r) => {
@@ -15,7 +16,7 @@ const bungie = http
       ),
     );
   })
-  .listen(8446);
+  .listen(port + 1);
 const mf = new Miniflare({
   modules: true,
   modulesRoot: 'src',
@@ -23,13 +24,13 @@ const mf = new Miniflare({
   modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
   compatibilityDate: '2026-01-01',
   d1Databases: ['DB'],
-  port: 8445,
+  port,
   https: true,
   bindings: {
     WEB_API_KEY: 'x',
     ADMIN_ID: '1',
-    SITE_ORIGIN: 'https://localhost:8444',
-    BUNGIE_ORIGIN: 'http://127.0.0.1:8446',
+    SITE_ORIGIN: process.env.SITE_ORIGIN ?? 'https://localhost:8444',
+    BUNGIE_ORIGIN: `http://127.0.0.1:${port + 1}`,
   },
 });
 const db = await mf.getD1Database('DB');

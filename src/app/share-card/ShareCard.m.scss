@@ -1,0 +1,48 @@
+.title {
+  margin: 0;
+  font:
+    700 26px/1.1 'Archivo Narrow',
+    Archivo,
+    sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.body {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 24px;
+  font-size: 15px;
+
+  img {
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    border: 1px solid #46535f;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  :global(.dim-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primary {
+  font-weight: 700;
+  color: #0b0f14 !important;
+  text-shadow: none;
+  background-color: var(--theme-accent-primary) !important;
+}
