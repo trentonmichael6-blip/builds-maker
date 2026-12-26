@@ -69,20 +69,22 @@ export default function Terms() {
 
       <h2>6. Moderation</h2>
       <p>
-        We may hide or remove posts, cancel votes, or suspend or ban accounts that break these rules
-        or put the site or its users at risk. To appeal, email us.
+        We may hide or remove posts, and ban accounts for a while or for good, if they break these
+        rules or put the site or its users at risk. A ban can also remove that account&apos;s votes.
+        To appeal, email us.
       </p>
 
       <h2>7. Challenges and voting</h2>
       <p>
-        Challenges are for fun and have no cash value. We may remove unfair votes or entries, and
-        change or cancel a challenge. Placing in the top 5 doesn&apos;t guarantee a spot in a video.
+        Challenges are for fun and have no cash value. We may remove entries, and change or cancel a
+        challenge before anyone enters. Placing in the top 5 doesn&apos;t guarantee a spot in a
+        video.
       </p>
 
       <h2>8. Your game items</h2>
       <p>
-        The site can move and equip items when you ask it to. Check your gear before you confirm.
-        Builds and stats may be wrong or out of date.
+        The site can move and equip items when you ask it to. Check your gear before you move or
+        equip anything. Builds and stats may be wrong or out of date.
       </p>
 
       <h2>9. Not affiliated with Bungie</h2>
@@ -117,13 +119,13 @@ export default function Terms() {
       </p>
 
       <h2>14. Leaving</h2>
-      <p>You can stop using the site at any time and ask us to delete your account and data.</p>
+      <p>
+        You can stop using the site at any time. You can delete your account and data on the{' '}
+        <Link to="/privacy#your-data">Privacy</Link> page, or ask us to.
+      </p>
 
       <h2>15. Changes</h2>
-      <p>
-        We may update these terms and will change the date above. We&apos;ll post a notice on the
-        site for big changes.
-      </p>
+      <p>We may update these terms and will change the date above.</p>
 
       <h2>16. Governing law</h2>
       <p>The laws of {state}, USA apply, unless the law where you live says otherwise.</p>
