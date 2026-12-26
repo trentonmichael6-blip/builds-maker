@@ -147,11 +147,11 @@ $back: #0b0f14;
 
 .spin {
   position: absolute;
-  bottom: 5cqh;
+  bottom: 3cqh;
   left: 50%;
-  min-width: 180px;
-  min-height: 56px !important;
-  font: 700 22px / 1 $head !important;
+  min-width: clamp(180px, 24cqmin, 300px);
+  min-height: clamp(56px, 7cqmin, 88px) !important;
+  font: 700 clamp(22px, 3.6cqmin, 42px) / 1 $head !important;
   color: $back !important;
   text-shadow: none;
   background: $gold !important;
@@ -175,6 +175,7 @@ $back: #0b0f14;
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   right: 12px;
+  font-size: clamp(14px, 2cqmin, 24px) !important;
   opacity: 0;
   pointer-events: none;
 

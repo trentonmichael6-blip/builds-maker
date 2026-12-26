@@ -621,6 +621,12 @@ export async function challenge(ctx, key, sub, m) {
   if (sub === 'out' && m === 'POST') {
     owner();
     const p = await body();
+    if (!p.on) {
+      const u = await q('SELECT banned FROM users WHERE id = ?', String(p.user)).first();
+      if (u?.banned) {
+        fail(400, 'They are banned. Lift the ban first.');
+      }
+    }
     const r = await q(
       'UPDATE challenge_entries SET out = ?, why = ?, place = NULL WHERE challenge = ? AND user = ?',
       p.on ? 1 : 0,

@@ -1,7 +1,7 @@
 /** The rules for short links. The server checks the same ones in server/src/traffic.js. */
 export const slugRule = /^[a-z][a-z-]{0,18}\d{1,4}$/;
 const pageRule =
-  /^(?:builds|challenge|tested|wheel|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
+  /^(?:builds|challenge|wheel|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
 
 /** The page behind something typed or pasted: "builds/abc", or a full address on this site. */
 export function readTarget(typed: string, site: string): string | undefined {

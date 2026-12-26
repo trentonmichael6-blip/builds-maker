@@ -17,6 +17,8 @@ export function headline(
         : 'Nobody entered this one';
   }
   return placed < 5
-    ? `${plural(placed, 'build')} got votes, so ${placed} ${placed === 1 ? 'is' : 'are'} being tested`
-    : `The top 5 out of ${plural(c.entries.length, 'entry', 'entries')}`;
+    ? `${plural(placed, 'build')} placed, so ${placed} ${placed === 1 ? 'is' : 'are'} being tested`
+    : c.entries.length > 5
+      ? `The top 5 out of ${c.entries.length} entries`
+      : 'The top 5';
 }

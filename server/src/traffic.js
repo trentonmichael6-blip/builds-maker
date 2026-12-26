@@ -24,7 +24,7 @@ const DAY_MAX = 10_000;
 const VIDEO = /^[\w-]{11}$/;
 const SLUG = /^[a-z][a-z-]{0,18}\d{1,4}$/;
 const TARGET =
-  /^(?:builds|challenge|tested|wheel|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
+  /^(?:builds|challenge|wheel|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
 const HEADERS = { 'User-Agent': 'BuildsMaker', 'Accept-Language': 'en' };
 
 const youtubeOrigin = (env) => env.YOUTUBE_ORIGIN ?? 'https://www.youtube.com';
