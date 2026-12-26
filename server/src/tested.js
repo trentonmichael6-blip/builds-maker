@@ -3,6 +3,7 @@
  *
  * A score belongs to a build in one challenge. It is only shown while that build is in the top 5
  * or is one of the owner's own picks, so a disqualification changes the list and keeps the rest.
+ * Until the week has a video, only the owner sees what they found, so the site doesn't spoil it.
  */
 import { TOP, WEEK, looks, settleDue } from './challenge.js';
 import { forget, tell } from './notify.js';
@@ -100,6 +101,11 @@ async function weeks(ctx, rows) {
         rows.map((r) => r.id),
       )
     : [];
+  const secret = { score: null, verdict: '', start: null };
+  for (const c of COUNTS) {
+    secret[c] = null;
+  }
+  const show = (r, b) => (r.video || ctx.me?.admin ? b : { ...b, ...secret });
   return rows.map((r) => ({
     challenge: {
       id: r.id,
@@ -113,7 +119,7 @@ async function weeks(ctx, rows) {
     video: r.video ?? '',
     title: r.name ?? '',
     notes: r.notes ?? '',
-    builds: all.filter((b) => b.challenge === r.id).map(({ challenge: _, ...b }) => b),
+    builds: all.filter((b) => b.challenge === r.id).map(({ challenge: _, ...b }) => show(r, b)),
   }));
 }
 const WEEKS = `SELECT c.*, p.video, p.title AS name, p.notes
@@ -269,12 +275,13 @@ export async function tested(ctx, key, sub, m) {
   if (!key && m === 'GET') {
     const page = Math.min(Math.max(Number.parseInt(params.get('page') ?? '0', 10) || 0, 0), 200);
     const rows = await q(
-      `${WEEKS} AND (p.video <> '' OR EXISTS (SELECT 1 FROM tested t
+      `${WEEKS} AND (p.video <> '' OR ?1 = 1 AND EXISTS (SELECT 1 FROM tested t
            JOIN builds b ON b.id = t.build AND b.hidden = 0
            WHERE t.challenge = c.id AND t.score IS NOT NULL AND (t.pick = 1 OR EXISTS
              (SELECT 1 FROM challenge_entries e
               WHERE e.challenge = c.id AND e.build = t.build AND e.place <= ${TOP}))))
-       ORDER BY c.starts DESC LIMIT ${PAGE + 1} OFFSET ?`,
+       ORDER BY c.starts DESC LIMIT ${PAGE + 1} OFFSET ?2`,
+      me?.admin ? 1 : 0,
       page * PAGE,
     ).all();
     return {

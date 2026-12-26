@@ -183,7 +183,16 @@ test('picks fill up to 5, and never past it', async () => {
   const [none] = await done({});
   r = await put(none, { builds: [{ build: other, pick: true, score: 9 }] });
   assert.equal(r.builds.length, 1);
-  assert.equal((await ok('GET', '/tested')).weeks.length, 2);
+  assert.equal((await ok('GET', '/tested', undefined, 1)).weeks.length, 2);
+
+  // Nobody else sees any of it until there is a video
+  for (const who of [undefined, 6]) {
+    assert.deepEqual((await ok('GET', '/tested', undefined, who)).weeks, []);
+    assert.equal((await week(none, who)).builds[0].score, null);
+  }
+  await put(none, { video: VIDEO });
+  assert.equal((await week(none)).builds[0].score, 9);
+  assert.equal((await ok('GET', '/tested')).weeks.length, 1);
 });
 
 test('a disqualification keeps the scores of everyone else', async () => {
@@ -310,8 +319,8 @@ test('badges on builds, and what someone has to show for it', async () => {
   await put(id, { builds: [{ build: pick, pick: true, score: 3 }] });
   assert.equal((await marks(pick)).tested, undefined, 'no video yet');
   await put(id, { video: VIDEO });
-  const film = { challenge: id, title: 'Gun week' };
-  assert.deepEqual((await marks(pick)).tested, film);
+  const film = { challenge: id, title: 'Gun week', score: null };
+  assert.deepEqual((await marks(pick)).tested, { ...film, score: 3 });
   assert.deepEqual((await marks(b[2])).wins, ['Gun week']);
   const listed = (await ok('GET', '/builds')).builds.find((x) => x.id === b[3]);
   assert.deepEqual([listed.top, listed.tested], [[second], film]);

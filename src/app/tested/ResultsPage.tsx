@@ -178,6 +178,11 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
       {admin && week && (
         <Suspense fallback={null}>
           <Editor key={challengeId} week={week} onSaved={setWeek} />
+          <p>
+            <Link className="dim-button" to={`../episode/${challengeId}`}>
+              Write the video text
+            </Link>
+          </p>
         </Suspense>
       )}
 

@@ -29,6 +29,7 @@ import { Person, communityOnline, followPerson, getPerson, listBuilds, useSessio
 import { Build } from './types';
 
 const noVideos: PageVideos = { channel: null, videos: [], links: [], owner: false };
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Someone's builds and videos in one place, with a follow button. */
@@ -143,8 +144,13 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
             {owner ? 'Runs this site, ' : person.creator && 'Creator, '}
             {count(person.builds, 'build')}, {count(person.up, 'upvote')},{' '}
             {count(person.followers, 'follower')}
-            {Boolean(person.wins) && `, ${count(person.wins!, 'challenge win')}`}
+            {Boolean(person.tops) && `, in the weekly top 5 ${times(person.tops!)}`}
           </p>
+          {Boolean(person.filmed) && (
+            <p className={styles.tags}>
+              <span className={styles.exotic}>Featured in {count(person.filmed!, 'video')}</span>
+            </p>
+          )}
           {person.bio && <p className={styles.prose}>{person.bio}</p>}
           {latest && (
             <p>

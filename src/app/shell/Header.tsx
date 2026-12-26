@@ -214,6 +214,7 @@ export default function Header() {
           link('guns', 'Guns'),
           link('challenge', 'Weekly Challenge'),
           link('wheel', 'Exotic Wheel'),
+          link('tested', 'Tested Builds'),
           link('finder', 'Build Finder'),
           link('loadouts', t('Loadouts.Loadouts')),
           link('armor', 'Armor Picker'),
@@ -243,6 +244,7 @@ export default function Header() {
           { to: '/scroll', text: 'Scroll Builds' },
           { to: '/challenge', text: 'Weekly Challenge' },
           { to: '/wheel', text: 'Exotic Wheel' },
+          { to: '/tested', text: 'Tested Builds' },
           { to: '/setups', text: 'Setups' },
         ],
       },
@@ -252,7 +254,9 @@ export default function Header() {
   const quickLinks = groups
     .flatMap((g) => g.links)
     .filter(
-      (l) => (needsLogin && !l.to.endsWith('/wheel')) || quickRoutes.some((r) => l.to.endsWith(r)),
+      (l) =>
+        (needsLogin && !/\/(?:wheel|tested)$/.test(l.to)) ||
+        quickRoutes.some((r) => l.to.endsWith(r)),
     );
 
   const linkNodes = links.map((link) => (

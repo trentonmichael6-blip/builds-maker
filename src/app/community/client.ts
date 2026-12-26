@@ -115,6 +115,10 @@ export interface Person {
   up: number;
   /** Weekly challenges won */
   wins?: number;
+  /** Times in a weekly top 5 */
+  tops?: number;
+  /** Videos one of their builds was tested in */
+  filmed?: number;
 }
 
 export const listBuilds = (l: ListQuery) =>

@@ -76,7 +76,13 @@ export default function Editor({
     }
     if (await send({ ...(newVideo && { video: video.trim() }), builds: edited })) {
       change(nothing);
-      showNotification({ type: 'success', title: 'Saved', body: 'Everyone can see it now.' });
+      showNotification({
+        type: 'success',
+        title: 'Saved',
+        body: video.trim()
+          ? 'Everyone can see it now.'
+          : 'Only you can see the scores until you add the video link.',
+      });
     }
   };
   const add = async () => {

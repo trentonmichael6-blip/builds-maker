@@ -273,14 +273,15 @@ export async function mark({ q }, builds) {
     return builds;
   }
   const rows = await q(
-    `SELECT e.build, e.place, c.id, c.title, c.starts, COALESCE(p.video, '') <> '' AS filmed
+    `SELECT e.build, e.place, c.id, c.title, c.starts, COALESCE(p.video, '') <> '' AS filmed, t.score
        FROM json_each(?1) j JOIN challenge_entries e ON e.build = j.value AND e.place <= ${TOP}
        JOIN challenges c ON c.id = e.challenge LEFT JOIN episodes p ON p.challenge = c.id
-     UNION ALL SELECT t.build, NULL, c.id, c.title, c.starts, 1 FROM json_each(?1) j
+       LEFT JOIN tested t ON t.challenge = c.id AND t.build = e.build
+     UNION ALL SELECT t.build, NULL, c.id, c.title, c.starts, 1, t.score FROM json_each(?1) j
        JOIN tested t ON t.build = j.value AND t.pick = 1
        JOIN episodes p ON p.challenge = t.challenge AND p.video <> ''
        JOIN challenges c ON c.id = t.challenge
-     UNION ALL SELECT f.build, NULL, NULL, NULL, 0, 0
+     UNION ALL SELECT f.build, NULL, NULL, NULL, 0, 0, NULL
        FROM json_each(?1) j JOIN featured f ON f.build = j.value`,
     JSON.stringify(builds.map((b) => b.id)),
   ).all();
@@ -294,7 +295,7 @@ export async function mark({ q }, builds) {
       ...b,
       wins: top.filter((r) => r.place === 1).map((r) => r.title),
       top: top.map((r) => ({ place: r.place, challenge: r.id, title: r.title })),
-      tested: film && { challenge: film.id, title: film.title },
+      tested: film && { challenge: film.id, title: film.title, score: film.score },
       featured: mine.some((r) => r.id === null),
     };
   });

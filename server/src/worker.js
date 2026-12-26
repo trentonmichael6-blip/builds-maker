@@ -35,7 +35,7 @@ import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { parseSetup, setupOut } from './setups.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
-import { forgetTested, forgetTestedPerson, season, tested } from './tested.js';
+import { forgetTested, forgetTestedPerson, honors, season, tested } from './tested.js';
 import { count, forgetTraffic, home, links, videos } from './traffic.js';
 import { wheel } from './wheel.js';
 
@@ -460,8 +460,11 @@ async function handle(req, env) {
     if (!u) {
       throw new Fail(404, "That person isn't here.");
     }
+    const { tops, videos: filmed } = await honors(ctx, key);
     return {
       ...u,
+      tops,
+      filmed,
       // Someone who is no longer a creator keeps their builds, not their page text
       bio: u.creator ? (u.bio ?? '') : '',
       youtube: u.creator ? (u.youtube ?? '') : '',

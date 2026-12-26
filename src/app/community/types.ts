@@ -78,7 +78,7 @@ export interface Build extends BuildContent, Votes {
   /** Its places in the top 5 of a weekly challenge, best first */
   top?: { place: number; challenge: string; title: string }[];
   /** The newest challenge whose video it was tested in */
-  tested?: { challenge: string; title: string };
+  tested?: { challenge: string; title: string; score: number | null };
   featured?: boolean;
   stats?: BuildStats;
   /** Saved in this browser, not posted. */

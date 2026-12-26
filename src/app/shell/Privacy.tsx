@@ -33,8 +33,9 @@ export default function Privacy() {
       </p>
       <p>
         It also keeps your notifications for up to 60 days, which kinds you turned off, and your
-        weekly challenge entries with the votes they got. Notifications about upvotes never say who
-        voted.
+        weekly challenge entries with the votes they got. If the site owner tests your build, his
+        score, his own stats and a short verdict show with it. They go away when you delete the
+        build. Notifications about upvotes never say who voted.
       </p>
       <p>
         If you add your matches to a build, the server keeps which matches they were, whether you
