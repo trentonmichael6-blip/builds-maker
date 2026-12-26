@@ -2,7 +2,7 @@ import { Armor, Picks, Plug, Weapon, noStats } from 'app/build-finder/engine';
 import { Build } from 'app/community/types';
 import { autofill, guessMode, guessTags, noteSteps } from './autofill';
 import { blankForm, editField, hasOwnWords, notReady } from './form';
-import { newer, nextVersion, sameBuild, splitVersion, versionAfter } from './version';
+import { newer, nextVersion, sameBuild, sameGear, splitVersion, versionAfter } from './version';
 
 const gun = (o: Partial<Weapon>): Weapon => ({
   id: '1',
@@ -155,4 +155,25 @@ test('filled-in how to play has to be read or changed first', () => {
   expect(notReady(edited)).toBeUndefined();
   expect(hasOwnWords(edited)).toBe(true);
   expect(notReady(editField(form, 'howTo', ' '))?.field).toBe('howTo');
+});
+
+test('knows when gear is the same in another order', () => {
+  const gear = (o: object = {}) => ({
+    loadout: {
+      equipped: [{ hash: 1, socketOverrides: { 1: 5, 2: 6 } }, { hash: 2 }],
+      mods: [3, 4],
+    },
+    details: { 1: { perks: [5, 6] }, 2: { stats: { 7: 30, 8: 10 } } },
+    ...o,
+  });
+  const mixed = gear({
+    loadout: {
+      equipped: [{ hash: 2 }, { hash: 1, socketOverrides: { 2: 6, 1: 5 } }],
+      mods: [4, 3],
+    },
+    details: { 2: { stats: { 8: 10, 7: 30 } }, 1: { perks: [5, 6] } },
+  });
+  expect(sameGear(gear(), mixed)).toBe(true);
+  expect(sameGear(gear(), gear({ details: { 1: { perks: [5, 9] } } }))).toBe(false);
+  expect(sameGear(gear(), gear({ loadout: { equipped: [{ hash: 1 }], mods: [] } }))).toBe(false);
 });

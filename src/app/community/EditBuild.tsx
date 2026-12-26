@@ -28,9 +28,18 @@ import {
 } from 'app/post/form';
 import { DAILY_POSTS, useMyPosts } from 'app/post/my-posts';
 import { PostState, Source, toSource } from 'app/post/source';
-import { newer, nextVersion, sameBuild, splitVersion, versionAfter } from 'app/post/version';
+import {
+  newer,
+  nextVersion,
+  sameBuild,
+  sameGear,
+  splitVersion,
+  versionAfter,
+} from 'app/post/version';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
+import { getVersions } from 'app/versions/client';
+import { SavedVersion } from 'app/versions/history';
 import clsx from 'clsx';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -170,6 +179,9 @@ function Editor({
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
   const [posted, setPosted] = useState<Build>();
+  const [versions, setVersions] = useState<SavedVersion[]>([]);
+  /** The note about this version, once they typed in it */
+  const [changes, setChanges] = useState<string>();
 
   useEffect(() => {
     if (communityOnline) {
@@ -204,6 +216,8 @@ function Editor({
           setForm(start.incoming ? withNewGear(old, start.incoming, b) : old);
         })
         .catch((e) => setError(errorMessage(e)));
+      // Editing works without it
+      getVersions(buildId).then(setVersions, () => undefined);
     }
     // Only when opening a build, so typing is never overwritten
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -252,6 +266,14 @@ function Editor({
     created: 0,
     draft: true,
   };
+  const version = form.version.trim() || '1.0';
+  const newVersion = editingPosted && version !== original?.version;
+  const newGear =
+    preview && editingPosted && (Boolean(form.wishlistId) || !sameGear(preview, original!));
+  const usedBefore = newVersion && versions.some((v) => v.version === version);
+  // A note that is there already can be changed without a new version
+  const oldNote = versions[0]?.version === original?.version ? versions[0]?.note : '';
+  const note = changes ?? (newVersion ? '' : oldNote);
   // The same name and class as something they already posted
   const before = !editingPosted && main && sameBuild(form.title, main.classType, posts);
 
@@ -292,7 +314,10 @@ function Editor({
     try {
       const b = make();
       if (editingPosted) {
-        await updateBuild(original!.id, b);
+        await updateBuild(original!.id, {
+          ...b,
+          ...((newVersion || changes !== undefined) && { changes: note }),
+        });
         navigate(`../builds/${original!.id}`);
         return;
       }
@@ -443,6 +468,43 @@ function Editor({
             </select>,
           )}
         </div>
+        {newGear && !newVersion && (
+          <div className={styles.notice}>
+            <p>
+              The gear changed, but this is still version {version}. Matches with the old and new
+              gear will count together, and people won&apos;t see what changed.
+            </p>
+            <button
+              type="button"
+              className="dim-button"
+              onClick={() => setForm(editField(form, 'version', nextVersion(version)))}
+            >
+              Make it {nextVersion(version)}
+            </button>
+          </div>
+        )}
+        {usedBefore && (
+          <p className={styles.notice}>
+            You used {version} before. The old one stays in the history, but their matches count
+            together.
+          </p>
+        )}
+        {(newVersion || (editingPosted && (versions.length > 1 || Boolean(oldNote)))) && (
+          <label>
+            <span>What changed in {version}? (optional)</span>
+            <textarea
+              name="changes"
+              className={post.text}
+              maxLength={300}
+              placeholder="Swapped the shotgun for a sniper, because small maps are easier now"
+              value={note}
+              onChange={(e) => setChanges(e.target.value)}
+            />
+            <span className={styles.dim}>
+              It shows on the build&apos;s page. Item swaps are listed there by themselves.
+            </span>
+          </label>
+        )}
         {area(
           'howTo',
           'How to play it',
