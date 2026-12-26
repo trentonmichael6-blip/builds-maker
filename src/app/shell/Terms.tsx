@@ -1,76 +1,135 @@
+import { communityOnline } from 'app/community/client';
 import StaticPage from 'app/dim-ui/StaticPage';
+import { getHome } from 'app/traffic/client';
+import { shortName } from 'app/traffic/links';
+import { noop } from 'app/utils/functions';
 import { usePageTitle } from 'app/utils/hooks';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import * as styles from './Legal.m.scss';
-import { contactEmail, legalUpdated, minimumAge } from './legal';
+import { contactEmail, legalUpdated, minimumAge, state } from './legal';
+
+/** The owner's name comes from the server, never from the code. */
+function useOwner() {
+  const [name, setName] = useState('its owner');
+  useEffect(() => {
+    if (communityOnline) {
+      getHome().then((h) => h.owner && setName(shortName(h.owner.name)), noop);
+    }
+  }, []);
+  return name;
+}
 
 export default function Terms() {
-  usePageTitle('Terms and Rules');
+  usePageTitle('Terms and Conditions');
+  const owner = useOwner();
+  const email = <a href={`mailto:${contactEmail}`}>{contactEmail}</a>;
   return (
     <StaticPage className={styles.legal}>
-      <h1>Terms and Rules</h1>
-      <p className={styles.date}>Last updated {legalUpdated}</p>
+      <h1>Terms and Conditions</h1>
+      <p className={styles.date}>Last updated: {legalUpdated}</p>
+
+      <h2>1. Agreeing to these terms</h2>
       <p>
-        Using Builds Maker means you agree to this page. What we store about you is on the{' '}
-        <Link to="/privacy">Privacy</Link> page.
+        By using Builds Maker, you agree to these terms and our{' '}
+        <Link to="/privacy">Privacy Policy</Link>. If you don&apos;t agree, please don&apos;t use
+        the site.
       </p>
 
-      <h2>What isn&apos;t allowed</h2>
+      <h2>2. Who can use it</h2>
+      <p>
+        You must be at least {minimumAge}, or older if your country requires it. If you&apos;re
+        under 18, get a parent or guardian&apos;s permission.
+      </p>
+
+      <h2>3. Your account</h2>
+      <p>
+        You sign in through Bungie.net. We never see your Bungie password. You&apos;re responsible
+        for what&apos;s done through your account.
+      </p>
+
+      <h2>4. What you post</h2>
+      <p>
+        You own what you post. You let Builds Maker and {owner} store it, show it, resize it, and
+        feature it on the site, in videos and on social media, for free, with credit to your
+        username. This includes videos that earn money. Only post things you have the right to
+        share. If you delete a post, it comes off the site, but videos already made may stay up.
+      </p>
+
+      <h2>5. Rules</h2>
+      <p>Don&apos;t:</p>
       <ul>
-        <li>Hate, threats, harassment or sexual content</li>
-        <li>Sharing someone&apos;s private information</li>
-        <li>Pretending to be someone else, or posting their work as yours</li>
-        <li>Spam, ads and scam links</li>
-        <li>Extra accounts or trades to push votes, challenges or scores</li>
-        <li>Cheats, account selling, or anything that breaks Bungie&apos;s rules</li>
-        <li>Trying to break the site, or flooding it with automated requests</li>
+        <li>harass, threaten or impersonate anyone</li>
+        <li>post hateful, sexual or illegal content</li>
+        <li>share anyone&apos;s private information</li>
+        <li>spam, or use bots or extra accounts to change votes</li>
+        <li>promote cheats, hacks or account selling</li>
+        <li>attack, overload or break into the site</li>
       </ul>
-      <p>You have to be {minimumAge} or older to make an account here.</p>
 
-      <h2>What happens if you break the rules</h2>
+      <h2>6. Moderation</h2>
       <p>
-        The site owner can hide or remove posts, take entries out of a challenge, and ban accounts.
-        A post that 3 people report is hidden by itself until the owner has looked at it. If you
-        think we got it wrong, email us.
+        We may hide or remove posts, cancel votes, or suspend or ban accounts that break these rules
+        or put the site or its users at risk. To appeal, email us.
       </p>
 
-      <h2>Your builds are yours</h2>
+      <h2>7. Challenges and voting</h2>
       <p>
-        You own the words you write and the builds you put together. By posting, you let Builds
-        Maker show them on this site, in link previews and share pictures, and in the site
-        owner&apos;s videos, streams and posts about them. Videos credit you by your Bungie name.
-        You don&apos;t get paid for this.
-      </p>
-      <p>
-        You can delete your posts at any time, and they come off the site. Videos that are already
-        out stay up.
+        Challenges are for fun and have no cash value. We may remove unfair votes or entries, and
+        change or cancel a challenge. Placing in the top 5 doesn&apos;t guarantee a spot in a video.
       </p>
 
-      <h2>A fan-made site</h2>
+      <h2>8. Your game items</h2>
       <p>
-        Builds Maker is made by a fan. It isn&apos;t affiliated with or endorsed by Bungie. Destiny,
-        its items and its pictures belong to Bungie. You also have to follow Bungie&apos;s own terms
-        when you play and sign in.
+        The site can move and equip items when you ask it to. Check your gear before you confirm.
+        Builds and stats may be wrong or out of date.
       </p>
 
-      <h2>No guarantees</h2>
+      <h2>9. Not affiliated with Bungie</h2>
       <p>
-        The site is free and comes as it is. It can have mistakes, go offline, lose data or shut
-        down. Builds, stats and advice may be wrong or out of date. When you equip a loadout or move
-        items, check it in the game. As far as the law allows, we aren&apos;t responsible for losses
-        from using the site.
+        Builds Maker is a fan project. It isn&apos;t run, sponsored or approved by Bungie. Destiny
+        names and images belong to Bungie. Parts of this site are based on Destiny Item Manager,
+        used under the MIT License. The DIM team doesn&apos;t run or support this site.
       </p>
 
-      <h2>Changes</h2>
+      <h2>10. Other services and links</h2>
       <p>
-        We can change this page, and the date at the top shows when we last did. If you keep using
-        the site after a change, you agree to the new version.
+        Bungie.net, YouTube and other linked services have their own terms. We don&apos;t control
+        them.
       </p>
 
-      <h2>Contact</h2>
+      <h2>11. Copyright</h2>
       <p>
-        Email <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+        If something here uses your work without permission, email us the link, what you own and how
+        to reach you.
       </p>
+
+      <h2>12. No guarantees</h2>
+      <p>
+        The site is free and provided &quot;as is.&quot; It may have bugs, go offline or lose data.
+      </p>
+
+      <h2>13. Limits on responsibility</h2>
+      <p>
+        As far as the law allows, Builds Maker and its owner aren&apos;t responsible for losses from
+        using the site, including lost items, data or progress. Nothing here removes rights the law
+        gives you.
+      </p>
+
+      <h2>14. Leaving</h2>
+      <p>You can stop using the site at any time and ask us to delete your account and data.</p>
+
+      <h2>15. Changes</h2>
+      <p>
+        We may update these terms and will change the date above. We&apos;ll post a notice on the
+        site for big changes.
+      </p>
+
+      <h2>16. Governing law</h2>
+      <p>The laws of {state}, USA apply, unless the law where you live says otherwise.</p>
+
+      <h2>17. Contact</h2>
+      <p>{email}</p>
     </StaticPage>
   );
 }

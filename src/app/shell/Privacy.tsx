@@ -54,7 +54,7 @@ const kept: [string, string][] = [
 ];
 
 export default function Privacy() {
-  usePageTitle('Privacy');
+  usePageTitle('Privacy Policy');
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) {
@@ -63,12 +63,12 @@ export default function Privacy() {
   }, [hash]);
   return (
     <StaticPage className={styles.legal}>
-      <h1>Privacy</h1>
+      <h1>Privacy Policy</h1>
       <p className={styles.date}>Last updated {legalUpdated}</p>
       <p>
         You can look around without an account. We don&apos;t show ads, sell data, use analytics or
-        keep track of what you look at. The <Link to="/terms">Terms and Rules</Link> are on their
-        own page.
+        keep track of what you look at. The <Link to="/terms">Terms and Conditions</Link> are on
+        their own page.
       </p>
 
       <h2>What our server stores</h2>

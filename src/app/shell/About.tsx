@@ -31,7 +31,7 @@ export default function About() {
         Bungie.
       </p>
       <p>
-        <Link to="/terms">Terms and Rules</Link>, <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>, <Link to="/privacy">Privacy</Link>
       </p>
     </StaticPage>
   );

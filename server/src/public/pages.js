@@ -104,7 +104,7 @@ export function page(site, p) {
         <footer>
           <div>
             <a href="/">Builds</a><a href="${site.home}">Builds Maker app</a
-            ><a href="/feed.xml">New builds feed</a><a href="${site.home}terms">Terms and Rules</a
+            ><a href="/feed.xml">New builds feed</a><a href="${site.home}terms">Terms</a
             ><a href="${site.home}privacy">Privacy</a>
             <p>
               Builds Maker is a fan site. It is not made or endorsed by Bungie. Item names and

@@ -106,8 +106,8 @@ export default function Login() {
         </section>
       )}
       <p>
-        By signing in, you agree to the <Link to="/terms">Terms and Rules</Link>. The{' '}
-        <Link to="/privacy">Privacy</Link> page says what we store.
+        By signing in, you agree to the <Link to="/terms">Terms</Link> and{' '}
+        <Link to="/privacy">Privacy Policy</Link>.
       </p>
       <p>
         <Link to="/builds">Look at builds without signing in</Link>

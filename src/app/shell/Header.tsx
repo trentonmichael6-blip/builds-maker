@@ -163,7 +163,7 @@ export default function Header() {
         </NavLink>
       )}
       <NavLink to="/terms" className={navLinkClassName}>
-        Terms and Rules
+        Terms
       </NavLink>
       <NavLink to="/privacy" className={navLinkClassName}>
         Privacy
