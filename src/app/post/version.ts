@@ -1,3 +1,5 @@
+import { Build } from 'app/community/types';
+
 /** "Daybreak 4.2" is the build Daybreak, version 4.2. A plain "Loadout 2" is just a name. */
 export function splitVersion(name: string): { title: string; version?: string } {
   const clean = name.replace(/\s+/g, ' ').trim();
@@ -57,3 +59,23 @@ export function sameBuild<T extends { title: string; version: string; classType:
 /** What to call the next one: what the loadout says if that is newer, or one step up. */
 export const versionAfter = (posted: string, mine: string) =>
   newer(mine, posted) ? mine : nextVersion(posted);
+
+/** The same gear and rolls, whatever order they were saved in? */
+export function sameGear(
+  a: Pick<Build, 'loadout' | 'details'>,
+  b: Pick<Build, 'loadout' | 'details'>,
+) {
+  const flat = ({ loadout, details }: typeof a) =>
+    JSON.stringify([
+      loadout.equipped
+        .map((i) => [
+          i.hash,
+          Object.entries(i.socketOverrides ?? {}).sort(),
+          details?.[i.hash]?.perks ?? [],
+          Object.entries(details?.[i.hash]?.stats ?? {}).sort(),
+        ])
+        .sort((x, y) => Number(x[0]) - Number(y[0])),
+      loadout.mods.toSorted((x, y) => x - y),
+    ]);
+  return flat(a) === flat(b);
+}
