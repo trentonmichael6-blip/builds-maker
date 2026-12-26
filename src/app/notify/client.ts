@@ -22,7 +22,7 @@ export interface Note {
   people: { id: string; name: string }[];
   /** How many different people */
   names: number;
-  /** The upvote milestone */
+  /** The upvote milestone, or the place in a challenge */
   n: number;
   count: number;
   text?: string;

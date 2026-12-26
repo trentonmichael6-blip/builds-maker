@@ -16,6 +16,14 @@ export interface Challenge {
   over: boolean;
   won: boolean;
 }
+/** What a small card of a build shows */
+export interface Look {
+  summary: string;
+  tags: string[];
+  preview?: string;
+  /** Item hashes of the main loadout */
+  equipped: number[];
+}
 export interface Entry {
   build: { id: string; title: string; version: string; classType: number; mode: string };
   author: { id: string; name: string };
@@ -27,9 +35,15 @@ export interface Entry {
   out: boolean;
   hidden: boolean;
   why: string;
+  /** Only on the results page, for the first 5 */
+  look?: Look;
+  /** Points from accounts made after the challenge started. Only the owner gets this. */
+  newPoints?: number;
 }
 export interface PastChallenge extends Challenge {
   entries: number;
+  /** How many are in the top 5 */
+  placed: number;
   winner: {
     build: { id: string; title: string };
     author: { id: string; name: string };
@@ -49,6 +63,8 @@ export interface Hub {
   now: number;
   challenge: (Challenge & { entries: number }) | null;
   featured: { id: string; title: string; name: string }[];
+  /** The top 5 that just came out, until its video is up */
+  last: { id: string; title: string; placed: number } | null;
 }
 export type Plan = Pick<Challenge, 'title' | 'rules' | 'items' | 'twists' | 'starts'>;
 

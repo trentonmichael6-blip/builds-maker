@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the challenge pages share one stylesheet */
 import { communityOnline } from 'app/community/client';
+import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import * as styles from './Challenge.m.scss';
@@ -19,7 +20,7 @@ export default function Highlights() {
   }, []);
   const c = hub?.challenge;
   const running = c && c.ends > now;
-  if (!hub || (!running && !hub.featured.length)) {
+  if (!hub || (!running && !hub.featured.length && !hub.last)) {
     return null;
   }
   return (
@@ -34,6 +35,17 @@ export default function Highlights() {
             </span>
           </span>
           <span className={styles.left}>Ends in {countdown(c.ends - now)}</span>
+        </Link>
+      )}
+      {hub.last && (
+        <Link to={`../challenge/${hub.last.id}`} className={clsx(styles.banner, styles.lastBanner)}>
+          <span className={styles.bannerText}>
+            <b>{hub.last.title}</b>
+            <span>The votes are in.</span>
+          </span>
+          <span className={styles.left}>
+            {hub.last.placed > 1 ? `See the top ${hub.last.placed}` : 'See the results'}
+          </span>
         </Link>
       )}
       {hub.featured.length > 0 && (

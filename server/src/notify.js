@@ -43,7 +43,7 @@ export function tell(ctx, user, kind, ref, { actor = null, build = null, n = 1 }
       build,
       n,
       now,
-      `,${kind === 'won' ? 'challenge' : kind},`,
+      `,${kind},`,
     ),
     prune(ctx, user),
     recount(ctx, user),
@@ -135,6 +135,48 @@ export const onPost = ({ q, me, now }, build) => [
     build,
   ),
 ];
+
+/** Older results are not news anymore, and their notifications may be pruned already */
+const NEWS_FOR = 30 * DAY;
+
+/**
+ * Tells everyone in the top 5 of these challenges their place. Each person has one row per
+ * challenge with the place in `n`, so running this again changes nothing, and a place that moved
+ * is corrected in that same row.
+ */
+export const onPlaces = (ctx, challenges) => {
+  const { q, now } = ctx;
+  const ids = JSON.stringify(challenges);
+  const about = "kind = 'won' AND ref IN (SELECT value FROM json_each(?1))";
+  const place = `(SELECT e.place FROM challenge_entries e
+    WHERE e.challenge = notes.ref AND e.user = notes.user AND e.place <= 5)`;
+  return [
+    ...forget(ctx, `${about} AND ${place} IS NULL`, ids),
+    q(
+      `UPDATE notes SET n = ${place}, read = 0, created = ?2 WHERE ${about} AND n <> ${place}`,
+      ids,
+      now,
+    ),
+    q(
+      `INSERT OR IGNORE INTO notes (user, kind, ref, build, n, created)
+       SELECT e.user, 'won', e.challenge, e.build, e.place, ?2 FROM challenge_entries e
+       JOIN challenges c ON c.id = e.challenge AND c.ends > ?3
+       JOIN users u ON u.id = e.user AND u.banned = 0 LEFT JOIN note_state s ON s.user = e.user
+       WHERE e.challenge IN (SELECT value FROM json_each(?1)) AND e.place <= 5
+         AND instr(COALESCE(s.off, ''), ',challenge,') = 0`,
+      ids,
+      now,
+      now - NEWS_FOR,
+    ),
+    q(
+      `INSERT INTO note_state (user, unread)
+       SELECT DISTINCT n.user, ${unreadOf('n.user')} FROM notes n
+       WHERE n.kind = 'won' AND n.ref IN (SELECT value FROM json_each(?1))
+       ON CONFLICT (user) DO UPDATE SET unread = excluded.unread`,
+      ids,
+    ),
+  ];
+};
 
 // ---- Challenge news --------------------------------------------------------------
 

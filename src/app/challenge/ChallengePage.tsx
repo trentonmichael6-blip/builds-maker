@@ -1,6 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- the challenge pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
-import { classNames } from 'app/community/BuildsPage';
 import { complain } from 'app/community/VoteBox';
 import { communityOnline, useSession } from 'app/community/client';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
@@ -16,31 +15,18 @@ import clsx from 'clsx';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import * as styles from './Challenge.m.scss';
+import Entries from './Entries';
 import EntryPicker from './EntryPicker';
 import Needs from './Needs';
-import {
-  ChallengeInfo,
-  Entry,
-  PastChallenge,
-  forgetHub,
-  getChallenge,
-  getPast,
-  leave,
-  takeOut,
-} from './client';
+import { ChallengeInfo, PastChallenge, forgetHub, getChallenge, leave } from './client';
+import { day, plural, points } from './places';
 import { countdown, howItWorks } from './rules';
 import { useNow } from './useNow';
 
 // Only the owner needs this, and it brings the whole build engine
 const OwnerPanel = lazy(() => import(/* webpackChunkName: "plan-challenge" */ './OwnerPanel'));
 
-const day = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const points = (e: { up: number; fun: number }) =>
-  `${plural(e.up + e.fun, 'point')} (${plural(e.up, 'upvote')}, ${e.fun} Fun)`;
-
-/** The weekly challenge: this week's rules and entries, then every past winner. */
+/** The weekly challenge: this week's rules and entries, then the past ones. */
 export default function ChallengePage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Weekly Challenge');
   const session = useSession();
@@ -119,8 +105,8 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
               : 'Nothing is running right now, and the next one has not been picked yet.'}
           </p>
           <p>
-            Each challenge names a gun or exotic. You post a build that uses it, people vote, and
-            the build with the most points at the weekly reset wins.
+            Each challenge names a gun or exotic. You post a build that uses it, and people vote.
+            The 5 builds with the most points at the weekly reset get tested.
           </p>
         </>
       )}
@@ -173,8 +159,8 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
           <Needs challenge={c} />
           {c.rules && <p className={styles.rules}>{c.rules}</p>}
           <details className={styles.how}>
-            <summary>How the winner is picked</summary>
-            <p>{howItWorks} The site owner can enter but can&apos;t win.</p>
+            <summary>How the top 5 is picked</summary>
+            <p>{howItWorks} The site owner can enter but can&apos;t place.</p>
           </details>
           {picking && account && !over && !mine?.out && (
             <EntryPicker
@@ -196,7 +182,9 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
             ) : (
               <>
                 {c.entries.length === 1 && (
-                  <p className={styles.dim}>Only one entry so far. It still needs a vote to win.</p>
+                  <p className={styles.dim}>
+                    Only one entry so far. It still needs a vote to place.
+                  </p>
                 )}
                 <Entries
                   id={c.id}
@@ -223,7 +211,7 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
           <h2>Past challenges</h2>
           <div className={styles.past}>
             {info.past.map((p) => (
-              <Past key={p.id} challenge={p} admin={admin} onChange={changed} />
+              <Past key={p.id} challenge={p} />
             ))}
           </div>
         </section>
@@ -232,115 +220,13 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
   );
 }
 
-function Entries({
-  id,
-  entries,
-  mine,
-  admin,
-  onChange,
-}: {
-  id: string;
-  entries: Entry[];
-  mine?: string;
-  admin: boolean;
-  onChange: () => Promise<void>;
-}) {
-  const [why, setWhy] = useState<{ user: string; text: string }>();
-  const out = async (user: string, on: boolean, text: string) => {
-    try {
-      await takeOut(id, user, on, text);
-      setWhy(undefined);
-      await onChange();
-    } catch (e) {
-      complain(e);
-    }
-  };
-  return (
-    <ol className={styles.entries}>
-      {entries.map((e) => (
-        <li
-          key={e.author.id}
-          className={clsx({ [styles.mine]: mine === e.build.id, [styles.gone]: e.out || e.hidden })}
-        >
-          <Link to={`../builds/${e.build.id}`} className={styles.entry}>
-            <b>
-              {e.place === 1 && <span className={styles.won}>Winner: </span>}
-              {e.build.title}
-            </b>
-            <span className={styles.dim}>
-              by {e.author.name}, {classNames[e.build.classType]}, {e.build.mode}
-              {e.judge && ', not in the running'}
-              {e.hidden && ', hidden'}
-              {e.out && `, taken out: ${e.why}`}
-            </span>
-          </Link>
-          <span className={styles.points}>{points(e)}</span>
-          {admin &&
-            (e.out ? (
-              <button
-                type="button"
-                className="dim-button"
-                onClick={() => out(e.author.id, false, '')}
-              >
-                Put back
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="dim-button"
-                aria-expanded={why?.user === e.author.id}
-                onClick={() =>
-                  setWhy(why?.user === e.author.id ? undefined : { user: e.author.id, text: '' })
-                }
-              >
-                Disqualify
-              </button>
-            ))}
-          {why?.user === e.author.id && (
-            <form
-              className={styles.why}
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                out(e.author.id, true, why.text);
-              }}
-            >
-              <input
-                aria-label="Reason"
-                placeholder="Reason. They will see it."
-                required
-                maxLength={200}
-                value={why.text}
-                onChange={(ev) => setWhy({ ...why, text: ev.target.value })}
-              />
-              <button type="submit" className="dim-button">
-                Take it out
-              </button>
-            </form>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Past({
-  challenge: c,
-  admin,
-  onChange,
-}: {
-  challenge: PastChallenge;
-  admin: boolean;
-  onChange: () => Promise<void>;
-}) {
-  const [entries, setEntries] = useState<Entry[]>();
-  const show = () =>
-    getPast(c.id)
-      .then((r) => setEntries(r.entries))
-      .catch(complain);
+function Past({ challenge: c }: { challenge: PastChallenge }) {
   return (
     <article className={styles.pastRow}>
       <div>
-        <h3>{c.title}</h3>
+        <h3>
+          <Link to={`../challenge/${c.id}`}>{c.title}</Link>
+        </h3>
         <p className={styles.dim}>
           {day(c.starts)} to {day(c.ends)}, {c.items.map((i) => i.name).join(' and ')},{' '}
           {plural(c.entries, 'entry', 'entries')}
@@ -349,34 +235,23 @@ function Past({
       <p>
         {c.winner ? (
           <>
-            <span className={styles.won}>Won by </span>
-            <Link to={`../creators/${c.winner.author.id}`}>{c.winner.author.name}</Link> with{' '}
-            <Link to={`../builds/${c.winner.build.id}`}>{c.winner.build.title}</Link>
+            <span className={styles.won}>First place: </span>
+            <Link to={`../builds/${c.winner.build.id}`}>{c.winner.build.title}</Link> by{' '}
+            <Link to={`../creators/${c.winner.author.id}`}>{c.winner.author.name}</Link>
             <span className={styles.dim}>, {points(c.winner)}</span>
           </>
         ) : c.won ? (
-          "The winning build isn't on the site anymore."
+          "The build in first place isn't on the site anymore."
         ) : c.entries ? (
-          'No votes came in, so nobody won.'
+          'No votes came in, so nothing placed.'
         ) : (
           'Nobody entered.'
         )}
       </p>
-      {c.entries > 0 && !entries && (
-        <button type="button" className={styles.linkButton} onClick={show}>
-          Show all entries
-        </button>
-      )}
-      {entries && (
-        <Entries
-          id={c.id}
-          entries={entries}
-          admin={admin}
-          onChange={async () => {
-            await onChange();
-            await show();
-          }}
-        />
+      {c.entries > 0 && (
+        <Link to={`../challenge/${c.id}`}>
+          {c.placed > 1 ? `See the top ${c.placed}` : 'See the results'}
+        </Link>
       )}
     </article>
   );

@@ -13,6 +13,7 @@ interface CssExports {
   'head': string;
   'how': string;
   'icon': string;
+  'lastBanner': string;
   'lead': string;
   'left': string;
   'linkButton': string;
@@ -31,6 +32,7 @@ interface CssExports {
   'rules': string;
   'strip': string;
   'twist': string;
+  'warn': string;
   'why': string;
   'won': string;
 }
