@@ -3,15 +3,23 @@ import {
   Match,
   MatchLog,
   activeBuild,
+  bestMatch,
   buildFor,
+  cleanLog,
   compareMatches,
   emptyLog,
   importLog,
+  latestSession,
+  listSessions,
+  recordOf,
   saveMatches,
+  sessionMatches,
   splitVersion,
   startTesting,
   stopTesting,
   summarize,
+  takenOut,
+  tally,
   toMatch,
 } from './match-stats';
 
@@ -109,4 +117,83 @@ test('splits a version off a name', () => {
   expect(splitVersion('Daybreak 4.2')).toEqual({ name: 'Daybreak', version: '4.2' });
   expect(splitVersion('Black Prism v0.3')).toEqual({ name: 'Black Prism', version: '0.3' });
   expect(splitVersion('Grapple Punch')).toEqual({ name: 'Grapple Punch', version: '1.0' });
+});
+
+test('a session keeps its own matches, even one that shows up after it was stopped', () => {
+  let log = startTesting(emptyLog, { name: 'A', version: '1' }, 100);
+  log = saveMatches(log, [match('early', 90), match('one', 110), match('two', 120)]);
+  log = stopTesting(log, 200);
+  // Started before Stop, seen after it
+  log = saveMatches(log, [match('late', 199), match('next', 200)]);
+  const [first] = listSessions(log);
+  expect(sessionMatches(log, first).map((m) => m.id)).toEqual(['late', 'two', 'one']);
+
+  log = { ...log, notes: { two: { build: '' }, one: { note: 'close one' } } };
+  expect(sessionMatches(log, first).map((m) => m.id)).toEqual(['late', 'one']);
+  expect(takenOut(log, first).map((m) => m.id)).toEqual(['two']);
+
+  // The same build again is a session of its own
+  log = saveMatches(startTesting(log, { name: 'A', version: '1' }, 300), [match('b', 310)]);
+  expect(listSessions(log).map((s) => s.start)).toEqual([300, 100]);
+  expect(sessionMatches(log, latestSession(log)!).map((m) => m.id)).toEqual(['b']);
+  expect(sessionMatches(log, first)).toHaveLength(2);
+});
+
+test('the running session comes first, then the last one', () => {
+  expect(latestSession(emptyLog)).toBeUndefined();
+  const a = startTesting(emptyLog, { name: 'A', version: '1' }, 100);
+  expect(latestSession(a)).toMatchObject({ start: 100, end: undefined });
+  const b = stopTesting(startTesting(stopTesting(a, 200), { name: 'B', version: '1' }, 300), 400);
+  expect(latestSession(b)?.build.name).toBe('B');
+});
+
+test('picks up the posted build when a version is tested again', () => {
+  const log = startTesting(emptyLog, { name: 'A', version: '1' }, 100);
+  const again = startTesting(log, { name: 'a', version: '1', buildId: 'abc' }, 200);
+  expect(again.builds).toHaveLength(1);
+  expect(again.builds[0]).toMatchObject({ name: 'A', buildId: 'abc' });
+  expect(startTesting(again, { name: 'A', version: '1' }, 300).builds[0].buildId).toBe('abc');
+});
+
+test('adds up a record for both kinds of matches', () => {
+  const run = (id: string, finished: boolean, mode = 3): Match => {
+    const { won: _, ...m } = match(id, 1);
+    return { ...m, pvp: false, mode, finished };
+  };
+  expect(recordOf(tally([]))).toMatchObject([{ value: '0-0' }]);
+  expect(recordOf(tally([match('a', 1), match('b', 1, 1, 1, false)]))).toEqual([
+    { label: 'Won-lost', value: '1-1', spoken: '1 won, 1 lost' },
+  ]);
+  // Free roam isn't a run
+  const runs = [run('a', true), run('b', false), run('c', false, 6)];
+  expect(recordOf(tally(runs))).toMatchObject([{ value: '1 of 2' }]);
+  expect(recordOf(tally([...runs, match('d', 1)]))).toHaveLength(2);
+});
+
+test('finds the best match', () => {
+  expect(bestMatch([])).toBeUndefined();
+  const list = [match('a', 1, 10, 5), match('b', 2, 20, 10), match('c', 3, 4, 4)];
+  expect(bestMatch(list)?.id).toBe('b');
+  expect(bestMatch([match('a', 1, 0, 0), match('b', 1, 0, 3)])?.id).toBe('a');
+});
+
+test('garbage in the browser is left out, and a good log comes back as it was', () => {
+  for (const x of [undefined, null, 5, 'x', [], {}, { builds: 5, matches: [], notes: 'x' }]) {
+    expect(cleanLog(x)).toEqual(emptyLog);
+  }
+  const log = saveMatches(startTesting(emptyLog, { name: 'A', version: '1' }, 100), [
+    match('m', 150),
+  ]);
+  expect(cleanLog(log)).toBe(log);
+  const [good] = log.builds;
+  const bad = {
+    builds: [
+      null,
+      { id: 5 },
+      { ...good, sessions: [null, { start: 'x' }, { start: 1e99 }, { start: 100 }] },
+    ],
+    matches: { ...log.matches, x: null, y: { id: 'z' }, w: { ...match('w', 1e99) } },
+    notes: { m: { feel: 'x' }, n: { note: {} }, o: { feel: 3 } },
+  };
+  expect(cleanLog(bad)).toEqual({ ...log, notes: { o: { feel: 3 } } });
 });

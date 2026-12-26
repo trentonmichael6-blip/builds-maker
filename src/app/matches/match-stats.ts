@@ -34,7 +34,12 @@ export interface TrackedBuild {
   buildId?: string;
   loadoutId?: string;
   /** Start and end times of each testing session. No end means it is running now. */
-  sessions: { start: number; end?: number }[];
+  sessions: Session[];
+}
+
+export interface Session {
+  start: number;
+  end?: number;
 }
 
 /** What the player added to a match by hand. */
@@ -119,10 +124,21 @@ export function startTesting(
     (b) => same(b.name, build.name) && same(b.version, build.version),
   );
   const session = { start: now };
+  // The build may have been posted, or saved as a loadout, since last time
+  const { buildId = old?.buildId, loadoutId = old?.loadoutId } = build;
   return {
     ...stopped,
     builds: old
-      ? stopped.builds.map((b) => (b === old ? { ...b, sessions: [...b.sessions, session] } : b))
+      ? stopped.builds.map((b) =>
+          b === old
+            ? {
+                ...b,
+                ...(buildId && { buildId }),
+                ...(loadoutId && { loadoutId }),
+                sessions: [...b.sessions, session],
+              }
+            : b,
+        )
       : [{ ...build, id: `t${now.toString(36)}`, sessions: [session] }, ...stopped.builds],
   };
 }
@@ -214,8 +230,149 @@ export function compareMatches(a: readonly Match[], b: readonly Match[]): Verdic
   return { kind: 'ahead', who: gap > 0 ? 'a' : 'b' };
 }
 
+/** One session of one build version. */
+export interface TestSession {
+  build: TrackedBuild;
+  start: number;
+  end?: number;
+}
+
+/** Every session, newest first. */
+export const listSessions = (log: MatchLog): TestSession[] =>
+  log.builds
+    .flatMap((build) => build.sessions.map(({ start, end }) => ({ build, start, end })))
+    .sort((a, b) => b.start - a.start);
+
+/** The one running now, or else the last one. */
+export function latestSession(log: MatchLog): TestSession | undefined {
+  const all = listSessions(log);
+  return all.find((s) => !s.end) ?? all[0];
+}
+
+const during = (m: Match, s: Session) => m.time >= s.start && (!s.end || m.time < s.end);
+
+/** Matches that started during a session and count for its build, newest first. */
+export const sessionMatches = (log: MatchLog, s: TestSession): Match[] =>
+  Object.values(log.matches)
+    .filter((m) => during(m, s) && buildFor(m, log) === s.build.id)
+    .sort((a, b) => b.time - a.time);
+
+/** Matches from a session that were taken off its build by hand, newest first. */
+export const takenOut = (log: MatchLog, s: TestSession): Match[] =>
+  Object.values(log.matches)
+    .filter(
+      (m) =>
+        during(m, s) && log.notes[m.id]?.build !== undefined && buildFor(m, log) !== s.build.id,
+    )
+    .sort((a, b) => b.time - a.time);
+
+export interface Tally {
+  matches: number;
+  /** PvP and Gambit */
+  wins: number;
+  losses: number;
+  /** PvE. Free roam has no end, so it isn't a run. */
+  runs: number;
+  finished: number;
+  kd: number;
+  kda: number;
+}
+
+export function tally(matches: readonly Match[]): Tally {
+  const { wins, versus, kd, kda } = summarize(matches, {});
+  const runs = matches.filter(
+    (m) => m.won === undefined && m.mode !== (DestinyActivityModeType.Patrol as number),
+  );
+  return {
+    matches: matches.length,
+    wins,
+    losses: versus - wins,
+    runs: runs.length,
+    finished: runs.filter((m) => m.finished).length,
+    kd,
+    kda,
+  };
+}
+
+/** "7-3" for matches with a winner, "4 of 5" for runs. */
+export const recordOf = (t: Tally): { label: string; value: string; spoken: string }[] => [
+  ...(t.wins + t.losses || !t.runs
+    ? [
+        {
+          label: 'Won-lost',
+          value: `${t.wins}-${t.losses}`,
+          spoken: `${t.wins} won, ${t.losses} lost`,
+        },
+      ]
+    : []),
+  ...(t.runs
+    ? [
+        {
+          label: 'Runs finished',
+          value: `${t.finished} of ${t.runs}`,
+          spoken: `${t.finished} of ${t.runs} runs finished`,
+        },
+      ]
+    : []),
+];
+
+/** Best K/D. The one with more kills when they are even. */
+export const bestMatch = (matches: readonly Match[]): Match | undefined =>
+  matches.reduce<Match | undefined>((best, m) => {
+    const gap = best ? ratio(m.k, m.d) - ratio(best.k, best.d) : 1;
+    return gap > 0 || (gap === 0 && m.k > best!.k) ? m : best;
+  }, undefined);
+
 const isObject = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
+const isText = (x: unknown) => typeof x === 'string';
+
+/** Something a Date can hold */
+const isTime = (x: unknown) => typeof x === 'number' && Math.abs(x) <= 8.64e15;
+
+const goodSession = (s: unknown) =>
+  isObject(s) && isTime(s.start) && (s.end === undefined || s.end === null || isTime(s.end));
+const goodBuild = (b: unknown) =>
+  isObject(b) && [b.id, b.name, b.version].every(isText) && Array.isArray(b.sessions);
+const goodMatch = (id: string, m: unknown) =>
+  isObject(m) &&
+  m.id === id &&
+  isTime(m.time) &&
+  [m.map, m.mode, m.k, m.d, m.a].every(Number.isFinite);
+const goodNote = (n: unknown) =>
+  isObject(n) &&
+  (n.build === undefined || isText(n.build)) &&
+  (n.note === undefined || isText(n.note)) &&
+  (n.feel === undefined || Number.isFinite(n.feel));
+
+/** Leave out whatever can't be read. The very same object comes back when all of it can. */
+export function cleanLog(x: unknown): MatchLog {
+  if (!isObject(x)) {
+    return emptyLog;
+  }
+  const { builds, matches, notes } = x;
+  if (
+    Array.isArray(builds) &&
+    builds.every((b) => goodBuild(b) && (b as TrackedBuild).sessions.every(goodSession)) &&
+    isObject(matches) &&
+    Object.entries(matches).every(([id, m]) => goodMatch(id, m)) &&
+    isObject(notes) &&
+    Object.values(notes).every(goodNote)
+  ) {
+    return x as unknown as MatchLog;
+  }
+  const keep = <T>(from: unknown, good: (id: string, value: unknown) => boolean) =>
+    Object.fromEntries(
+      Object.entries(isObject(from) ? from : {}).filter(([id, v]) => good(id, v)),
+    ) as { [id: string]: T };
+  return {
+    builds: ((Array.isArray(builds) ? builds : []) as TrackedBuild[])
+      .filter(goodBuild)
+      .map((b) => ({ ...b, sessions: b.sessions.filter(goodSession) })),
+    matches: keep<Match>(matches, goodMatch),
+    notes: keep<MatchNote>(notes, (_, n) => goodNote(n)),
+  };
+}
 
 /** Add a saved log file to the current one. Throws when the file is something else. */
 export function importLog(current: MatchLog, text: string): MatchLog {
@@ -231,23 +388,7 @@ export function importLog(current: MatchLog, text: string): MatchLog {
   ) {
     throw new Error("That file isn't a match log.");
   }
-  const builds = (file.builds as TrackedBuild[]).filter(
-    (b) =>
-      isObject(b) &&
-      typeof b.id === 'string' &&
-      typeof b.name === 'string' &&
-      typeof b.version === 'string' &&
-      Array.isArray(b.sessions),
-  );
-  const matches = Object.fromEntries(
-    Object.entries(file.matches as MatchLog['matches']).filter(
-      ([id, m]) =>
-        isObject(m) && m.id === id && [m.time, m.map, m.mode, m.k, m.d, m.a].every(Number.isFinite),
-    ),
-  );
-  const notes = Object.fromEntries(
-    Object.entries(file.notes as MatchLog['notes']).filter(([, n]) => isObject(n)),
-  );
+  const { builds, matches, notes } = cleanLog(file);
   const mine = new Set(current.builds.map((b) => b.id));
   const now = Date.now();
   return {

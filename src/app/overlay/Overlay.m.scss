@@ -1,0 +1,209 @@
+/*
+ * Drawn for a source of 1200x160 (bar) or 480x420 (box). --u turns those pixels into ones that fit
+ * the box around it, so it stays sharp at any size. Solid plates, because blur is slow in OBS and
+ * a game can be any color behind this.
+ */
+@function dim-u($n) {
+  @return calc(#{$n} * var(--u));
+}
+
+// OBS draws the page before its own styles arrive, and old copies of it get a browser warning
+:global(:root.see-through #browser-warning) {
+  display: none !important;
+}
+
+.page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.frame {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+.room {
+  --s: 1;
+  --u: calc(min(100cqw / 1200, 100cqh / 160) * var(--s));
+
+  display: flex;
+  height: 100%;
+  font-family: 'Archivo Narrow', Archivo, 'Arial Narrow', Arial, sans-serif;
+  color: #f1f4f6;
+
+  &.box {
+    --u: calc(min(100cqw / 480, 100cqh / 420) * var(--s));
+  }
+}
+
+.l {
+  --s: 1;
+}
+
+.m {
+  --s: 0.8;
+}
+
+.s {
+  --s: 0.6;
+}
+
+.right {
+  justify-content: flex-end;
+}
+
+.plate {
+  box-sizing: border-box;
+  align-self: flex-start;
+  min-width: 0;
+  max-width: dim-u(1200);
+  background: #10161d;
+  border-top: dim-u(6) solid #73d5ca;
+
+  .box & {
+    width: dim-u(480);
+  }
+}
+
+.top {
+  display: flex;
+  align-items: stretch;
+
+  .box & {
+    display: block;
+  }
+}
+
+.build,
+.cell {
+  display: grid;
+  gap: dim-u(6);
+  align-content: center;
+  height: dim-u(108);
+  box-sizing: border-box;
+  padding: 0 dim-u(24);
+  white-space: nowrap;
+
+  > span {
+    font-size: dim-u(22);
+    line-height: 1;
+    color: #b4bfc8;
+  }
+
+  > b {
+    font-size: dim-u(44);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .box & {
+    height: dim-u(92);
+    padding: 0 dim-u(20);
+  }
+}
+
+.build {
+  flex: 0 1 auto;
+  min-width: dim-u(200);
+
+  > b {
+    display: flex;
+    gap: dim-u(12);
+    min-width: 0;
+  }
+
+  i {
+    flex: none;
+    font-style: normal;
+    color: #73d5ca;
+  }
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cells {
+  display: flex;
+  flex: none;
+
+  .box & {
+    flex-wrap: wrap;
+  }
+}
+
+.cell {
+  background: #1e2730;
+  border-left: dim-u(2) solid #10161d;
+
+  .box & {
+    flex: 1 1 auto;
+    min-width: dim-u(150);
+    border-top: dim-u(2) solid #10161d;
+    border-left: 0;
+  }
+}
+
+.win > b {
+  color: #73d5ca;
+}
+
+.loss > b {
+  color: #ff8f86;
+}
+
+.delay {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: dim-u(28);
+  padding: dim-u(7) dim-u(24) dim-u(8);
+  font-family: Archivo, Arial, sans-serif;
+  font-size: dim-u(20);
+  line-height: 1.3;
+  color: #cfd8de;
+  border-top: dim-u(2) solid #2c3742;
+
+  .box & {
+    display: block;
+    padding: dim-u(10) dim-u(20);
+
+    > span {
+      display: block;
+    }
+  }
+}
+
+.fresh .cell {
+  animation: land 1.6s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes land {
+  from {
+    background: #3b6f6c;
+  }
+
+  to {
+    background: #1e2730;
+  }
+}
+
+.note {
+  display: inline-block;
+  margin: 0;
+  padding: 4px 8px;
+  font:
+    13px/1.4 Archivo,
+    Arial,
+    sans-serif;
+  color: #cfd8de;
+  background: #10161d;
+}
