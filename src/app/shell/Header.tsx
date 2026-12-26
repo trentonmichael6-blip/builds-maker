@@ -197,6 +197,7 @@ export default function Header() {
         title: 'Play',
         links: compact([
           link('today', 'Today'),
+          link('goals', 'Goals'),
           link('inventory', t('Header.Inventory')),
           link('drops', 'New Drops'),
           link('vendors', t('Vendors.Vendors')),
@@ -243,7 +244,7 @@ export default function Header() {
       },
     ];
   }
-  const quickRoutes = ['/today', '/inventory', '/builds', '/finder', '/loadouts'];
+  const quickRoutes = ['/today', '/goals', '/inventory', '/builds', '/finder', '/loadouts'];
   const quickLinks = groups
     .flatMap((g) => g.links)
     .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)));

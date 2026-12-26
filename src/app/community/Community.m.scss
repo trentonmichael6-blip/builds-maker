@@ -1,3 +1,4 @@
+/* stylelint-disable order/order -- phone rules come last so they win */
 $head: 'Archivo Narrow', Archivo, sans-serif;
 
 .page {
@@ -106,35 +107,100 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 
 .list {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr));
+  gap: 14px;
+}
+
+.art {
+  position: absolute;
+  // Behind the words, in front of the card's own color
+  z-index: -1;
+  inset: 0 0 auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0b0f14;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 70% center;
+    transition: scale 0.5s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  // The gun stays clear, the words below it stay readable
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, #1a222a, #1a222a00 62%),
+      linear-gradient(115deg, color-mix(in srgb, var(--build) 52%, transparent), transparent 58%);
+  }
 }
 
 .card {
+  position: relative;
   display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) auto;
-  gap: 14px;
-  align-items: center;
-  padding: 12px 14px;
-  background: #1e2730;
-  border: 1px solid transparent;
+  align-content: end;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 400px;
+  padding: 150px 16px 14px;
+  overflow: hidden;
+  background: #1a222a;
+  outline: 1px solid transparent;
 
-  @media (max-width: 700px) {
-    grid-template-columns: 56px minmax(0, 1fr);
+  &:hover,
+  &:focus-within {
+    outline-color: var(--build);
+
+    .art img {
+      scale: 1.04;
+    }
   }
+}
 
-  &:hover {
-    border-color: #ffffff70;
+.cardVotes {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  padding: 2px 6px 8px;
+  background: #0b0f14d9;
+
+  &:not(:has(button)) {
+    padding: 4px 10px;
   }
 }
 
 .cardMain {
   display: grid;
-  gap: 5px;
-  color: var(--theme-text);
-  text-decoration: none;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
 
   h2 {
     margin: 0;
+    font-size: 30px;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  // The whole card opens the build
+  h2 a {
+    color: #fff;
+    text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
   }
 
   p {
@@ -142,14 +208,166 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   }
 }
 
+.kicker {
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--build) 62%, #fff);
+}
+
+.version {
+  font-size: 0.68em;
+  font-weight: 400;
+  color: #c3ccd4;
+}
+
 .cardIcons {
   --item-size: 44px;
 
   display: flex;
   gap: 5px;
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.meter {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--theme-text);
+}
+
+.meterFull {
+  color: var(--theme-accent-primary);
+}
+
+.pips {
+  display: inline-flex;
+  gap: 2px;
+
+  i {
+    width: 7px;
+    height: 12px;
+    background: #46535f;
+  }
+
+  .pipOn {
+    background: var(--theme-accent-primary);
+  }
+}
+
+.lead {
+  grid-column: 1 / -1;
+  min-height: 480px;
+  padding: 60px 28px 24px;
+
+  .art {
+    height: 100%;
+    aspect-ratio: auto;
+
+    &::after {
+      background:
+        linear-gradient(to right, #12181e 4%, #12181ed9 34%, #12181e00 74%),
+        linear-gradient(to top, #12181e, #12181e00 40%),
+        linear-gradient(115deg, color-mix(in srgb, var(--build) 46%, transparent), transparent 60%);
+    }
+  }
+
+  .cardMain {
+    max-width: 560px;
+
+    h2 {
+      font-size: clamp(38px, 5vw, 62px);
+      line-height: 0.98;
+    }
+
+    p {
+      font-size: 17px;
+    }
+  }
+
+  .cardIcons {
+    --item-size: 58px;
+  }
 
   @media (max-width: 700px) {
-    grid-column: 1 / -1;
+    min-height: 440px;
+    padding: 170px 16px 16px;
+
+    .art {
+      height: auto;
+      aspect-ratio: 4 / 3;
+    }
+
+    .art::after {
+      background:
+        linear-gradient(to top, #12181e 38%, #12181e00 82%),
+        linear-gradient(115deg, color-mix(in srgb, var(--build) 46%, transparent), transparent 60%);
+    }
+  }
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 22px;
+  align-items: end;
+  isolation: isolate;
+  min-height: 330px;
+  margin: 10px 0 16px;
+  padding: 24px 28px;
+  overflow: hidden;
+
+  > :last-child {
+    max-width: 640px;
+  }
+
+  h1 {
+    font-size: clamp(32px, 5vw, 60px);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  p {
+    font-size: 17px;
+  }
+
+  p.dim {
+    font-size: 13px;
+  }
+
+  .art {
+    height: 100%;
+    aspect-ratio: auto;
+
+    &::after {
+      background:
+        linear-gradient(to right, #12181e 6%, #12181ed9 38%, #12181e00 78%),
+        linear-gradient(to top, #12181e, #12181e00 46%),
+        linear-gradient(115deg, color-mix(in srgb, var(--build) 46%, transparent), transparent 60%);
+    }
+  }
+
+  @media (max-width: 700px) {
+    gap: 14px;
+    min-height: 380px;
+    padding: 16px;
+
+    .art::after {
+      background:
+        linear-gradient(to top, #12181e 34%, #12181e00 84%),
+        linear-gradient(115deg, color-mix(in srgb, var(--build) 46%, transparent), transparent 60%);
+    }
   }
 }
 
@@ -228,14 +446,6 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   svg {
     fill: #ff8f86 !important;
   }
-}
-
-.head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 18px;
-  align-items: center;
-  margin: 10px 0 16px;
 }
 
 .items {

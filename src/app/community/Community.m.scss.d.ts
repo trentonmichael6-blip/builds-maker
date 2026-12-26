@@ -2,10 +2,13 @@
 // Please do not change this file!
 interface CssExports {
   'arrow': string;
+  'art': string;
   'box': string;
   'card': string;
+  'cardFoot': string;
   'cardIcons': string;
   'cardMain': string;
+  'cardVotes': string;
   'comment': string;
   'commentActions': string;
   'creatorHead': string;
@@ -18,7 +21,7 @@ interface CssExports {
   'fun': string;
   'guide': string;
   'have': string;
-  'head': string;
+  'hero': string;
   'how': string;
   'howHeader': string;
   'icon': string;
@@ -27,14 +30,20 @@ interface CssExports {
   'itemFoot': string;
   'itemText': string;
   'items': string;
+  'kicker': string;
+  'lead': string;
   'linkButton': string;
   'list': string;
+  'meter': string;
+  'meterFull': string;
   'need': string;
   'needed': string;
   'notice': string;
   'own': string;
   'page': string;
   'perks': string;
+  'pipOn': string;
+  'pips': string;
   'plug': string;
   'plugs': string;
   'primary': string;
@@ -46,6 +55,7 @@ interface CssExports {
   'titleRow': string;
   'today': string;
   'up': string;
+  'version': string;
   'votes': string;
   'waiting': string;
   'welcome': string;

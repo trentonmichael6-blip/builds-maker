@@ -4,6 +4,7 @@ import Countdown from 'app/dim-ui/Countdown';
 import ErrorBoundary from 'app/dim-ui/ErrorBoundary';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import TrackedGoals from 'app/goals/TrackedGoals';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import {
@@ -232,6 +233,8 @@ export default function TodayPage({ account }: { account: DestinyAccount }) {
         Live from your Bungie account
         {minted.getTime() > 0 && `, checked ${minted.toLocaleTimeString([], timeOnly)}`}.
       </p>
+
+      <TrackedGoals />
 
       <section>
         <h2>Farm this today</h2>

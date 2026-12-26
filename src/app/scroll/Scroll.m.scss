@@ -17,6 +17,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 }
 
 .slide {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 460px);
   gap: 36px;
@@ -33,6 +34,28 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     padding: 12px 12px 20px;
+  }
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.55;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, #0b0f14 4%, #0b0f14a6 45%, #0b0f1466),
+      linear-gradient(to right, color-mix(in srgb, var(--build) 34%, transparent), transparent 70%);
   }
 }
 
@@ -67,13 +90,14 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 }
 
 .info {
+  position: relative;
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 16px;
   align-items: center;
 
   // With no video the build itself is the picture
-  .slide > &:only-child {
+  .slide:not(:has(> .video)) > & {
     grid-column: 1 / -1;
     justify-self: center;
     width: min(100%, 640px);

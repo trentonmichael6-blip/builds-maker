@@ -2,6 +2,7 @@
 // Please do not change this file!
 interface CssExports {
   'arrows': string;
+  'backdrop': string;
   'buttons': string;
   'by': string;
   'error': string;

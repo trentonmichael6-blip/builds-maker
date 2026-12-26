@@ -2,20 +2,25 @@
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import Highlights from 'app/challenge/Highlights';
 import { Marks } from 'app/challenge/Marks';
+import BungieImage from 'app/dim-ui/BungieImage';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
+import { allItemsSelector } from 'app/inventory/selectors';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { Link, useSearchParams } from 'react-router';
 import * as styles from './Community.m.scss';
+import OwnMeter from './OwnMeter';
 import VoteBox from './VoteBox';
 import { communityOnline, listBuilds, useDrafts, useSession } from './client';
+import { buildArt, buildColor, owned } from './look';
 import { cardItems } from './share-loadout';
 import { Build, Mode, Sort, Votes, modes } from './types';
 import { youtube } from './video';
@@ -36,8 +41,11 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const [sort, setSort] = useState<Sort>('popular');
   const [mode, setMode] = useState<Mode | ''>('');
   const [classType, setClassType] = useState('');
-  const [typed, setTyped] = useState('');
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [typed, setTyped] = useState(params.get('q') ?? '');
+  const [q, setQ] = useState(typed);
+  const [ready, setReady] = useState(false);
+  const have = useOwned();
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ builds: Build[]; more: boolean }>();
   const [error, setError] = useState('');
@@ -102,6 +110,13 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
       set(v);
       setPage(0);
     };
+  const canMake = (b: Build) => {
+    const o = have && owned(defs, b, have);
+    return !o || o.have === o.of;
+  };
+  const shown = (data ? [...data.builds, ...local] : []).filter((b) => !ready || canMake(b));
+  // One big build up top, unless someone is looking for something
+  const plain = tab === 'all' && !mode && !classType && !q && !ready;
   const onVote = (id: string) => (v: Votes) =>
     setData((d) => d && { ...d, builds: d.builds.map((b) => (b.id === id ? { ...b, ...v } : b)) });
 
@@ -175,6 +190,11 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
             </option>
           ))}
         </select>
+        {have && (
+          <Toggle on={ready} onClick={() => setReady(!ready)}>
+            I have all of it
+          </Toggle>
+        )}
         {communityOnline && (
           <div className={styles.row} role="group" aria-label="Sort">
             {sorts.map((s) => (
@@ -194,17 +214,17 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
       {error && <p className={styles.notice}>{error}</p>}
       {!data && <p>Loading builds…</p>}
       <div className={styles.list}>
-        {(data ? [...data.builds, ...local] : []).map((b) => (
-          <BuildCard key={b.id} build={b} onVote={onVote(b.id)} />
+        {shown.map((b, i) => (
+          <BuildCard key={b.id} build={b} lead={plain && i === 0} onVote={onVote(b.id)} />
         ))}
       </div>
-      {data && !error && data.builds.length + local.length === 0 && (
+      {data && !error && shown.length === 0 && (
         <p>
           {tab === 'mine'
             ? "You haven't made a build yet."
             : tab === 'following'
               ? 'Nothing here yet. Open a build and follow the person who made it.'
-              : mode || classType || q
+              : mode || classType || q || ready
                 ? 'No builds match. Clear a filter, or post the first one.'
                 : 'No builds yet. Post the first one.'}
         </p>
@@ -239,37 +259,73 @@ function Toggle({
   );
 }
 
-export function BuildCard({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }) {
+/** The hashes of everything you own, or undefined when nobody is signed in. */
+export function useOwned() {
+  const allItems = useSelector(allItemsSelector);
+  return useMemo(
+    () => (allItems.length ? new Set(allItems.map((i) => i.hash)) : undefined),
+    [allItems],
+  );
+}
+
+export function BuildCard({
+  build: b,
+  onVote,
+  lead,
+}: {
+  build: Build;
+  onVote: (v: Votes) => void;
+  /** The big one at the top of the list */
+  lead?: boolean;
+}) {
   const defs = useItemDefs();
+  const have = useOwned();
   const icons = cardItems(defs, b);
+  const art = buildArt(defs, b);
   return (
-    <article className={styles.card}>
-      <VoteBox build={b} onChange={onVote} />
-      <Link to={`../builds/${b.id}`} className={styles.cardMain}>
+    <article
+      className={clsx(styles.card, lead && styles.lead)}
+      style={{ '--build': buildColor(defs, b) } as React.CSSProperties}
+    >
+      <div className={styles.art}>
+        {art && <BungieImage src={art} alt="" loading={lead ? 'eager' : 'lazy'} decoding="async" />}
+      </div>
+      <div className={styles.cardVotes}>
+        <VoteBox build={b} onChange={onVote} />
+      </div>
+      <div className={styles.cardMain}>
+        <span className={styles.kicker}>
+          {b.mode === 'Any' ? 'Any activity' : b.mode}, {classNames[b.classType]}
+        </span>
         <h2>
-          {b.title} <span className={styles.dim}>{b.version}</span>
+          <Link to={`../builds/${b.id}`}>
+            {b.title} <span className={styles.version}>{b.version}</span>
+          </Link>
           {b.hidden && <span className={styles.need}> Hidden</span>}
         </h2>
         <p>{b.summary}</p>
         <span className={styles.tags}>
-          {[b.mode, classNames[b.classType], ...b.tags].map((x) => (
+          {b.tags.slice(0, lead ? 8 : 4).map((x) => (
             <span key={x}>{x}</span>
           ))}
           <Marks build={b} />
           {youtube(b.video) && <span className={styles.wishTag}>Video</span>}
-          {b.wishlist && <span className={styles.wishTag}>Has a wishlist version</span>}
+          {b.wishlist && <span className={styles.wishTag}>Wishlist version</span>}
         </span>
-        <span className={styles.dim}>
-          by {b.author.name}
-          {!b.draft && `, ${b.comments} comment${b.comments === 1 ? '' : 's'}`}
+        <div className={styles.cardIcons}>
+          {icons.map((d, i) => (
+            <div className="item" key={d?.hash ?? i} title={d?.displayProperties.name}>
+              {d && <DefItemIcon itemDef={d} />}
+            </div>
+          ))}
+        </div>
+        <span className={styles.cardFoot}>
+          <span>
+            by {b.author.name}
+            {!b.draft && `, ${b.comments} comment${b.comments === 1 ? '' : 's'}`}
+          </span>
+          {have && <OwnMeter {...owned(defs, b, have)} />}
         </span>
-      </Link>
-      <div className={styles.cardIcons}>
-        {icons.map((d, i) => (
-          <div className="item" key={d?.hash ?? i} title={d?.displayProperties.name}>
-            {d && <DefItemIcon itemDef={d} />}
-          </div>
-        ))}
       </div>
     </article>
   );

@@ -2,9 +2,11 @@ import { DestinyAccount } from 'app/accounts/destiny-account';
 import { VideoFrame } from 'app/community/VideoEmbed';
 import VoteBox from 'app/community/VoteBox';
 import { communityOnline, listBuilds } from 'app/community/client';
+import { buildArt, buildColor } from 'app/community/look';
 import { cardItems, toLoadout } from 'app/community/share-loadout';
 import { Build, Votes } from 'app/community/types';
 import { youtube } from 'app/community/video';
+import BungieImage from 'app/dim-ui/BungieImage';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
@@ -165,9 +167,19 @@ function Slide({
   const store = useSelector(currentStoreSelector);
   const video = youtube(build.video);
   const items = cardItems(defs, build);
+  const art = buildArt(defs, build);
 
   return (
-    <article className={styles.slide} aria-label={build.title}>
+    <article
+      className={styles.slide}
+      aria-label={build.title}
+      style={{ '--build': buildColor(defs, build) } as React.CSSProperties}
+    >
+      {!video && near && art && (
+        <div className={styles.backdrop}>
+          <BungieImage src={art} alt="" loading="eager" />
+        </div>
+      )}
       {video && (
         <div className={clsx(styles.video, video.tall && styles.tall)}>
           {active ? (

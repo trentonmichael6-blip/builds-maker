@@ -1,0 +1,278 @@
+/* stylelint-disable order/order -- phone rules come last so they win */
+$head: 'Archivo Narrow', Archivo, sans-serif;
+$panel: #1e2730;
+$line: #46535f;
+
+.page {
+  max-width: 1240px;
+  padding-top: 24px !important;
+  font-size: 15px;
+  line-height: 1.5;
+
+  @media (max-width: 1300px) {
+    padding-right: clamp(12px, 2.5vw, 28px) !important;
+    padding-left: clamp(12px, 2.5vw, 28px) !important;
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-family: $head;
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  h1 {
+    font-size: 36px;
+  }
+
+  h2 {
+    margin-bottom: 10px;
+    font-size: 24px;
+  }
+
+  section {
+    margin-top: 28px;
+  }
+
+  p {
+    margin: 4px 0;
+  }
+
+  input {
+    box-sizing: border-box;
+    flex: 1 1 240px;
+    min-height: 42px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--theme-text);
+    background: #0b0f14;
+    border: 1px solid $line;
+  }
+
+  :global(.dim-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+
+.primary {
+  font-weight: 700;
+  color: #0b0f14 !important;
+  background-color: var(--theme-accent-primary) !important;
+  text-shadow: none;
+}
+
+.dim {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.notice {
+  margin-top: 14px !important;
+  padding: 10px 14px;
+  background: #0b0f14b8;
+  border-left: 3px solid var(--theme-accent-primary);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px;
+  color: var(--theme-text);
+  text-decoration: none;
+  background: $panel;
+
+  &:is(a):hover {
+    background: #2a3540;
+  }
+
+  h3 {
+    margin: 0;
+    font: 700 24px/1.1 $head;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+  }
+}
+
+.total {
+  font: 700 34px/1 $head;
+  color: var(--theme-accent-primary);
+}
+
+.step {
+  display: grid;
+  gap: 6px;
+}
+
+.stepHead {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  strong {
+    font: 700 28px/1 $head;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--theme-text-secondary);
+  }
+}
+
+.stepFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.good {
+  color: var(--theme-accent-primary);
+}
+
+.where {
+  color: #ecd06a;
+}
+
+.bar {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  background: #0b0f14;
+
+  > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: #4f9c93;
+    transition:
+      left 0.6s ease-out,
+      width 0.6s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  > .fresh {
+    background: #b6fff3;
+  }
+}
+
+.done > span {
+  background: var(--theme-accent-primary);
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.goalRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px;
+  background: $panel;
+
+  h3 {
+    margin: 0 0 2px;
+    font: 700 18px/1.2 $head;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+
+.mini {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(60px, 180px) 110px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+
+  > span:last-child {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .bar {
+    height: 6px;
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+
+    .bar {
+      display: none;
+    }
+  }
+}
+
+.float {
+  display: grid;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 14px 16px;
+  align-content: center;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 14px;
+  color: #fff;
+  background: #12181e;
+
+  .bar {
+    background: #33404c;
+  }
+}

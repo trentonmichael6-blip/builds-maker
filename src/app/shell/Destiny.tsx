@@ -70,6 +70,7 @@ const Organizer = lazy(() => import(/* webpackChunkName: "organizer" */ 'app/org
 const Activities = lazy(
   () => import(/* webpackChunkName: "activities" */ 'app/destiny1/activities/Activities'),
 );
+const GoalsPage = lazy(() => import(/* webpackChunkName: "goals" */ 'app/goals/GoalsPage'));
 const Records = lazy(() => import(/* webpackChunkName: "records" */ 'app/records/Records'));
 const Loadouts = lazy(() => import(/* webpackChunkName: "loadouts" */ 'app/loadout/Loadouts'));
 
@@ -280,6 +281,16 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="today" key="today">
                     <TodayPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="goals"
+                element={
+                  <ErrorBoundary name="goals" key="goals">
+                    <GoalsPage account={account} />
                   </ErrorBoundary>
                 }
               />

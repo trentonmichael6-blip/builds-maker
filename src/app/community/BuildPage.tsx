@@ -24,6 +24,7 @@ import { classNames } from './BuildsPage';
 import Comments from './Comments';
 import * as styles from './Community.m.scss';
 import ItemCard from './ItemCard';
+import OwnMeter from './OwnMeter';
 import VideoEmbed from './VideoEmbed';
 import VoteBox, { complain } from './VoteBox';
 import {
@@ -37,6 +38,7 @@ import {
   useDrafts,
   useSession,
 } from './client';
+import { buildArt, buildColor } from './look';
 import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from './share-loadout';
 import { Build } from './types';
 import { youtube } from './video';
@@ -123,6 +125,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     account && session && build.author.id && session.user.id === build.author.id,
   );
   const video = youtube(build.video);
+  const art = buildArt(defs, build);
   const name = wish ? `${build.title} Wishlist` : `${build.title} ${build.version}`;
 
   const saveToWishlist = () => {
@@ -224,7 +227,11 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     <div className={clsx('dim-page', styles.page)}>
       {dialog}
       <Link to="../builds">All builds</Link>
-      <div className={styles.head}>
+      <div
+        className={styles.hero}
+        style={{ '--build': buildColor(defs, build) } as React.CSSProperties}
+      >
+        <div className={styles.art}>{art && <BungieImage src={art} alt="" loading="eager" />}</div>
         <VoteBox build={build} wide onChange={(v) => setRemote({ ...build, ...v })} />
         <div>
           <h1>{name}</h1>
@@ -240,6 +247,12 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             {build.author.creator && ' (creator)'}, updated{' '}
             {new Date(build.updated).toLocaleDateString()}
           </p>
+          {account && (
+            <OwnMeter
+              of={weapons.length + armor.length}
+              have={[...weapons, ...armor].filter((h) => own(h) !== 'none').length}
+            />
+          )}
         </div>
       </div>
       {build.hidden && (
