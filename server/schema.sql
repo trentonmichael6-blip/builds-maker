@@ -180,3 +180,15 @@ CREATE TABLE IF NOT EXISTS featured (
   build TEXT PRIMARY KEY,
   created INTEGER NOT NULL
 );
+-- Pages search engines can read (src/public). Both tables are copies that can be thrown away.
+CREATE TABLE IF NOT EXISTS public_items (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  expires INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS public_cache (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  epoch INTEGER NOT NULL DEFAULT 0,
+  expires INTEGER NOT NULL DEFAULT 0
+);

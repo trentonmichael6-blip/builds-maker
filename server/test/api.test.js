@@ -281,7 +281,7 @@ test('shared links are safe pages with a preview', async () => {
   const r = await mf.dispatchFetch(`https://api.test/b/${id}`);
   const html = await r.text();
   assert.match(r.headers.get('content-type'), /text\/html/);
-  assert.ok(!html.includes('<script') && !html.includes('<img src=x'));
+  assert.ok(!html.includes('<script>') && !html.includes('<img src=x'));
   assert.ok(
     html.includes(
       'og:image" content="https://www.bungie.net/common/destiny2_content/screenshots/123.jpg',

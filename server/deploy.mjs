@@ -54,22 +54,31 @@ form.set(
           { type: 'plain_text', name: 'ADMIN_ID', text: env.ADMIN_ID ?? '' },
           { type: 'plain_text', name: 'SITE_ORIGIN', text: env.SITE_ORIGIN.toLowerCase() },
           { type: 'plain_text', name: 'SITE_URL', text: env.SITE_URL },
+          // Optional. Proves to Google and Bing that this site is yours.
+          ...['GOOGLE_SITE_VERIFICATION', 'BING_SITE_VERIFICATION', 'PUBLIC_URL']
+            .filter((name) => env[name])
+            .map((name) => ({ type: 'plain_text', name, text: env[name] })),
         ],
       }),
     ],
     { type: 'application/json' },
   ),
 );
-for (const f of [
+const modules = [
   'worker.js',
   'rank.js',
-  'page.js',
   'sync.js',
   'setups.js',
   'notify.js',
   'challenge.js',
   'dimlink.js',
-]) {
+  // Every file in here is part of the server, so a new one can't be forgotten
+  ...fs
+    .readdirSync(new URL('src/public/', here))
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => `public/${f}`),
+];
+for (const f of modules) {
   form.set(
     f,
     new File([fs.readFileSync(new URL(`src/${f}`, here))], f, {
