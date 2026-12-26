@@ -1022,7 +1022,12 @@ async function handle(req, env) {
   if (root === 'reports' && m === 'POST') {
     need();
     const r = await body();
-    const table = { comment: 'comments', setup: 'setups', idea: 'ideas' }[r.kind] ?? 'builds';
+    const table =
+      new Map([
+        ['comment', 'comments'],
+        ['setup', 'setups'],
+        ['idea', 'ideas'],
+      ]).get(r.kind) ?? 'builds';
     const target = await q(`SELECT id FROM ${table} WHERE id = ?`, String(r.target)).first();
     if (!target) {
       throw new Fail(404, 'That is already gone.');

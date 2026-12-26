@@ -327,6 +327,7 @@ CREATE TABLE IF NOT EXISTS ideas (
 CREATE INDEX IF NOT EXISTS ideas_votes ON ideas (status, hidden, votes DESC, created);
 CREATE INDEX IF NOT EXISTS ideas_new ON ideas (status, hidden, created DESC);
 CREATE INDEX IF NOT EXISTS ideas_author ON ideas (author, created);
+CREATE INDEX IF NOT EXISTS ideas_build ON ideas (build);
 CREATE TABLE IF NOT EXISTS idea_votes (
   idea TEXT NOT NULL,
   user TEXT NOT NULL,

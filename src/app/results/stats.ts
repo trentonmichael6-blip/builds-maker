@@ -21,6 +21,16 @@ export interface ResultsState {
 }
 export const noResults: ResultsState = { builds: [], seen: {}, counted: {}, last: 0 };
 
+/** What was saved in the browser, or an empty one when it can't be read. */
+export function cleanResults(saved: unknown): ResultsState {
+  const s = saved as Partial<ResultsState> | null | undefined;
+  if (!s || !Array.isArray(s.builds)) {
+    return noResults;
+  }
+  const ok = s.seen && typeof s.seen === 'object' && s.counted && typeof s.counted === 'object';
+  return ok ? (s as ResultsState) : { ...noResults, builds: s.builds };
+}
+
 /** Matches worth asking the server about. It checks all of this again. */
 export function candidates(
   build: Joined,

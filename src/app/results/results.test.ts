@@ -1,6 +1,6 @@
 import { emptyLog, Match } from 'app/matches/match-stats';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
-import { candidates, headline, Joined, noResults, prune, shortStats } from './stats';
+import { candidates, cleanResults, headline, Joined, noResults, prune, shortStats } from './stats';
 
 const match = (id: string, o: Partial<Match> = {}, classType = DestinyClass.Hunter) => ({
   id,
@@ -87,4 +87,13 @@ test('numbers stay honest when there are few matches', () => {
   const pve = { ...stats, matches: 4, runs: 4, clears: 3, k: 400, d: 6 };
   expect(shortStats({ stats: pve })).toBe('3 of 4 runs finished');
   expect(headline(pve).map((h) => h.value)).toEqual(['3 of 4', '100', '1.5']);
+});
+
+test('saved results that make no sense are read as empty', () => {
+  for (const bad of [null, 5, 'x', [], {}, { builds: 'x' }]) {
+    expect(cleanResults(bad)).toEqual(noResults);
+  }
+  expect(cleanResults({ builds: [build], seen: null })).toEqual({ ...noResults, builds: [build] });
+  const good = { builds: [build], seen: { x: ['1'] }, counted: { 1: 'x' }, last: 3 };
+  expect(cleanResults(good)).toBe(good);
 });

@@ -6,9 +6,12 @@ import { useLocalSetting } from 'app/utils/local-setting';
 import { useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { addMatches, readResults, resultsKey } from './results';
-import { ResultsState, noResults } from './stats';
+import { cleanResults, noResults } from './stats';
 
-export const useResults = () => useLocalSetting<ResultsState>(resultsKey, noResults)[0];
+export function useResults() {
+  const [saved] = useLocalSetting<unknown>(resultsKey, noResults);
+  return useMemo(() => cleanResults(saved), [saved]);
+}
 
 export function useCharacters() {
   const stores = useSelector(sortedStoresSelector);

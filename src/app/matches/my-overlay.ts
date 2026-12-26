@@ -23,7 +23,8 @@ export interface MyOverlay {
 /** When a button was pressed that the server hasn't heard about yet */
 const unsentKey = 'bm-overlay-unsent';
 const unsent = () => Number(localStorage.getItem(unsentKey)) || 0;
-const retryEvery = 30_000;
+const retryAfter = 60_000;
+const slowest = 5 * 60_000;
 
 /** Line this device up with the server's clock, so Start and Stop land between the right matches. */
 export async function setClock() {
@@ -43,6 +44,8 @@ export function useMyOverlay(account: DestinyAccount, characterIds: string) {
   const [mine, setMine] = useState<MyOverlay>({});
   /** Why the last change didn't get there */
   const [late, setLate] = useState('');
+  /** Trying again by itself won't help, like when the server says no */
+  const refused = useRef(false);
   const on = useRef(false);
   const line = useRef(Promise.resolve());
   const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -74,6 +77,7 @@ export function useMyOverlay(account: DestinyAccount, characterIds: string) {
     if (!on.current || !at) {
       return;
     }
+    refused.current = false;
     try {
       await ask('PUT', '/overlay', () => ({ session: sessionToSend(readLog()), at, account: me }));
       if (unsent() === at) {
@@ -88,6 +92,7 @@ export function useMyOverlay(account: DestinyAccount, characterIds: string) {
         setMine({ on: false });
         setLate('');
       } else {
+        refused.current = [400, 403].includes((e as { status?: number }).status ?? 0);
         setLate(e instanceof SignInNeeded ? 'Sign in again to update it.' : errorMessage(e));
       }
     }
@@ -118,10 +123,21 @@ export function useMyOverlay(account: DestinyAccount, characterIds: string) {
   // Phones lose their connection between games. Keep trying while the page is open.
   useEffect(() => {
     if (late) {
-      const timer = setInterval(send, retryEvery);
+      let wait = retryAfter;
+      let timer: ReturnType<typeof setTimeout>;
+      const next = () => {
+        timer = setTimeout(async () => {
+          if (!document.hidden && !refused.current) {
+            await send();
+            wait = Math.min(wait * 2, slowest);
+          }
+          next();
+        }, wait);
+      };
+      next();
       window.addEventListener('online', send);
       return () => {
-        clearInterval(timer);
+        clearTimeout(timer);
         window.removeEventListener('online', send);
       };
     }

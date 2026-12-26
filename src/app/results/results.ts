@@ -5,7 +5,7 @@ import { loadMatches } from 'app/matches/api';
 import { MatchLog } from 'app/matches/match-stats';
 import { writeLocalSetting } from 'app/utils/local-setting';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
-import { ResultsState, candidates, noResults, prune } from './stats';
+import { ResultsState, candidates, cleanResults, noResults, prune } from './stats';
 
 /** The server asks Bungie.net about each one, so it only takes a few at a time */
 const batchSize = 5;
@@ -29,13 +29,29 @@ export interface BuildResults {
   mine: number;
 }
 
-export const getResults = (id: string) => read<BuildResults>(`/results/${encodeURIComponent(id)}`);
-export const removeResults = (id: string) => act('DELETE', `/results/${id}`);
+let shared: { id: string; at: number; data: Promise<BuildResults> } | undefined;
+const forgetShared = () => {
+  shared = undefined;
+};
+/** Two parts of a build's page show these, so asking twice in a row is one request. */
+export function getResults(id: string) {
+  if (shared?.id !== id || Date.now() - shared.at > 5000) {
+    const mine = {
+      id,
+      at: Date.now(),
+      data: read<BuildResults>(`/results/${encodeURIComponent(id)}`),
+    };
+    mine.data.catch(() => shared === mine && forgetShared());
+    shared = mine;
+  }
+  return shared.data;
+}
+export const removeResults = (id: string) => act('DELETE', `/results/${id}`).finally(forgetShared);
 
 /** Read it fresh every time, since a build can be taken off while matches are being checked. */
 export function readResults(): ResultsState {
   try {
-    return (JSON.parse(localStorage.getItem(resultsKey) ?? 'null') as ResultsState) ?? noResults;
+    return cleanResults(JSON.parse(localStorage.getItem(resultsKey) ?? 'null'));
   } catch {
     return noResults;
   }
@@ -107,6 +123,7 @@ export async function addMatches(
     }
     return { added, later };
   } finally {
+    forgetShared();
     running = false;
     if (!only) {
       changeResults((s) => ({ ...s, last: Date.now() }));
