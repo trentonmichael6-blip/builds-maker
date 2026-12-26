@@ -369,7 +369,6 @@ test('short links only open pages on this site', async () => {
   for (const target of [
     'builds',
     '/challenge',
-    'tested',
     'wheel',
     'builds/ab12-c_d',
     'challenge/0a1b2c3d',

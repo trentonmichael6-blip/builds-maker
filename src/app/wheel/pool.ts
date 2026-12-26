@@ -130,3 +130,40 @@ export const checkText = ({ text, twist }: WheelRule) => {
   const means = twist && twistText(twist);
   return means && means !== text ? means : undefined;
 };
+
+export interface PastSpin {
+  name: string;
+  hash: number;
+  rule?: string;
+}
+export interface Saved {
+  filters: Filters;
+  /** Spin a rule after the exotic */
+  rules: boolean;
+  /** Newest first */
+  spins: PastSpin[];
+}
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+
+/** What this browser remembers, without anything that can't be right. */
+export function readSaved(stored: unknown): Saved {
+  const s = isObject(stored) ? stored : {};
+  const f = isObject(s.filters) ? s.filters : {};
+  return {
+    filters: {
+      cls: ['0', '1', '2'].includes(f.cls as string) ? (f.cls as string) : everything.cls,
+      kind: f.kind === 'weapon' || f.kind === 'armor' ? f.kind : everything.kind,
+      owned: f.owned === true,
+      fresh: typeof f.fresh === 'boolean' ? f.fresh : everything.fresh,
+    },
+    rules: s.rules === true,
+    spins: (Array.isArray(s.spins) ? (s.spins as unknown[]) : []).filter(
+      (x): x is Record<string, unknown> & PastSpin =>
+        isObject(x) &&
+        typeof x.name === 'string' &&
+        typeof x.hash === 'number' &&
+        (x.rule === undefined || typeof x.rule === 'string'),
+    ),
+  };
+}

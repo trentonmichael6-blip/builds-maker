@@ -253,11 +253,7 @@ export default function Header() {
   const quickRoutes = ['/today', '/goals', '/inventory', '/builds', '/finder', '/loadouts'];
   const quickLinks = groups
     .flatMap((g) => g.links)
-    .filter(
-      (l) =>
-        (needsLogin && !/\/(?:wheel|tested)$/.test(l.to)) ||
-        quickRoutes.some((r) => l.to.endsWith(r)),
-    );
+    .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)));
 
   const linkNodes = links.map((link) => (
     <NavLink className={navLinkClassName} key={link.to} to={link.to}>

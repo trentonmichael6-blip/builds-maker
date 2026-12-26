@@ -20,7 +20,7 @@ export function headline(
   }
   const were = placed === 1 ? (filmed ? 'was' : 'is being') : filmed ? 'were' : 'are being';
   return placed < 5
-    ? `${plural(placed, 'build')} got votes, so ${placed} ${were} tested`
+    ? `${plural(placed, 'build')} placed, so ${placed} ${were} tested`
     : c.entries.length > 5
       ? `The top 5 out of ${c.entries.length} entries`
       : 'The top 5';

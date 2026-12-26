@@ -157,6 +157,10 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
             <p className={styles.notice}>Your entry was taken out of this challenge: {mine.why}</p>
           )}
           <Needs challenge={c} />
+          <p>
+            <Link to="../wheel">Spin the Exotic Wheel</Link>{' '}
+            <span className={styles.dim}>for a random exotic to build around.</span>
+          </p>
           {c.rules && <p className={styles.rules}>{c.rules}</p>}
           <details className={styles.how}>
             <summary>How the top 5 is picked</summary>

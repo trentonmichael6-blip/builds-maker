@@ -27,16 +27,18 @@ import { WheelRule, getRules } from './client';
 import { about, classNames, colorOf, elementColors, loadExotics } from './data';
 import { Slice } from './draw';
 import { pick } from './pick';
-import { Exotic, Filters, checkText, everything, fairRules, poolOf } from './pool';
+import {
+  Exotic,
+  Filters,
+  Saved,
+  checkText,
+  everything,
+  fairRules,
+  poolOf,
+  readSaved,
+} from './pool';
 
-interface Saved {
-  filters: Filters;
-  /** Spin a rule after the exotic */
-  rules: boolean;
-  /** Newest first */
-  spins: { name: string; hash: number; rule?: string }[];
-}
-const nothingSaved: Saved = { filters: everything, rules: false, spins: [] };
+const nothingSaved = readSaved(null);
 const MAX_SPINS = 400;
 const count = (n: number) => `${n} ${n === 1 ? 'exotic' : 'exotics'}`;
 
@@ -75,14 +77,7 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
   const session = useSession();
   const admin = Boolean(account && session?.user.admin);
   const [stored, setSaved] = useLocalSetting<Saved>('bm-wheel', nothingSaved);
-  const saved = useMemo<Saved>(
-    () => ({
-      filters: { ...everything, ...stored.filters },
-      rules: Boolean(stored.rules),
-      spins: Array.isArray(stored.spins) ? stored.spins : [],
-    }),
-    [stored],
-  );
+  const saved = useMemo(() => readSaved(stored), [stored]);
   const { filters, spins } = saved;
 
   const [list, setList] = useState<Exotic[]>();
@@ -113,9 +108,13 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
     () => (communityOnline ? getChallenge().then(setChallenges, noop) : undefined),
     [],
   );
+  // It is a big answer, so only for the people who need it
+  const needsChallenges = filters.fresh || admin;
   useEffect(() => {
-    loadChallenges();
-  }, [loadChallenges, user]);
+    if (needsChallenges) {
+      loadChallenges();
+    }
+  }, [loadChallenges, needsChallenges, user]);
 
   // What this person has, on any character or in the vault
   const gearLoaded = useLoadStores(account);
@@ -226,6 +225,9 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
 
   const idle = { name: 'Exotic Wheel', sub: count(pool.length) };
   const result = round && !spinning ? round : undefined;
+  // Turning rules off or on after a spin still leaves a way forward
+  const done = result && !ruleNext ? result : undefined;
+  const addRule = rulesOn && done && !done.noRule;
 
   return (
     <div className={clsx('dim-page', styles.page)}>
@@ -334,9 +336,9 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
                 >
                   Builds with it
                 </Link>
-                {result.phase === 'done' && result.rule && (
+                {addRule && (
                   <button type="button" data-sound="none" className="dim-button" onClick={spinRule}>
-                    Another rule
+                    {result.rule ? 'Another rule' : 'Spin a rule for it'}
                   </button>
                 )}
               </>
@@ -348,11 +350,11 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
             </p>
           )}
 
-          {admin && result?.phase === 'done' && (
+          {admin && done && (
             <MakeChallenge
-              key={result.spin.id}
-              exotic={result.exotic}
-              rule={result.rule}
+              key={done.spin.id}
+              exotic={done.exotic}
+              rule={done.rule}
               onMade={loadChallenges}
             />
           )}

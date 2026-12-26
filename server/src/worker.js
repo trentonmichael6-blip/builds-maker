@@ -215,11 +215,14 @@ async function handle(req, env) {
     if (raw.length > max) {
       throw new Fail(413, 'That is too big to save.');
     }
+    let sent;
     try {
-      return JSON.parse(raw || '{}');
-    } catch {
+      sent = JSON.parse(raw || '{}');
+    } catch {}
+    if (typeof sent !== 'object' || !sent) {
       throw new Fail(400, 'That request was not readable.');
     }
+    return sent;
   };
 
   // Who is asking

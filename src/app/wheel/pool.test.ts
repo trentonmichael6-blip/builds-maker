@@ -1,6 +1,15 @@
 import { twists } from 'app/challenge/rules';
 import { WheelRule } from './client';
-import { Exotic, everything, fairRules, planRule, poolOf, ruleFits, wordsLeft } from './pool';
+import {
+  Exotic,
+  everything,
+  fairRules,
+  planRule,
+  poolOf,
+  readSaved,
+  ruleFits,
+  wordsLeft,
+} from './pool';
 
 const base = { icon: '/i.jpg', type: 'Hand Cannon', slot: 'kinetic', element: 'Kinetic' };
 const gun = (o: Partial<Exotic> = {}): Exotic => ({
@@ -109,4 +118,19 @@ test('a rule goes into the challenge where it belongs, and always fits', () => {
   expect(plan.twists).toEqual([]);
   expect(plan.rules).toContain('on trust');
   expect(plan.rules).toHaveLength(600);
+});
+
+test('whatever is saved in the browser, the page gets something it can use', () => {
+  const clean = { filters: everything, rules: false, spins: [] };
+  for (const bad of [null, undefined, 5, 'x', [], {}, { filters: 3, spins: 'x', rules: 'yes' }]) {
+    expect(readSaved(bad)).toEqual(clean);
+  }
+  const good = { name: 'Gun', hash: 1 };
+  expect(
+    readSaved({
+      filters: { cls: '1', kind: 'shoe', owned: true },
+      rules: true,
+      spins: [null, good, { name: {}, hash: 1 }, { ...good, rule: 5 }],
+    }),
+  ).toEqual({ filters: { ...everything, cls: '1', owned: true }, rules: true, spins: [good] });
 });
