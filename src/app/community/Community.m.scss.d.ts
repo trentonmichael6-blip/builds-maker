@@ -48,6 +48,8 @@ interface CssExports {
   'plugs': string;
   'primary': string;
   'prose': string;
+  'quiet': string;
+  'quietLink': string;
   'record': string;
   'reply': string;
   'results': string;
@@ -60,6 +62,7 @@ interface CssExports {
   'votes': string;
   'waiting': string;
   'welcome': string;
+  'whatItIs': string;
   'wideVotes': string;
   'wishTag': string;
 }

@@ -281,7 +281,7 @@ export async function results(ctx, build, method) {
       q(`SELECT ${SUMS} FROM build_matches WHERE build = ? AND user = ?`, build, row.author),
       q(
         `SELECT version, ${SUMS}, MAX(at) AS latest FROM build_matches WHERE build = ?
-         GROUP BY version ORDER BY latest DESC LIMIT 6`,
+         GROUP BY version ORDER BY latest DESC LIMIT 20`,
         build,
       ),
       q(

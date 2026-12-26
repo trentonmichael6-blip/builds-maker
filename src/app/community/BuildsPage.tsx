@@ -12,6 +12,7 @@ import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import HomeTop from 'app/traffic/HomeTop';
+import { getHome } from 'app/traffic/client';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -21,7 +22,8 @@ import { Link, useSearchParams } from 'react-router';
 import * as styles from './Community.m.scss';
 import OwnMeter from './OwnMeter';
 import VoteBox from './VoteBox';
-import { communityOnline, listBuilds, useDrafts, useSession } from './client';
+import { communityOnline, listBuilds, signedOut, useDrafts, useSession } from './client';
+import { isFirstVisit, notFirstAnymore } from './first-visit';
 import { buildArt, buildColor, owned } from './look';
 import { cardItems } from './share-loadout';
 import { Build, Mode, Sort, Votes, modes } from './types';
@@ -35,6 +37,29 @@ const sorts: { key: Sort; name: string }[] = [
   { key: 'results', name: 'Winning' },
   { key: 'new', name: 'New' },
 ];
+
+const plainList = { sort: 'popular', mode: '', classType: '', q: '', page: 0 } as const;
+const isPlain = (l: { [K in keyof typeof plainList]: unknown }) =>
+  (Object.keys(plainList) as (keyof typeof plainList)[]).every((k) => l[k] === plainList[k]);
+
+/** Someone new gets a few builds to begin with, then a button for the rest */
+const firstFew = 6;
+/** How long someone new waits for the video before the builds take its place */
+const waitForVideo = 1200;
+
+// Someone new is waiting on these two, so ask while the rest of the site is still starting
+let early: ReturnType<typeof listBuilds> | undefined;
+if (communityOnline && signedOut() && /^(?:builds\/?)?$/.test(pathAfter($PUBLIC_PATH))) {
+  if (!window.location.search) {
+    early = listBuilds({ ...plainList, author: undefined, following: false });
+    early.catch(() => undefined); // the page shows any error when it gets there
+  }
+  getHome().catch(() => undefined);
+}
+function pathAfter(base: string) {
+  const { pathname } = window.location;
+  return pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+}
 
 export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Builds');
@@ -52,6 +77,14 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ builds: Build[]; more: boolean }>();
   const [error, setError] = useState('');
+  const [newHere] = useState(() => !account && isFirstVisit());
+  const first = newHere && !account;
+  const [looking, setLooking] = useState(Boolean(typed));
+  const [all, setAll] = useState(false);
+  // The builds wait for it a moment, so they never get pushed down. If it's late it goes below.
+  const [video, setVideo] = useState<'wait' | 'top' | 'late' | 'none'>(
+    communityOnline ? 'wait' : 'none',
+  );
   const defs = usePageReady(account, 'cards', gearIn(data?.builds ?? []));
 
   useEffect(() => {
@@ -62,6 +95,28 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     return () => clearTimeout(timer);
   }, [typed]);
 
+  const known = Boolean(account ?? session);
+  useEffect(() => {
+    if (known) {
+      notFirstAnymore();
+    }
+  }, [known]);
+  useEffect(() => {
+    if (!first || !communityOnline) {
+      return;
+    }
+    const none = () => setVideo((v) => (v === 'wait' ? 'none' : v));
+    const timer = setTimeout(none, waitForVideo);
+    getHome().then((h) => {
+      if (h.owner && h.latest) {
+        setVideo((v) => (v === 'wait' ? 'top' : 'late'));
+      } else {
+        none();
+      }
+    }, none);
+    return () => clearTimeout(timer);
+  }, [first]);
+
   const signedIn = Boolean(session);
   const author = tab === 'mine' ? session?.user.id : undefined;
   useEffect(() => {
@@ -71,7 +126,11 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     }
     let canceled = false;
     setError('');
-    listBuilds({ sort, mode, classType, q, page, author, following: tab === 'following' })
+    const query = { sort, mode, classType, q, page, author, following: tab === 'following' };
+    const plainQuery = !author && !query.following && isPlain(query);
+    const asked = plainQuery && !signedIn ? early : undefined;
+    early = undefined;
+    (asked ?? listBuilds(query))
       .then((d) => {
         if (!canceled) {
           setData((old) =>
@@ -123,6 +182,157 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const onVote = (id: string) => (v: Votes) =>
     setData((d) => d && { ...d, builds: d.builds.map((b) => (b.id === id ? { ...b, ...v } : b)) });
 
+  const filters = (
+    <div className={styles.filters}>
+      <input
+        type="search"
+        aria-label="Search builds"
+        placeholder="Search a build, gun, exotic or tag"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+      />
+      <select
+        aria-label="Activity"
+        value={mode}
+        onChange={(e) => change(setMode)(e.target.value as Mode | '')}
+      >
+        <option value="">All activities</option>
+        {modes.map((m) => (
+          <option key={m}>{m}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Class"
+        value={classType}
+        onChange={(e) => change(setClassType)(e.target.value)}
+      >
+        <option value="">All classes</option>
+        {[1, 0, 2].map((c) => (
+          <option key={c} value={c}>
+            {classNames[c]}
+          </option>
+        ))}
+      </select>
+      {have && (
+        <Toggle on={ready} onClick={() => setReady(!ready)}>
+          I have all of it
+        </Toggle>
+      )}
+      {communityOnline && (
+        <div className={styles.row} role="group" aria-label="Sort">
+          {sorts.map((s) => (
+            <Toggle key={s.key} on={sort === s.key} onClick={() => change(setSort)(s.key)}>
+              {s.name}
+            </Toggle>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+  const few = first && plain && !all;
+  const list = (
+    <>
+      {!communityOnline && (
+        <p className={styles.notice}>
+          Posting, votes and comments open when the community server is turned on. Until then,
+          builds you make are saved as drafts in this browser.
+        </p>
+      )}
+      {error && <p className={styles.notice}>{error}</p>}
+      {!data && <p>Loading builds…</p>}
+      <div className={styles.list}>
+        {(few ? shown.slice(0, firstFew) : shown).map((b, i) => (
+          <BuildCard key={b.id} build={b} lead={plain && i === 0} onVote={onVote(b.id)} />
+        ))}
+      </div>
+      {data && !error && shown.length === 0 && (
+        <p>
+          {tab === 'mine'
+            ? "You haven't made a build yet."
+            : tab === 'following'
+              ? 'Nothing here yet. Open a build and follow the person who made it.'
+              : mode || classType || q || ready
+                ? 'No builds match. Clear a filter, or post the first one.'
+                : 'No builds yet. Post the first one.'}
+        </p>
+      )}
+      {(data?.more || (few && shown.length > firstFew)) && (
+        <button
+          type="button"
+          className="dim-button"
+          onClick={() => (few && shown.length > firstFew ? setAll(true) : setPage(page + 1))}
+        >
+          Show more
+        </button>
+      )}
+    </>
+  );
+  const links = (
+    <>
+      <Link className="dim-button" to="../guns">
+        Guns
+      </Link>
+      <Link className="dim-button" to="../scroll">
+        Scroll builds
+      </Link>
+      <Link className={clsx('dim-button', !first && styles.primary)} to="new">
+        Post a build
+      </Link>
+    </>
+  );
+
+  if (first) {
+    const whatItIs = (
+      <h1 className={styles.whatItIs}>
+        Destiny 2 builds from real players, with real match results.
+      </h1>
+    );
+    if (video === 'wait') {
+      // Usually a blink. The rest then shows up in its place, and nothing moves after that.
+      return <div className={clsx('dim-page', styles.page)}>{whatItIs}</div>;
+    }
+    const stopLooking = () => {
+      setLooking(false);
+      setTyped('');
+      change(setMode)('');
+      change(setClassType)('');
+      change(setSort)('popular');
+    };
+    return (
+      <div className={clsx('dim-page', styles.page)}>
+        {whatItIs}
+        {video === 'top' && <HomeTop only="video" />}
+        <div className={styles.titleRow}>
+          <h2>{plain ? 'Top builds' : 'Builds'}</h2>
+          <button
+            type="button"
+            className={clsx('dim-button', { selected: looking })}
+            aria-expanded={looking}
+            onClick={looking ? stopLooking : () => setLooking(true)}
+          >
+            Search and filter
+          </button>
+        </div>
+        {looking && filters}
+        {data ? list : <div className={clsx(styles.card, styles.lead)} aria-busy="true" />}
+        {data && video === 'late' && (
+          <section>
+            <HomeTop only="video" />
+          </section>
+        )}
+        <section hidden={!data}>
+          <h2>More to look at</h2>
+          <div className={styles.row}>{links}</div>
+          <Highlights />
+        </section>
+        <p className={styles.quiet} hidden={!data}>
+          Play Destiny 2? <SignInLink className={styles.quietLink}>Sign in with Bungie</SignInLink>{' '}
+          to see what you already own, save a build and equip it on your character.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className={clsx('dim-page', styles.page)}>
       <div className={styles.titleRow}>
@@ -133,15 +343,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
               My page
             </Link>
           )}
-          <Link className="dim-button" to="../guns">
-            Guns
-          </Link>
-          <Link className="dim-button" to="../scroll">
-            Scroll builds
-          </Link>
-          <Link className={clsx('dim-button', styles.primary)} to="new">
-            Post a build
-          </Link>
+          {links}
         </div>
       </div>
       {!account && (
@@ -167,80 +369,8 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
           </Toggle>
         </div>
       )}
-      <div className={styles.filters}>
-        <input
-          type="search"
-          aria-label="Search builds"
-          placeholder="Search a build, gun, exotic or tag"
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-        />
-        <select
-          aria-label="Activity"
-          value={mode}
-          onChange={(e) => change(setMode)(e.target.value as Mode | '')}
-        >
-          <option value="">All activities</option>
-          {modes.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Class"
-          value={classType}
-          onChange={(e) => change(setClassType)(e.target.value)}
-        >
-          <option value="">All classes</option>
-          {[1, 0, 2].map((c) => (
-            <option key={c} value={c}>
-              {classNames[c]}
-            </option>
-          ))}
-        </select>
-        {have && (
-          <Toggle on={ready} onClick={() => setReady(!ready)}>
-            I have all of it
-          </Toggle>
-        )}
-        {communityOnline && (
-          <div className={styles.row} role="group" aria-label="Sort">
-            {sorts.map((s) => (
-              <Toggle key={s.key} on={sort === s.key} onClick={() => change(setSort)(s.key)}>
-                {s.name}
-              </Toggle>
-            ))}
-          </div>
-        )}
-      </div>
-      {!communityOnline && (
-        <p className={styles.notice}>
-          Posting, votes and comments open when the community server is turned on. Until then,
-          builds you make are saved as drafts in this browser.
-        </p>
-      )}
-      {error && <p className={styles.notice}>{error}</p>}
-      {!data && <p>Loading builds…</p>}
-      <div className={styles.list}>
-        {shown.map((b, i) => (
-          <BuildCard key={b.id} build={b} lead={plain && i === 0} onVote={onVote(b.id)} />
-        ))}
-      </div>
-      {data && !error && shown.length === 0 && (
-        <p>
-          {tab === 'mine'
-            ? "You haven't made a build yet."
-            : tab === 'following'
-              ? 'Nothing here yet. Open a build and follow the person who made it.'
-              : mode || classType || q || ready
-                ? 'No builds match. Clear a filter, or post the first one.'
-                : 'No builds yet. Post the first one.'}
-        </p>
-      )}
-      {data?.more && (
-        <button type="button" className="dim-button" onClick={() => setPage(page + 1)}>
-          Show more
-        </button>
-      )}
+      {filters}
+      {list}
     </div>
   );
 }
