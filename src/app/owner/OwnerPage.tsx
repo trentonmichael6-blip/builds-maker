@@ -1,6 +1,6 @@
 import { featureBuild, forgetHub } from 'app/challenge/client';
 import { complain } from 'app/community/VoteBox';
-import { listBuilds, setCreator, useSession } from 'app/community/client';
+import { ensureSession, listBuilds, setCreator, useSession } from 'app/community/client';
 import { Build } from 'app/community/types';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { ago } from 'app/notify/words';
@@ -64,7 +64,35 @@ export default function OwnerPage() {
     return (
       <div className={clsx('dim-page', styles.page)}>
         <h1>Owner Page</h1>
-        <p>Only the site owner can use this page.</p>
+        {session ? (
+          <p>Only the site owner can use this page.</p>
+        ) : (
+          <>
+            <p>
+              Only the site owner can use this page. The site checks who you are with your Bungie
+              sign-in.
+            </p>
+            <p>
+              <button
+                type="button"
+                className="dim-button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await ensureSession();
+                  } catch (e) {
+                    complain(e);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Check that it&apos;s me
+              </button>
+            </p>
+          </>
+        )}
       </div>
     );
   }
