@@ -22,6 +22,7 @@ import { getCurrentStore } from 'app/inventory/stores-helpers';
 import ItemFeedPage from 'app/item-feed/ItemFeedPage';
 import LoadoutDrawerContainer from 'app/loadout-drawer/LoadoutDrawerContainer';
 import { totalPostmasterItems } from 'app/loadout-drawer/postmaster';
+import { AutoResults } from 'app/results/useResults';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { RootState } from 'app/store/types';
 import StripSockets from 'app/strip-sockets/StripSockets';
@@ -225,6 +226,7 @@ export default function Destiny() {
   return (
     <ItemPickerContainer>
       <SingleVendorSheetContainer>
+        {account.destinyVersion === 2 && <AutoResults account={account} />}
         <div className={styles.content}>
           <Routes>
             <Route

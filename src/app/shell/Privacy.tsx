@@ -37,6 +37,12 @@ export default function Privacy() {
         voted.
       </p>
       <p>
+        If you add your matches to a build, the server keeps which matches they were, whether you
+        won, and your kills, deaths and assists. The build shows the totals for everyone, how many
+        players there are, and the author&apos;s own totals. You can take yours off on the
+        build&apos;s page.
+      </p>
+      <p>
         Builds only include the items, perks, stats and mods in the loadout you pick. You can delete
         any build or comment you posted.
       </p>
@@ -64,7 +70,7 @@ function EraseButton() {
   const erase = async () => {
     if (
       await confirm(
-        "Delete all your builds, comments, votes, follows, challenge entries, notifications and synced data? This can't be undone.",
+        "Delete all your builds, comments, votes, matches, follows, challenge entries, notifications and synced data? This can't be undone.",
       )
     ) {
       try {

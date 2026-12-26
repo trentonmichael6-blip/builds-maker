@@ -8,6 +8,8 @@ const people = { a: ['1', 'GhostGrip#6315'], b: ['2', 'Tester#0002'] };
 const items = process.env.ITEM_DEFS
   ? JSON.parse(fs.readFileSync(process.env.ITEM_DEFS, 'utf8'))
   : {};
+// Optional: a JSON file of match reports by id
+const reports = process.env.REPORTS ? JSON.parse(fs.readFileSync(process.env.REPORTS, 'utf8')) : {};
 const bungie = http
   .createServer((q, r) => {
     const p = people[/Bearer (\w+)/.exec(q.headers.authorization ?? '')?.[1]];
@@ -15,6 +17,16 @@ const bungie = http
     const item = /InventoryItemDefinition\/(\d+)\//.exec(q.url)?.[1];
     if (item) {
       r.end(JSON.stringify({ ErrorCode: 1, Response: items[item] }));
+      return;
+    }
+    const match = /CarnageReport\/(\d+)\//.exec(q.url)?.[1];
+    if (match) {
+      r.end(JSON.stringify({ ErrorCode: reports[match] ? 1 : 1653, Response: reports[match] }));
+      return;
+    }
+    if (q.url.includes('GetMembershipsById')) {
+      const destinyMemberships = [{ membershipId: '4611686018558528323' }];
+      r.end(JSON.stringify({ ErrorCode: 1, Response: { destinyMemberships } }));
       return;
     }
     r.end(

@@ -48,6 +48,7 @@ interface CssExports {
   'plugs': string;
   'primary': string;
   'prose': string;
+  'record': string;
   'reply': string;
   'results': string;
   'row': string;

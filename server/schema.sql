@@ -192,3 +192,38 @@ CREATE TABLE IF NOT EXISTS public_cache (
   epoch INTEGER NOT NULL DEFAULT 0,
   expires INTEGER NOT NULL DEFAULT 0
 );
+-- How builds do in real matches (src/results.js). One match counts for one build per person.
+CREATE TABLE IF NOT EXISTS players (
+  user TEXT PRIMARY KEY,
+  ids TEXT NOT NULL,
+  checked INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS build_matches (
+  user TEXT NOT NULL,
+  match TEXT NOT NULL,
+  build TEXT NOT NULL,
+  version TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  win INTEGER NOT NULL,
+  k INTEGER NOT NULL,
+  d INTEGER NOT NULL,
+  a INTEGER NOT NULL,
+  added INTEGER NOT NULL,
+  PRIMARY KEY (user, match)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS build_matches_build ON build_matches (build, at DESC);
+CREATE TABLE IF NOT EXISTS build_stats (
+  build TEXT PRIMARY KEY,
+  matches INTEGER NOT NULL,
+  players INTEGER NOT NULL,
+  decided INTEGER NOT NULL,
+  wins INTEGER NOT NULL,
+  runs INTEGER NOT NULL,
+  clears INTEGER NOT NULL,
+  k INTEGER NOT NULL,
+  d INTEGER NOT NULL,
+  a INTEGER NOT NULL,
+  score REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS build_stats_score ON build_stats (score DESC);

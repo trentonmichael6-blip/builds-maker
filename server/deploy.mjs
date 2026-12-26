@@ -70,6 +70,7 @@ const modules = [
   'sync.js',
   'setups.js',
   'notify.js',
+  'results.js',
   'challenge.js',
   'dimlink.js',
   // Every file in here is part of the server, so a new one can't be forgotten

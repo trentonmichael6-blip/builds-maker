@@ -150,8 +150,9 @@ export const getCatalog = (env) => cached(env, 'catalog', () => makeCatalog(env)
 /** Returns the build, 'hidden' when it was taken down, or undefined when it never was here. */
 export async function getBuild(env, id) {
   const r = await env.DB.prepare(
-    `SELECT b.*, u.name, u.banned, (b.author = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
-     FROM builds b JOIN users u ON u.id = b.author WHERE b.id = ?1`,
+    `SELECT b.*, u.name, u.banned, (b.author = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator,
+       s.matches, s.decided, s.wins, s.k, s.d
+     FROM builds b JOIN users u ON u.id = b.author LEFT JOIN build_stats s ON s.build = b.id WHERE b.id = ?1`,
   )
     .bind(id, env.ADMIN_ID ?? '')
     .first();
@@ -173,6 +174,11 @@ export async function getBuild(env, id) {
     updated: r.updated,
     up: r.up,
     comments: r.comments,
+    // Fewer than this says nothing
+    stats:
+      r.decided >= 10
+        ? { matches: r.matches, decided: r.decided, wins: r.wins, k: r.k, d: r.d }
+        : undefined,
     author: { id: r.author, name: r.name, creator: Boolean(r.creator) },
   };
 }

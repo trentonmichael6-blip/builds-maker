@@ -10,6 +10,8 @@ import { t } from 'app/i18next-t';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { showNotification } from 'app/notifications/notifications';
+import BuildResults from 'app/results/BuildResults';
+import { shortStats } from 'app/results/stats';
 import { itemsIn, usePageReady } from 'app/sign-in/page-ready';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
@@ -247,6 +249,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             {build.author.creator && ' (creator)'}, updated{' '}
             {new Date(build.updated).toLocaleDateString()}
           </p>
+          {shortStats(build) && <p className={styles.record}>{shortStats(build)}</p>}
           {account && (
             <OwnMeter
               of={weapons.length + armor.length}
@@ -387,6 +390,9 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           <h2>Mods</h2>
           <div className={styles.plugs}>{[...modCounts].map(([h, n]) => plug(h, n))}</div>
         </section>
+      )}
+      {remote && communityOnline && !build.draft && (
+        <BuildResults key={build.id} build={build} account={account} />
       )}
       <div className={styles.guide}>
         {section('How to play it', build.howTo)}

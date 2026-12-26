@@ -547,6 +547,14 @@ async function buildPage(site, id, slug) {
         <time datetime="${new Date(b.updated).toISOString()}">${day(b.updated)}</time
         >${b.up > 1 && `, ${plural(b.up, 'upvote')}`}${b.comments > 0 && `, ${plural(b.comments, 'comment')}`}
       </p>
+      ${
+        b.stats &&
+        html`<p>
+          In ${b.stats.matches} real matches it won
+          ${Math.round((b.stats.wins / b.stats.decided) * 100)}% with a
+          ${(b.stats.k / Math.max(b.stats.d, 1)).toFixed(2)} K/D.
+        </p>`
+      }
       ${openButton(`${site.home}builds/${b.id}`)}
       ${image && html`<img class="wide" src="${image}" alt="${yt ? `Video for ${b.title}` : gun}" width="720" height="405" />`}
       ${b.video && html`<p><a href="${b.video}" rel="nofollow ugc noopener">Watch the video</a></p>`}

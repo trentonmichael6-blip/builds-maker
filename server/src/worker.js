@@ -30,12 +30,13 @@ import {
 import { changesPages, publicChanged } from './public/data.js';
 import { publicPage } from './public/index.js';
 import { best, hot } from './rank.js';
+import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { parseSetup, setupOut } from './setups.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
 
 const DAY = 86_400_000;
 const MODES = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'];
-const SORTS = { popular: 'hot', best: 'best', fun: 'fun', new: 'created' };
+const SORTS = { popular: 'hot', best: 'best', fun: 'fun', new: 'created', results: 'results' };
 const PAGE = 24;
 const HIDE_AT = 3;
 
@@ -273,6 +274,9 @@ async function handle(req, env) {
   if (root === 'owner' && m === 'GET') {
     return overview(ctx);
   }
+  if (root === 'results' && key && !sub) {
+    return results(ctx, key, m);
+  }
   if (root === 'dimlink' && m === 'GET') {
     return dimLink(url.searchParams.get('url'), req.headers.get('CF-Connecting-IP') ?? '', Fail);
   }
@@ -490,9 +494,13 @@ async function handle(req, env) {
     await settleDue(ctx);
     const mine = await q('SELECT build AS b FROM votes WHERE user = ?', me.id).all();
     const cb = await q('SELECT DISTINCT build AS b FROM comments WHERE author = ?', me.id).all();
+    const played = await buildsOf(ctx, me.id);
     const touched = [...new Set([...mine.results, ...cb.results].map((r) => r.b))];
     await db.batch([
       ...forgetPerson(ctx, me.id),
+      ...forgetMatches(ctx, me.id),
+      q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
+      q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM challenge_entries WHERE user = ?', me.id),
       q('DELETE FROM featured WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM comments WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
@@ -513,6 +521,7 @@ async function handle(req, env) {
       q('DELETE FROM sync_state WHERE user = ?', me.id),
       q('DELETE FROM users WHERE id = ? AND banned = 0', me.id),
     ]);
+    await tally(ctx, played);
     for (const b of touched.slice(0, 15)) {
       await recount(b);
     }
@@ -579,7 +588,9 @@ async function handle(req, env) {
          (b.author = ? OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
        FROM builds b JOIN users u ON u.id = b.author
        LEFT JOIN votes v ON v.build = b.id AND v.user = ?
-       WHERE ${where.join(' AND ')} ORDER BY b.${sort} DESC, b.created DESC LIMIT ? OFFSET ?`,
+       ${sort === 'results' ? 'LEFT JOIN build_stats s ON s.build = b.id' : ''}
+       WHERE ${where.join(' AND ')}
+       ORDER BY ${sort === 'results' ? 'COALESCE(s.score, -1)' : `b.${sort}`} DESC, b.created DESC LIMIT ? OFFSET ?`,
       env.ADMIN_ID ?? '',
       me?.id ?? '',
       ...args,
@@ -587,7 +598,7 @@ async function handle(req, env) {
       page * PAGE,
     ).all();
     return {
-      builds: await mark(ctx, rows.results.slice(0, PAGE).map(card)),
+      builds: await withStats(ctx, await mark(ctx, rows.results.slice(0, PAGE).map(card))),
       more: rows.results.length > PAGE,
     };
   }
@@ -637,7 +648,7 @@ async function handle(req, env) {
     }
 
     if (!sub && m === 'GET') {
-      return (await mark(ctx, [card(row)]))[0];
+      return (await withStats(ctx, await mark(ctx, [card(row)])))[0];
     }
     if (!sub && m === 'PUT') {
       need();
@@ -670,6 +681,7 @@ async function handle(req, env) {
         ...forgetBuild(ctx, key),
         q('DELETE FROM challenge_entries WHERE build = ?', key),
         q('DELETE FROM featured WHERE build = ?', key),
+        ...forgetResults(ctx, key),
         q(
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,
@@ -985,14 +997,17 @@ async function handle(req, env) {
       return { ok: true };
     }
     await settleDue(ctx);
+    const played = await buildsOf(ctx, key);
     await db.batch([
       q('UPDATE users SET banned = 1 WHERE id = ?', key),
+      ...forgetMatches(ctx, key),
       ...forgetPerson(ctx, key),
       q('UPDATE builds SET hidden = 1 WHERE author = ?', key),
       q('UPDATE comments SET hidden = 1 WHERE author = ?', key),
       q('UPDATE setups SET hidden = 1 WHERE author = ?', key),
       q('DELETE FROM sessions WHERE user = ?', key),
     ]);
+    await tally(ctx, played);
     await banEntries(ctx, key);
     return { ok: true };
   }

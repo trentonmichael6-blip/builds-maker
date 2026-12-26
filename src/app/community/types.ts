@@ -54,6 +54,19 @@ export interface Votes {
   myFun: boolean;
 }
 
+/** Added up from real matches. Runs are PvE, decided ones have a winner. */
+export interface BuildStats {
+  matches: number;
+  players: number;
+  decided: number;
+  wins: number;
+  runs: number;
+  clears: number;
+  k: number;
+  d: number;
+  a: number;
+}
+
 export interface Build extends BuildContent, Votes {
   id: string;
   created: number;
@@ -63,6 +76,7 @@ export interface Build extends BuildContent, Votes {
   /** Titles of the weekly challenges it won */
   wins?: string[];
   featured?: boolean;
+  stats?: BuildStats;
   /** Saved in this browser, not posted. */
   draft?: boolean;
   /** Drafts: fields that were filled in from the gear and not changed since. */
@@ -82,4 +96,4 @@ export interface Comment {
   author: { id: string; name: string } | null;
 }
 
-export type Sort = 'popular' | 'best' | 'fun' | 'new';
+export type Sort = 'popular' | 'best' | 'fun' | 'new' | 'results';

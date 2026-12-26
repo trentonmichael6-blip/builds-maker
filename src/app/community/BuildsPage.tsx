@@ -7,6 +7,7 @@ import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { allItemsSelector } from 'app/inventory/selectors';
+import { shortStats } from 'app/results/stats';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
@@ -30,6 +31,7 @@ const sorts: { key: Sort; name: string }[] = [
   { key: 'popular', name: 'Popular' },
   { key: 'best', name: 'Best' },
   { key: 'fun', name: 'Most fun' },
+  { key: 'results', name: 'Winning' },
   { key: 'new', name: 'New' },
 ];
 
@@ -322,6 +324,7 @@ export function BuildCard({
             </div>
           ))}
         </div>
+        {shortStats(b) && <span className={styles.record}>{shortStats(b)}</span>}
         <span className={styles.cardFoot}>
           <span>
             by {b.author.name}

@@ -20,6 +20,7 @@ export const API = [
   'users',
   'sync',
   'setups',
+  'results',
 ];
 const PAGES =
   /^\/(?:$|(?:b|gun|guns|exotic|creator)(?:\/|$)|(?:all-builds|game-setups)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
