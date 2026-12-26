@@ -26,9 +26,16 @@ function useFit(...on: unknown[]) {
     const fit = () => {
       let size = 1;
       el.style.setProperty('--fit', '1');
-      while (size > 0.5 && el.scrollHeight > el.clientHeight + 1) {
+      // Smaller letters before a word breaks in two
+      el.style.setProperty('--wrap', 'normal');
+      const over = () =>
+        el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+      while (size > 0.5 && over()) {
         size -= 0.03;
         el.style.setProperty('--fit', String(size));
+      }
+      if (over()) {
+        el.style.setProperty('--wrap', 'anywhere');
       }
     };
     fit();
@@ -57,8 +64,8 @@ function Name({ build, wish }: { build: Build; wish: boolean }) {
 }
 
 /** Place in the top 5 and tested score, for builds that have them. */
-function Honors({ build }: { build: Build }) {
-  const { place, title, score } = honors(build);
+function Honors({ build, score }: { build: Build; score?: number }) {
+  const { place, title } = honors(build);
   return (
     (place !== undefined || score !== undefined) && (
       <div className={styles.honors}>
@@ -119,6 +126,7 @@ export function Scenes({
   tall,
   scene,
   ready,
+  score,
 }: {
   build: Build;
   parts: Parts;
@@ -126,8 +134,9 @@ export function Scenes({
   tall: boolean;
   scene: number;
   ready: boolean;
+  score?: number;
 }) {
-  const on = [build, wish, tall, ready];
+  const on = [build, wish, tall, ready, score];
   const refs = [useFit(...on), useFit(...on), useFit(...on), useFit(...on), useFit(...on)];
   const show = (i: number, className: string | undefined, body: React.ReactNode) => (
     <section
@@ -154,7 +163,7 @@ export function Scenes({
         0,
         styles.title,
         <div className={styles.words}>
-          <Honors build={build} />
+          <Honors build={build} score={score} />
           <h1>
             <Name build={build} wish={wish} />
           </h1>
@@ -257,7 +266,7 @@ export function Scenes({
             <h2>
               <Name build={build} wish={wish} />
             </h2>
-            <Honors build={build} />
+            <Honors build={build} score={score} />
             <p>by {build.author.name}</p>
           </header>
           <p className={styles.summary}>{build.summary}</p>

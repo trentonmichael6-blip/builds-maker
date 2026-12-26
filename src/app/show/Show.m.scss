@@ -39,7 +39,7 @@ $dim: #b9c4cd;
     text-transform: none;
     letter-spacing: 0;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    overflow-wrap: var(--wrap, anywhere);
   }
 
   p,
@@ -198,13 +198,13 @@ $dim: #b9c4cd;
   // Keeps a short word like Armor in one piece next to a long build name
   h2 {
     font-size: dim-u(78);
-    overflow-wrap: break-word;
+    overflow-wrap: var(--wrap, anywhere);
   }
 
   > p {
     font: 700 #{dim-u(46)} / 1.1 $head;
     text-align: right;
-    overflow-wrap: anywhere;
+    overflow-wrap: var(--wrap, anywhere);
   }
 }
 
@@ -260,7 +260,7 @@ $dim: #b9c4cd;
 
   li > span {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: var(--wrap, anywhere);
   }
 
   img {
@@ -867,4 +867,8 @@ article.exotic {
       font-size: dim-u(38);
     }
   }
+}
+
+.gone {
+  padding: 24px clamp(12px, 3vw, 28px) !important;
 }

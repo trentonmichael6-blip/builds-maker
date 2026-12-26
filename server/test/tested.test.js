@@ -383,3 +383,30 @@ async function enterSeason(id, starts, places) {
     );
   }
 }
+
+test('the owner sees a score before the video, and taking the video off hides it all again', async () => {
+  const [id, b] = await done({ 2: 3, 3: 1 });
+  await put(id, { title: 'Secret', builds: [{ build: b[2], score: 9 }] });
+  assert.equal((await ok('GET', `/builds/${b[2]}`, undefined, 1)).score, 9);
+  for (const who of [undefined, 2]) {
+    const build = await ok('GET', `/builds/${b[2]}`, undefined, who);
+    assert.ok(!('score' in build) && !build.tested);
+    assert.equal((await week(id, who)).title, '');
+  }
+  await put(id, { video: VIDEO });
+  assert.equal((await told(2)).length, 1);
+  assert.equal((await ok('GET', `/builds/${b[2]}`)).tested.score, 9);
+  await put(id, { video: '' });
+  assert.equal((await told(2)).length, 0);
+  assert.equal((await week(id)).builds[0].score, null);
+});
+
+test('a week is read from its entries, however many builds there are', async () => {
+  const rows = await db
+    .prepare(
+      `EXPLAIN QUERY PLAN SELECT x.place FROM challenge_entries x
+       JOIN builds b ON b.id = x.build AND +b.hidden = 0 WHERE x.challenge = 'x' AND x.place <= 5`,
+    )
+    .all();
+  assert.ok(!rows.results.some((r) => r.detail.includes('builds_')), JSON.stringify(rows.results));
+});

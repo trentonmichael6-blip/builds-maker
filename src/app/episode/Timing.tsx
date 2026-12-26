@@ -4,21 +4,14 @@ import { TestedBuild, TestedWeek, saveWeek } from 'app/tested/client';
 import { errorMessage } from 'app/utils/errors';
 import { useLocalSetting } from 'app/utils/local-setting';
 import clsx from 'clsx';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as styles from './Episode.m.scss';
+import { Timer, readTimer } from './saved';
 import { clock, readClock } from './text';
 
-interface Saved {
-  /** When the clock was last started, or null while it stands still */
-  since: number | null;
-  /** Milliseconds from before that */
-  before: number;
-  /** He counts down from 5 */
-  down: boolean;
-  /** Times the server doesn't have yet */
-  unsaved: Record<string, number | null>;
-}
-const fresh: Saved = { since: null, before: 0, down: true, unsaved: {} };
+const fresh = readTimer(null);
+/** As far into a video as the server takes */
+const LONGEST = 43_200;
 
 /** A clock to run next to the video. It stamps where each build starts and survives a reload. */
 export default function Timing({
@@ -30,13 +23,14 @@ export default function Timing({
   week: TestedWeek;
   onWeek: (w: TestedWeek) => void;
 }) {
-  const [saved, setSaved] = useLocalSetting(`bm-episode-time-${id}`, fresh);
+  const [stored, setSaved] = useLocalSetting<unknown>(`bm-episode-time-${id}`, fresh);
+  const saved = useMemo(() => readTimer(stored), [stored]);
   const latest = useRef(saved);
   useEffect(() => {
     latest.current = saved;
   }, [saved]);
   const update = useCallback(
-    (change: Partial<Saved>) => {
+    (change: Partial<Timer>) => {
       latest.current = { ...latest.current, ...change };
       setSaved(latest.current);
     },
@@ -56,6 +50,10 @@ export default function Timing({
   }, [running]);
 
   // One save at a time, so an old answer never lands on top of a newer time
+  const inWeek = useRef(week.builds);
+  useEffect(() => {
+    inWeek.current = week.builds;
+  }, [week.builds]);
   const send = useCallback(async () => {
     if (sending.current) {
       return;
@@ -63,6 +61,12 @@ export default function Timing({
     sending.current = true;
     setError('');
     try {
+      // A build can leave the week while its time waits here. The server would refuse the rest too.
+      const here = new Set(inWeek.current.map((b) => b.build.id));
+      const waiting = Object.entries(latest.current.unsaved);
+      if (waiting.some(([b]) => !here.has(b))) {
+        update({ unsaved: Object.fromEntries(waiting.filter(([b]) => here.has(b))) });
+      }
       while (Object.keys(latest.current.unsaved).length) {
         const sent = latest.current.unsaved;
         const answer = await saveWeek(id, {
@@ -105,7 +109,7 @@ export default function Timing({
   const passed = (at: number) =>
     saved.before + (saved.since === null ? 0 : Math.max(0, at - saved.since));
   const stamp = (b: TestedBuild) =>
-    setStarts({ [b.build.id]: Math.floor(passed(Date.now()) / 1000) });
+    setStarts({ [b.build.id]: Math.min(LONGEST, Math.floor(passed(Date.now()) / 1000)) });
   const order = saved.down ? week.builds.toReversed() : week.builds;
   const next = order.find((b) => startOf(b) === null);
   const started = running || saved.before > 0;
@@ -227,7 +231,7 @@ function TimeField({
   const [typed, setTyped] = useState<string>();
   const text = value === null ? '' : clock(value);
   const shown = typed ?? text;
-  const wrong = shown.trim() !== '' && readClock(shown) === undefined;
+  const wrong = shown.trim() !== '' && (readClock(shown) ?? Infinity) > LONGEST;
   return (
     <input
       type="text"

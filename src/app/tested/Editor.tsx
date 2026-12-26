@@ -115,8 +115,10 @@ export default function Editor({
     <section className={styles.editor}>
       {dialog}
       <h2>Your test results</h2>
-      <p>Only you see this form. What you save shows up on this page right away.</p>
+      <p>Only you see this form. Everyone else sees the scores once there is a video link.</p>
       <form
+        // What is typed while a save runs would be lost when it's done
+        inert={busy}
         onSubmit={(e) => {
           e.preventDefault();
           save();

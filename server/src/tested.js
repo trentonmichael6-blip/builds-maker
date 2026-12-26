@@ -43,7 +43,8 @@ async function buildsIn(ctx, ids) {
   const list = JSON.stringify(ids);
   const about = `b.id, b.title, b.version, b.class, b.mode, u.id AS author, u.name,
     t.score, t.verdict, t.start, t.matches, t.wins, t.k, t.d, t.a`;
-  const visible = `JOIN builds b ON b.id = x.build AND b.hidden = 0
+  // The + keeps the database from starting at every visible build. It should start at the week.
+  const visible = `JOIN builds b ON b.id = x.build AND +b.hidden = 0
     JOIN users u ON u.id = b.author AND u.banned = 0`;
   const { results } = await q(
     `SELECT x.challenge, x.place, ${about} FROM challenge_entries x ${visible}
@@ -117,9 +118,13 @@ async function weeks(ctx, rows) {
       ends: r.ends,
     },
     video: r.video ?? '',
-    title: r.name ?? '',
-    notes: r.notes ?? '',
-    builds: all.filter((b) => b.challenge === r.id).map(({ challenge: _, ...b }) => show(r, b)),
+    title: r.video || ctx.me?.admin ? (r.name ?? '') : '',
+    notes: r.video || ctx.me?.admin ? (r.notes ?? '') : '',
+    // Someone let back in after picks were added comes first
+    builds: all
+      .filter((b) => b.challenge === r.id)
+      .slice(0, TOP)
+      .map(({ challenge: _, ...b }) => show(r, b)),
   }));
 }
 const WEEKS = `SELECT c.*, p.video, p.title AS name, p.notes
@@ -255,6 +260,12 @@ async function save(ctx, week) {
       ),
     );
   }
+  if (week.video && !video) {
+    // Everything about the test hides again
+    for (const b of week.builds) {
+      run.push(...forget(ctx, "kind = 'tested' AND ref = ?1", `${id}:${b.build.id}`));
+    }
+  }
   // Told once per build, when its video goes up or when it joins a week that has one
   const news = video ? (week.video ? added : [...list.keys()]) : [];
   for (const build of news) {
@@ -276,7 +287,7 @@ export async function tested(ctx, key, sub, m) {
     const page = Math.min(Math.max(Number.parseInt(params.get('page') ?? '0', 10) || 0, 0), 200);
     const rows = await q(
       `${WEEKS} AND (p.video <> '' OR ?1 = 1 AND EXISTS (SELECT 1 FROM tested t
-           JOIN builds b ON b.id = t.build AND b.hidden = 0
+           JOIN builds b ON b.id = t.build AND +b.hidden = 0
            WHERE t.challenge = c.id AND t.score IS NOT NULL AND (t.pick = 1 OR EXISTS
              (SELECT 1 FROM challenge_entries e
               WHERE e.challenge = c.id AND e.build = t.build AND e.place <= ${TOP}))))
@@ -328,7 +339,7 @@ export async function season(ctx, key) {
     `SELECT u.id, u.name, SUM(${TOP + 1} - e.place) AS points, COUNT(*) AS tops,
        SUM(e.place = 1) AS wins, SUM(COALESCE(p.video, '') <> '') AS videos
      FROM challenges c JOIN challenge_entries e ON e.challenge = c.id AND e.place <= ${TOP}
-     JOIN builds b ON b.id = e.build AND b.hidden = 0 JOIN users u ON u.id = e.user AND u.banned = 0
+     JOIN builds b ON b.id = e.build AND +b.hidden = 0 JOIN users u ON u.id = e.user AND u.banned = 0
      LEFT JOIN episodes p ON p.challenge = c.id
      WHERE c.starts >= ? AND c.starts < ? AND c.settled > 0
      GROUP BY e.user ORDER BY points DESC, wins DESC, u.name LIMIT 100`,

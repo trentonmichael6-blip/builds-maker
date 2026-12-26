@@ -114,7 +114,7 @@ function tools(g: CanvasRenderingContext2D) {
       size -= 4;
       g.font = `700 ${size}px ${head}`;
     }
-    const title = fit(measure, c.title, max - 20 - measure(` ${c.version}`));
+    const title = fit(measure, c.title, max + 1 - measure(` ${c.version}`));
     write(title, x, y, g.font, text, max);
     write(c.version, x + measure(`${title} `), y, g.font, c.version === 'Wishlist' ? gold : teal);
   };

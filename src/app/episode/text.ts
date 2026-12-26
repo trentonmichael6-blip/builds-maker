@@ -48,7 +48,7 @@ function short(s: string, max: number) {
   return `${out.trimEnd()}…`;
 }
 
-/** Up to three titles that say only what is true of this week. */
+/** Up to three titles that say only what is true of this week, without giving a score away. */
 export function titleIdeas(week: TestedWeek): string[] {
   const n = week.builds.length;
   if (!n) {
@@ -56,27 +56,23 @@ export function titleIdeas(week: TestedWeek): string[] {
   }
   const exotic = exoticOf(week);
   const voted = week.builds.every((b) => !b.pick);
-  const scores = week.builds.map((b) => b.score);
-  const best = scores.every((s) => s !== null) ? Math.max(...scores) : undefined;
   const make = (before: string, after: string) =>
     `${before}${short(exotic, maxIdea - before.length - after.length)}${after}`;
   return n === 1
     ? [
         make('I Tested Your ', ' Build'),
         make('Is This the ', ' Build to Run?'),
-        best === undefined
-          ? make('One ', ' Build, Put to the Test')
-          : make('This ', ` Build Scored ${best} out of 10`),
+        make('One ', ' Build, Put to the Test'),
       ]
     : [
         voted ? make(`I Tested Your Top ${n} `, ' Builds') : make(`I Tested ${n} `, ' Builds'),
         make('Which ', ' Build Is Best?'),
-        best === undefined
-          ? make(`${n} `, ' Builds, Put to the Test')
-          : make('The Best ', ` Build Scored ${best} out of 10`),
+        make(`${n} `, ' Builds, Put to the Test'),
       ];
 }
 
+/** Bungie names end in a number that means nothing on YouTube. */
+const person = (b: TestedBuild) => line(b.author.name).replace(/#\d{1,4}$/, '');
 const buildName = (b: TestedBuild) => line(`${b.build.title} ${b.build.version}`);
 
 export interface Places {
@@ -114,7 +110,7 @@ export function description(week: TestedWeek, { site, slug }: Places): string {
             'THE BUILDS',
             ...builds.map(
               (b) =>
-                `${b.pick ? 'My pick' : `#${b.place}`}: ${buildName(b)} by ${line(b.author.name)}\n${site}builds/${b.build.id}`,
+                `${b.pick ? 'My pick' : `#${b.place}`}: ${buildName(b)} by ${person(b)}\n${site}builds/${b.build.id}`,
             ),
           ].join('\n'),
         ]
@@ -127,7 +123,7 @@ export function description(week: TestedWeek, { site, slug }: Places): string {
 /** Who made the builds, each person once. */
 export function credits(week: TestedWeek, { owner }: Places): string {
   const people = new Map(
-    week.builds.filter((b) => b.author.id !== owner).map((b) => [b.author.id, line(b.author.name)]),
+    week.builds.filter((b) => b.author.id !== owner).map((b) => [b.author.id, person(b)]),
   );
   const names = [...people.values()];
   const voted = week.builds.some((b) => !b.pick);
@@ -146,7 +142,7 @@ export function chapters(week: TestedWeek): string {
   }
   return [
     ...(timed[0].start ? ['0:00 Intro'] : []),
-    ...timed.map((b) => `${clock(b.start ?? 0)} ${buildName(b)} by ${line(b.author.name)}`),
+    ...timed.map((b) => `${clock(b.start ?? 0)} ${buildName(b)} by ${person(b)}`),
   ].join('\n');
 }
 

@@ -71,6 +71,8 @@ export default function ShowPage(_props: { account?: DestinyAccount }) {
   const [hint, showHint] = useAwake(5000);
   const [pointer, showPointer] = useAwake(1500);
   const portrait = usePortrait();
+  /** Undefined follows the default: shown once the video is out, a surprise until then */
+  const [scoreOn, setScoreOn] = useState<boolean>();
 
   const local = drafts.find((b) => b.id === buildId);
   const build = local ?? remote;
@@ -124,11 +126,18 @@ export default function ShowPage(_props: { account?: DestinyAccount }) {
       set('wishlist', wish ? '0' : '1');
     }
   }, [hasWish, set, wish]);
+  const isPublic = typeof build?.tested?.score === 'number';
+  const hasScore = isPublic || typeof build?.score === 'number';
+  const withScore = scoreOn ?? isPublic;
+  const flipScore = useCallback(() => setScoreOn(!withScore), [withScore]);
   const step = useCallback(
     (by: number) => setScene((s) => Math.min(sceneNames.length - 1, Math.max(0, s + by))),
     [],
   );
-  const leave = useCallback(() => navigate(`../builds/${buildId}`), [buildId, navigate]);
+  const leave = useCallback(
+    () => navigate(`../builds/${buildId}`, { replace: true }),
+    [buildId, navigate],
+  );
 
   const hotkeys = useMemo((): Hotkey[] => {
     if (gone) {
@@ -152,16 +161,17 @@ export default function ShowPage(_props: { account?: DestinyAccount }) {
       }),
       ...sceneNames.map((name, i) => key(String(i + 1), name, () => setScene(i))),
       key('w', 'Main or Wishlist version', flip),
+      ...(hasScore ? [key('s', 'Show or hide the score', flipScore)] : []),
       key('f', 'Full screen', toggleFullScreen),
       key('h', 'Show the buttons', showHint),
       key('esc', 'Back to the build', leave),
     ];
-  }, [flip, gone, leave, showHint, step]);
+  }, [flip, flipScore, gone, hasScore, leave, showHint, step]);
   useHotkeys(hotkeys);
 
   if (gone) {
     return (
-      <div className="dim-page">
+      <div className={clsx('dim-page', styles.gone)}>
         <h1>{error || "That build isn't here anymore."}</h1>
         <p>
           <Link to="../builds">Back to builds</Link>
@@ -241,6 +251,7 @@ export default function ShowPage(_props: { account?: DestinyAccount }) {
             tall={tall}
             scene={scene}
             ready={ready}
+            score={withScore ? (build.tested?.score ?? build.score ?? undefined) : undefined}
           />
         ) : (
           <p className={styles.waiting}>Loading the build</p>
@@ -255,6 +266,7 @@ export default function ShowPage(_props: { account?: DestinyAccount }) {
         {button('Back', '\u2190', () => step(-1))}
         {button('Next', '\u2192', () => step(1))}
         {hasWish && button(wish ? 'Main version' : 'Wishlist version', 'W', flip)}
+        {hasScore && button(withScore ? 'Hide score' : 'Show score', 'S', flipScore)}
         {button(tall ? 'Wide' : 'Tall', '', () => set('tall', tall ? '0' : '1'))}
         {document.fullscreenEnabled && button('Full screen', 'F', toggleFullScreen)}
       </div>

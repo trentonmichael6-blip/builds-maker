@@ -68,15 +68,10 @@ test('titles are true for 0 to 5 builds', () => {
     expect(ideas).toHaveLength(3);
     expect(ideas[0]).toBe(`I Tested Your Top ${n} Sunshot Builds`);
   }
-  // Not "your top 5" when he picked some himself, and a score only when every build has one
+  // Not "your top 5" when he picked some himself, and never the score
   const picked = [...some(3), build(4, { pick: true, place: null })];
   expect(titleIdeas(week(picked))[0]).toBe('I Tested 4 Sunshot Builds');
-  expect(titleIdeas(week(some(5, (i) => ({ score: i + 4.5 }))))[2]).toBe(
-    'The Best Sunshot Build Scored 9.5 out of 10',
-  );
-  expect(titleIdeas(week(some(5, (i) => ({ score: i === 1 ? null : 9 })))).join()).not.toContain(
-    'Scored',
-  );
+  expect(titleIdeas(week(some(5, () => ({ score: 9 })))).join()).not.toMatch(/score|9/i);
 });
 
 test('titles stay under 70 characters and never cut an emoji in half', () => {

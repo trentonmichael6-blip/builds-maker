@@ -268,7 +268,7 @@ export async function checkEdit(ctx, build, equipped) {
 }
 
 /** Adds top 5 places, "tested in a video" and "featured" to builds. One small query per page. */
-export async function mark({ q }, builds) {
+export async function mark({ q, me }, builds) {
   if (!builds.length) {
     return builds;
   }
@@ -277,9 +277,9 @@ export async function mark({ q }, builds) {
        FROM json_each(?1) j JOIN challenge_entries e ON e.build = j.value AND e.place <= ${TOP}
        JOIN challenges c ON c.id = e.challenge LEFT JOIN episodes p ON p.challenge = c.id
        LEFT JOIN tested t ON t.challenge = c.id AND t.build = e.build
-     UNION ALL SELECT t.build, NULL, c.id, c.title, c.starts, 1, t.score FROM json_each(?1) j
+     UNION ALL SELECT t.build, NULL, c.id, c.title, c.starts, COALESCE(p.video, '') <> '', t.score FROM json_each(?1) j
        JOIN tested t ON t.build = j.value AND t.pick = 1
-       JOIN episodes p ON p.challenge = t.challenge AND p.video <> ''
+       LEFT JOIN episodes p ON p.challenge = t.challenge
        JOIN challenges c ON c.id = t.challenge
      UNION ALL SELECT f.build, NULL, NULL, NULL, 0, 0, NULL
        FROM json_each(?1) j JOIN featured f ON f.build = j.value`,
@@ -290,11 +290,16 @@ export async function mark({ q }, builds) {
     const top = mine
       .filter((r) => r.place !== null)
       .sort((x, y) => x.place - y.place || y.starts - x.starts);
+    const secret = mine
+      .filter((r) => !r.filmed && r.score !== null)
+      .sort((x, y) => y.starts - x.starts)[0];
     const film = mine.filter((r) => r.filmed).sort((x, y) => y.starts - x.starts)[0];
     return {
       ...b,
       wins: top.filter((r) => r.place === 1).map((r) => r.title),
       top: top.map((r) => ({ place: r.place, challenge: r.id, title: r.title })),
+      // So he can show it while filming, before the video is up
+      ...(me?.admin && { score: secret?.score }),
       tested: film && { challenge: film.id, title: film.title, score: film.score },
       featured: mine.some((r) => r.id === null),
     };
@@ -404,7 +409,7 @@ export async function hub(ctx) {
       now,
     ).first(),
     q(
-      `SELECT b.id, b.title, u.name FROM featured f JOIN builds b ON b.id = f.build AND b.hidden = 0
+      `SELECT b.id, b.title, u.name FROM featured f JOIN builds b ON b.id = f.build AND +b.hidden = 0
        JOIN users u ON u.id = b.author ORDER BY f.created DESC LIMIT 3`,
     ).all(),
     // Last week's top 5, for a few days or until its video is up

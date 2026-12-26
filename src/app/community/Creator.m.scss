@@ -56,4 +56,9 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 
 .buttons {
   align-content: end;
+
+  > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
 }

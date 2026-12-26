@@ -13,6 +13,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import * as styles from './Episode.m.scss';
 import Timing from './Timing';
+import { Edits, readEdits } from './saved';
 import {
   chapterProblems,
   chapters,
@@ -37,14 +38,6 @@ async function copy(what: string, text: string) {
     });
   }
 }
-
-/** His own words, and the text the page had written when he changed it. */
-interface Edit {
-  text: string;
-  from: string;
-}
-type Edits = Partial<Record<'title' | 'description' | 'chapters' | 'credits', Edit>>;
-const noEdits: Edits = {};
 
 /** Owner only: turns a tested week into text to paste on YouTube. */
 export default function EpisodePage() {
@@ -176,7 +169,8 @@ function Ready({
   links?: ShortLink[];
   linksFailed: boolean;
 }) {
-  const [edits, setEdits] = useLocalSetting(`bm-episode-text-${id}`, noEdits);
+  const [stored, setEdits] = useLocalSetting<unknown>(`bm-episode-text-${id}`, null);
+  const edits: Edits = readEdits(stored);
   const [dialog, confirm] = useConfirm();
   const { builds } = week;
   const results = `../challenge/${id}`;

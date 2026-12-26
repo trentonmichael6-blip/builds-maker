@@ -9,6 +9,7 @@ interface CssExports {
   'by': string;
   'exotic': string;
   'gear': string;
+  'gone': string;
   'guns': string;
   'halves': string;
   'hint': string;
