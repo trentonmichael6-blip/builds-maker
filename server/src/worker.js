@@ -6,6 +6,7 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged.
  */
+import { forgetTraces, myData } from './account.js';
 import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
 import { bugs } from './bugs.js';
 import {
@@ -246,10 +247,13 @@ async function handle(req, env) {
         me.admin || Boolean(await q('SELECT id FROM creators WHERE id = ?', me.id).first());
     }
   }
-  const need = () => {
+  const signedIn = () => {
     if (!me) {
       throw new Fail(401, 'Sign in again to do that.');
     }
+  };
+  const need = () => {
+    signedIn();
     if (me.banned) {
       throw new Fail(403, 'This account can no longer post here.');
     }
@@ -385,9 +389,14 @@ async function handle(req, env) {
     };
   }
 
-  if (root === 'me' && m === 'GET') {
+  if (root === 'me' && !key && m === 'GET') {
     need();
     return { id: me.id, name: me.name, admin: me.admin, creator: me.creator };
+  }
+
+  if (root === 'me' && key === 'data' && !sub && m === 'GET') {
+    signedIn();
+    return myData(ctx);
   }
 
   if (root === 'me' && !key && m === 'PUT') {
@@ -547,16 +556,18 @@ async function handle(req, env) {
     return { ok: true };
   }
 
-  if (root === 'me' && m === 'DELETE') {
-    // Erase everything this person posted
-    need();
+  if (root === 'me' && !key && m === 'DELETE') {
+    // Erase everything about this person. A banned one can do this too.
+    signedIn();
     await settleDue(ctx);
     const mine = await q('SELECT build AS b FROM votes WHERE user = ?', me.id).all();
     const cb = await q('SELECT DISTINCT build AS b FROM comments WHERE author = ?', me.id).all();
     const played = await buildsOf(ctx, me.id);
     const weeks = await weeksOf(ctx, { user: me.id });
     const touched = [...new Set([...mine.results, ...cb.results].map((r) => r.b))];
+    // One batch, so it all goes or nothing does. It also counts as one query, and 50 is the most.
     await db.batch([
+      ...forgetTraces(ctx, me.id),
       ...forgetPerson(ctx, me.id),
       ...forgetMatches(ctx, me.id),
       ...forgetTestedPerson(ctx, me.id),
@@ -586,10 +597,13 @@ async function handle(req, env) {
       q('DELETE FROM sync WHERE user = ?', me.id),
       q('DELETE FROM sync_state WHERE user = ?', me.id),
       q('DELETE FROM users WHERE id = ? AND banned = 0', me.id),
+      // The ID stays with a ban, or erasing would lift it
+      q("UPDATE users SET name = '' WHERE id = ?", me.id),
     ]);
     await tally(ctx, played);
     await placeAgain(ctx, weeks);
-    for (const b of touched.slice(0, 15)) {
+    // The totals are right already. This is for the order in lists, as far as the limit allows.
+    for (const b of touched.slice(0, 4)) {
       await recount(b);
     }
     return { ok: true };

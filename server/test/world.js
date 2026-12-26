@@ -6,7 +6,8 @@ import http from 'node:http';
 import { after, before, beforeEach } from 'node:test';
 import { weekStart } from '../src/challenge.js';
 
-let mf, bungie;
+export let mf;
+let bungie;
 export let db;
 const s = {};
 export const GUN = 11;

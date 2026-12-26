@@ -1,0 +1,52 @@
+.legal {
+  max-width: 760px;
+  line-height: 1.6;
+  font-size: 15px;
+
+  > p,
+  li {
+    margin: 8px 0;
+    max-width: 70ch;
+  }
+
+  h1 {
+    font-size: 34px;
+    font-weight: 700;
+  }
+
+  h2 {
+    margin: 32px 0 8px;
+    font-size: 21px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  ul {
+    margin: 8px 0;
+    padding-left: 20px;
+  }
+
+  a {
+    color: var(--theme-accent-primary);
+    text-decoration: underline;
+  }
+
+  dl {
+    margin: 12px 0;
+  }
+
+  dt {
+    padding-top: 12px;
+    border-top: 1px solid rgb(255, 255, 255, 0.12);
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 2px 0 12px;
+  }
+}
+
+.date {
+  color: #a9b5bf;
+}

@@ -76,6 +76,29 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     object-fit: cover;
     border: 0;
   }
+
+  button {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 76px;
+    height: 76px;
+    padding: 18px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--theme-accent-primary);
+    fill: #0b0f14;
+  }
 }
 
 .tall {

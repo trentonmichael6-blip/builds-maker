@@ -32,20 +32,13 @@ export default function VideoEmbed({ video, title }: { video: Video; title: stri
   );
 }
 
-export function VideoFrame({
-  video,
-  title,
-  muted,
-}: {
-  video: Video;
-  title: string;
-  muted?: boolean;
-}) {
+/** YouTube's player. Only show it after someone pressed play, which the Privacy page promises. */
+export function VideoFrame({ video, title }: { video: Video; title: string }) {
   return (
     // The page policy only lets this load youtube-nocookie.com, and a sandbox breaks its player
     // eslint-disable-next-line react/iframe-missing-sandbox
     <iframe
-      src={embedUrl(video, true, muted)}
+      src={embedUrl(video, true)}
       title={`Video for ${title}`}
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
       referrerPolicy="strict-origin-when-cross-origin"

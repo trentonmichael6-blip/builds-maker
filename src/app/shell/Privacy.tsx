@@ -1,150 +1,179 @@
-import { complain } from 'app/community/VoteBox';
-import { communityOnline, eraseMyPosts, useSession } from 'app/community/client';
+import MyData from 'app/account/MyData';
 import StaticPage from 'app/dim-ui/StaticPage';
-import useConfirm from 'app/dim-ui/useConfirm';
-import { showNotification } from 'app/notifications/notifications';
 import { usePageTitle } from 'app/utils/hooks';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router';
+import * as styles from './Legal.m.scss';
+import { contactEmail, legalUpdated, minimumAge } from './legal';
+
+/** What the server keeps, what for, and until when. Keep this in step with server/schema.sql. */
+const kept: [string, string][] = [
+  [
+    'Your Bungie name and ID',
+    'From Bungie.net, the first time you do something that needs an account here, like voting, posting or turning on sync. Kept until you delete your account.',
+  ],
+  [
+    'Sign-ins',
+    'A scrambled key for each device you use, so you stay signed in. Each one works for 30 days. Old ones are removed the next time you sign in.',
+  ],
+  [
+    'Builds, comments, votes and follows',
+    'What you post, who you follow, and how you voted. When you post a new version of a build, older versions and your note about the change are kept too. Kept until you delete them. A deleted comment loses its words and, if you delete your account, your name.',
+  ],
+  [
+    'Synced data',
+    'Only if you turn sync on: your loadouts, item tags, wishlist, loadout scores, build drafts and match log. Kept until you delete the copy in Settings or delete your account.',
+  ],
+  ['PC and console setups', 'The hardware and settings you type in, if you share a setup.'],
+  [
+    'Matches and scores',
+    'If you add matches to a build or try to beat a score: the match number, when it was, whether you won, and your kills, deaths and assists. Also the IDs of your Destiny accounts, to check that you were in the match.',
+  ],
+  ['Build ideas and challenge entries', 'What you suggest or enter, and the votes it got.'],
+  [
+    'Reports',
+    'If you report something: what it was, your reason, and your account ID so one person counts once. Removed when the site owner has dealt with it.',
+  ],
+  [
+    'Notifications',
+    'Up to 100, from the last 60 days, and which kinds you turned off. Older ones are cleared when you get or open notifications.',
+  ],
+  [
+    'Stream overlay',
+    'Only if you turn it on: the build you are testing, when you started and stopped, matches you took out, your options, and your Destiny account and character IDs. Turning it off deletes this.',
+  ],
+  [
+    'Creator pages',
+    'For approved creators: your bio, links and YouTube channel, and the titles and dates of its public videos.',
+  ],
+  ['Video and short link counts', 'A total for each day. Nothing about who clicked.'],
+  [
+    'Bug reports',
+    'Your message, the page, and your kind of browser, system and screen. Not who sent it, so we can’t find yours later to delete it. The newest 500 are kept until they are dealt with.',
+  ],
+];
 
 export default function Privacy() {
   usePageTitle('Privacy');
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    }
+  }, [hash]);
   return (
-    <StaticPage>
+    <StaticPage className={styles.legal}>
       <h1>Privacy</h1>
-      <p>You can look at builds without signing in.</p>
-      <p>You sign in on Bungie.net. Builds Maker never sees your password.</p>
+      <p className={styles.date}>Last updated {legalUpdated}</p>
       <p>
-        Your sign-in token, loadouts, tags, scores, wishlist, match log and settings are stored in
-        this browser. There are no ads, and nothing keeps track of what you look at. This browser
-        remembers the day of your first visit so it can show a simpler first page. That is never
-        sent anywhere.
+        You can look around without an account. We don&apos;t show ads, sell data, use analytics or
+        keep track of what you look at. The <Link to="/terms">Terms and Rules</Link> are on their
+        own page.
       </p>
-      <h2>Sync</h2>
+
+      <h2>What our server stores</h2>
       <p>
-        Sync is off until you turn it on. When it is on, the Builds Maker server keeps a copy of
-        your loadouts, tags, wishlist, scores, build drafts and match log so your other devices can
-        load them. Only your own sign-in can read it. You can turn it off or delete the copy in
-        Settings.
+        You sign in on Bungie.net, so we never see your password. Your browser sends our server your
+        Bungie sign-in once, to ask Bungie.net who you are. The server doesn&apos;t save it. Unless
+        it says something else below, things are kept until you delete them or your account.
       </p>
-      <h2>Community builds</h2>
+      <dl>
+        {kept.map(([name, about]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{about}</dd>
+          </div>
+        ))}
+      </dl>
       <p>
-        The first time you post, vote, comment or report, your browser sends your Bungie sign-in to
-        the Builds Maker server once, so it can ask Bungie.net who you are. It is not saved. The
-        server keeps your Bungie name and ID, what you post (setups included), who you follow, and
-        your votes. Your name shows on builds and comments. Votes are counted but not shown with
-        your name.
+        To stop spam, the server looks at your internet address (IP) when you use some features. It
+        keeps that in memory for about a minute and never saves it.
       </p>
+
+      <h2>What stays only in your browser</h2>
+      <ul>
+        <li>Your Bungie sign-in</li>
+        <li>
+          Your gear, loadouts, tags, wishlist, scores, drafts and match log, unless you turn sync on
+        </li>
+        <li>Your settings, tracked goals, wheel spins and the day you first visited</li>
+        <li>A picture you add in the thumbnail maker</li>
+      </ul>
+
+      <h2>What other people can see</h2>
+      <ul>
+        <li>
+          Your Bungie name on your builds, comments, setups, ideas, challenge entries and scores
+        </li>
+        <li>Your page, with your builds, how many followers you have, and any badges</li>
+        <li>
+          Totals of the matches people added to a build. On your own builds, your totals show too
+        </li>
+        <li>
+          Everything stored for your stream overlay, account IDs included, for people who have its
+          link
+        </li>
+      </ul>
       <p>
-        It also keeps your notifications for up to 60 days, which kinds you turned off, and your
-        weekly challenge entries with the votes they got. If the site owner tests your build, his
-        score, his own stats and a short verdict show with it. They go away when you delete the
-        build. Notifications about upvotes never say who voted.
-      </p>
-      <p>
-        If you post a build idea, the server keeps it with your name, and which ideas you voted for.
-        An idea shows how many votes it has, not who voted. If your idea is picked or filmed, that
-        shows on it and you get a notification. You can delete an idea while it is open.
-      </p>
-      <p>
-        If you add your matches to a build, the server keeps which matches they were, whether you
-        won, and your kills, deaths and assists. The build shows the totals for everyone, how many
-        players there are, and the author&apos;s own totals. You can take yours off on the
-        build&apos;s page.
-      </p>
-      <p>
-        Builds only include the items, perks, stats and mods in the loadout you pick. You can delete
-        any build or comment you posted.
-      </p>
-      {communityOnline && <EraseButton />}
-      <h2>Bug reports</h2>
-      <p>
-        When you send a bug report, the server saves what you wrote, the page it was about, your
-        browser and system, your screen size, the site version and the time. It doesn&apos;t save
-        your name, your account or your internet address, even if you are signed in. Account
-        numbers, emails and phone numbers are taken out of the text. Only the site owner can read
-        reports, and he deletes them when he is done.
-      </p>
-      <p>
-        Reports aren&apos;t linked to anyone. That is why &quot;Delete everything I posted&quot;
-        can&apos;t find and remove yours, so leave personal details out.
-      </p>
-      <h2>Scores to beat</h2>
-      <p>
-        If you send in a score to beat someone&apos;s result, the server keeps the match number,
-        your kills, deaths and assists, and when you played. Your name and score show on that build.
-        You can take it off there, and deleting your posts removes it.
-      </p>
-      <h2>Versions and thumbnails</h2>
-      <p>
-        When you post a new version of a build, the server keeps what the older ones looked like and
-        your note about what changed. Anyone who can see the build can see them. You can remove old
-        versions on the build&apos;s page, and they go away when you delete the build.
+        Votes show as totals, without names. People get a notification when you follow them, or
+        comment on or reply to something of theirs. Reports don&apos;t show who sent them. Search
+        engines can list public builds, and may keep a copy for a while after you delete one.
       </p>
       <p>
-        A picture you add in the thumbnail maker stays in your browser and is never sent anywhere.
+        If the site owner tests your build in a video, the score, the result and a short verdict
+        show with it.
       </p>
-      <h2>Stream overlay</h2>
-      <p>
-        If you turn on the stream overlay, the server keeps the build you&apos;re testing, when you
-        started and stopped, matches you took out, your overlay options, and your Destiny account
-        and character IDs. Anyone with your overlay link can see these. Turning the overlay off
-        deletes them.
-      </p>
-      <h2>Visits and videos</h2>
-      <p>
-        When someone opens a short link like /ep12, or presses a button that goes to YouTube, the
-        server adds one to a total for that day. It saves nothing about who it was: no name, no
-        address and no link to your account.
-      </p>
-      <p>
-        Video pictures come from YouTube, so YouTube sees a normal web request for them. Its player
-        loads when you press play, or when you reach a build with a video in Scroll Builds. It is
-        YouTube&apos;s privacy-enhanced player. YouTube&apos;s own rules apply once a video plays or
-        you go to its site.
-      </p>
-      <p>
-        If you are a creator and add your channel or links to your page, the server keeps them, with
-        the names and dates of your channel&apos;s public videos.
-      </p>
+
       <h2>Other services</h2>
+      <p>Your browser talks to these, so they see your internet address like any website does.</p>
+      <ul>
+        <li>
+          <b>Bungie.net</b> signs you in and sends your gear, matches and item pictures.
+        </li>
+        <li>
+          <b>Cloudflare</b> runs our server and database. It keeps backups of the database for 7
+          days, so deleted data can still be in those until then.
+        </li>
+        <li>
+          <b>GitHub</b> hosts the site, and says it logs visitors&apos; addresses for security. Wish
+          lists come from there too.
+        </li>
+        <li>
+          <b>YouTube</b> sends the small pictures for videos. Its player only loads after you press
+          play. Then Google&apos;s privacy rules apply.
+        </li>
+        <li>
+          <b>Google Fonts</b> sends the lettering, and <b>Clarity</b> sends the perk notes.
+        </li>
+      </ul>
+
+      <h2>Cookies and browser storage</h2>
       <p>
-        The site talks directly to Bungie.net for your Destiny data. It also downloads fonts from
-        Google, wish lists from GitHub and perk notes from Clarity, so those services see a normal
-        web request.
+        We don&apos;t set cookies. We use your browser&apos;s own storage for the things listed
+        above, and to keep item data so pages load faster. YouTube may store things once you press
+        play.
       </p>
+
+      <h2 id="your-data">Download or delete your data</h2>
       <p>
-        To remove access, delete Builds Maker from the application list in your Bungie.net account
-        settings, then clear this site&apos;s data in your browser.
+        The download is one file with what our server has about you and what is saved in this
+        browser. It leaves out your sign-in keys.
+      </p>
+      <MyData />
+      <p>
+        If you were banned, you can still do both. We keep your account ID with the ban, or deleting
+        would lift it. To cut off access on Bungie&apos;s side too, remove Builds Maker from the
+        applications in your Bungie.net settings.
+      </p>
+
+      <h2>Age</h2>
+      <p>You have to be {minimumAge} or older to make an account here.</p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions, or the buttons don&apos;t work for you? Email{' '}
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
       </p>
     </StaticPage>
-  );
-}
-
-function EraseButton() {
-  const session = useSession();
-  const [dialog, confirm] = useConfirm();
-  if (!session) {
-    return null;
-  }
-  const erase = async () => {
-    if (
-      await confirm(
-        "Delete all your builds, ideas, comments, votes, matches, follows, challenge entries, notifications, synced data, and the videos and links on your page? This can't be undone.",
-      )
-    ) {
-      try {
-        await eraseMyPosts();
-        showNotification({ type: 'success', title: 'Everything you posted was deleted' });
-      } catch (e) {
-        complain(e);
-      }
-    }
-  };
-  return (
-    <p>
-      {dialog}
-      <button type="button" className="dim-button" onClick={erase}>
-        Delete everything I posted
-      </button>
-    </p>
   );
 }

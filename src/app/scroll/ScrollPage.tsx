@@ -31,7 +31,6 @@ export default function ScrollPage({ account }: { account?: DestinyAccount }) {
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
   const defs = usePageReady(account, 'cards', gearIn(builds.slice(0, active + 4)));
-  const [sound, setSound] = useState(false);
   const page = useRef(0);
   const busy = useRef(false);
   const feed = useRef<HTMLDivElement>(null);
@@ -120,8 +119,6 @@ export default function ScrollPage({ account }: { account?: DestinyAccount }) {
             build={b}
             near={Math.abs(i - active) < 2}
             active={i === active}
-            sound={sound}
-            onSound={() => setSound(!sound)}
             onVote={(v) => setBuilds((old) => old.map((x) => (x.id === b.id ? { ...x, ...v } : x)))}
           />
         ))}
@@ -152,21 +149,22 @@ function Slide({
   build,
   near,
   active,
-  sound,
-  onSound,
   onVote,
 }: {
   build: Build;
   near: boolean;
   active: boolean;
-  sound: boolean;
-  onSound: () => void;
   onVote: (v: Votes) => void;
 }) {
   const defs = useItemDefs();
   const store = useSelector(currentStoreSelector);
   const video = youtube(build.video);
   const items = cardItems(defs, build);
+  const [playing, setPlaying] = useState(false);
+  if (playing && !active) {
+    // Coming back shows the picture again
+    setPlaying(false);
+  }
   const art = buildArt(defs, build);
 
   return (
@@ -182,10 +180,22 @@ function Slide({
       )}
       {video && (
         <div className={clsx(styles.video, video.tall && styles.tall)}>
-          {active ? (
-            <VideoFrame key={String(sound)} video={video} title={build.title} muted={!sound} />
+          {playing ? (
+            <VideoFrame video={video} title={build.title} />
           ) : (
-            near && <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" />
+            near && (
+              <button
+                type="button"
+                data-sound="none"
+                aria-label={`Play the video for ${build.title}`}
+                onClick={() => setPlaying(true)}
+              >
+                <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" />
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 3v18l15-9z" />
+                </svg>
+              </button>
+            )
           )}
         </div>
       )}
@@ -230,11 +240,6 @@ function Slide({
             >
               {store ? 'Save as loadout' : 'Save and equip'}
             </button>
-            {video && (
-              <button type="button" className="dim-button" aria-pressed={sound} onClick={onSound}>
-                {sound ? 'Mute' : 'Sound on'}
-              </button>
-            )}
           </div>
         </div>
       </div>

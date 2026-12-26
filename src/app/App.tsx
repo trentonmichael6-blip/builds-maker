@@ -47,6 +47,9 @@ const Debug = lazy(
 const Privacy = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Privacy'),
 );
+const Terms = lazy(
+  () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Terms'),
+);
 const ShortLink = lazy(() => import(/* webpackChunkName: "short-link" */ 'app/traffic/ShortLink'));
 const OverlayPage = lazy(() => import(/* webpackChunkName: "overlay" */ 'app/overlay/OverlayPage'));
 const BugPage = lazy(() => import(/* webpackChunkName: "bug" */ 'app/bugs/BugPage'));
@@ -121,6 +124,14 @@ export default function App() {
                   element={
                     <ErrorBoundary name="privacy" key="privacy">
                       <Privacy />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="terms"
+                  element={
+                    <ErrorBoundary name="terms" key="terms">
+                      <Terms />
                     </ErrorBoundary>
                   }
                 />

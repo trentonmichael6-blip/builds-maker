@@ -91,8 +91,10 @@ use Bungie's live item list, so new items can make one fail without any change h
   `server/src/public/` are picked up by themselves.
 - The server runs on Cloudflare's free plan: about 10 ms of CPU and 50 outside requests per call. Keep
   batches small.
-- New per-person data has to be removed when someone deletes everything they posted, and listed on the
-  privacy page.
+- Any change to what we store, where it goes or how long it stays must update the Privacy page
+  (`src/app/shell/Privacy.tsx`) and its date in the same commit. That covers database tables, browser
+  storage, new outside services and logs. New per-person data also goes in the download and the erase
+  (`server/src/account.js`), and in the test that looks for anything left behind.
 - Addresses that end in a number, like `/ep12`, are short links. Don't give a page such a name.
 - Jest's stand-in for `crypto.getRandomValues` only gives 0 to 255. Tests of random picks need Node's
   `webcrypto`.
@@ -114,7 +116,8 @@ Site:
 - The owner's name and channel come from the database, never from the code.
 - Only the person who posted a build can edit it.
 - No starter or made-up builds. Every build on the site comes from a real person.
-- Only YouTube videos play on a build's page, and only creators can add a video.
+- Only YouTube videos play on a build's page, and only creators can add a video. YouTube's player loads
+  only after someone presses play.
 - Loadouts keep working with DIM.
 
 Builds made for the owner:

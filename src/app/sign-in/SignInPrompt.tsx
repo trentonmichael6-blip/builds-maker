@@ -51,6 +51,10 @@ export default function SignInPrompt() {
           comment, post builds, and save and equip them on your own characters.
         </p>
         <SignInLink />
+        <p>
+          By signing in, you agree to the <Link to="/terms">Terms and Rules</Link>. The{' '}
+          <Link to="/privacy">Privacy</Link> page says what we store.
+        </p>
       </div>
     </Sheet>
   );

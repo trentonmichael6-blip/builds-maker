@@ -67,6 +67,7 @@ form.set(
 const modules = [
   'worker.js',
   'rank.js',
+  'account.js',
   'sync.js',
   'setups.js',
   'notify.js',

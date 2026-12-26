@@ -1,0 +1,52 @@
+.data {
+  margin: 12px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}
+
+.link {
+  color: var(--theme-accent-primary);
+  text-decoration: underline;
+}
+
+.confirm {
+  margin: 12px 0;
+  padding: 16px;
+  border-left: 3px solid #ff6b5e;
+  background: rgb(0, 0, 0, 0.35);
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  label {
+    display: block;
+    margin: 12px 0 16px;
+    line-height: 1.5;
+  }
+}
+
+.danger {
+  border: 0;
+  background: #c23b30;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}

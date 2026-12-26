@@ -27,5 +27,5 @@ export function youtube(link: string | undefined): Video | undefined {
   return id && /^[\w-]{11}$/.test(id) ? { id, tall: path[0] === 'shorts' } : undefined;
 }
 
-export const embedUrl = (v: Video, autoplay: boolean, muted = false) =>
-  `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1${autoplay ? '&autoplay=1' : ''}${muted ? '&mute=1' : ''}`;
+export const embedUrl = (v: Video, autoplay: boolean) =>
+  `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1${autoplay ? '&autoplay=1' : ''}`;

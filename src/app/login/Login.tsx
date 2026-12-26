@@ -106,11 +106,14 @@ export default function Login() {
         </section>
       )}
       <p>
+        By signing in, you agree to the <Link to="/terms">Terms and Rules</Link>. The{' '}
+        <Link to="/privacy">Privacy</Link> page says what we store.
+      </p>
+      <p>
         <Link to="/builds">Look at builds without signing in</Link>
       </p>
       <section className={styles.section}>
-        <ExternalLink href={loginHelpLink}>{t('Views.Login.LearnMore')}</ExternalLink> |{' '}
-        <Link to="/privacy">Privacy Policy</Link>
+        <ExternalLink href={loginHelpLink}>{t('Views.Login.LearnMore')}</ExternalLink>
       </section>
     </div>
   );

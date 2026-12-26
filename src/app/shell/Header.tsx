@@ -162,6 +162,12 @@ export default function Header() {
           Report a bug
         </NavLink>
       )}
+      <NavLink to="/terms" className={navLinkClassName}>
+        Terms and Rules
+      </NavLink>
+      <NavLink to="/privacy" className={navLinkClassName}>
+        Privacy
+      </NavLink>
       {$SUPPORT_URL && (
         <NavLink to="/support" className={navLinkClassName}>
           Support the site

@@ -610,6 +610,9 @@ export default function SettingsPage() {
           {$featureFlags.wishLists && <WishListSettings />}
 
           <SyncSettings />
+          <p>
+            <Link to="/privacy#your-data">Download or delete all your data</Link>
+          </p>
 
           <ErrorBoundary name="StorageSettings">
             <DimApiSettings />
