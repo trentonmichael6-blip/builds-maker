@@ -2,7 +2,7 @@ import { DestinyAccount } from 'app/accounts/destiny-account';
 import { VideoFrame } from 'app/community/VideoEmbed';
 import VoteBox from 'app/community/VoteBox';
 import { communityOnline, listBuilds, starterBuilds } from 'app/community/client';
-import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from 'app/community/share-loadout';
+import { cardItems, toLoadout } from 'app/community/share-loadout';
 import { Build, Votes } from 'app/community/types';
 import { youtube } from 'app/community/video';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
@@ -10,12 +10,11 @@ import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { currentStoreSelector } from 'app/inventory/selectors';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
-import { useD2Definitions } from 'app/manifest/selectors';
-import { usePageReady } from 'app/sign-in/page-ready';
+import { useItemDefs } from 'app/sign-in/lite-defs';
+import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
-import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -25,11 +24,11 @@ import * as styles from './Scroll.m.scss';
 /** One build per screen. Swipe, scroll or use the arrow keys. */
 export default function ScrollPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Scroll builds');
-  const defs = usePageReady(account);
   const [builds, setBuilds] = useState<Build[]>(communityOnline ? [] : starterBuilds);
   const [more, setMore] = useState(communityOnline);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
+  const defs = usePageReady(account, 'cards', gearIn(builds.slice(0, active + 4)));
   const [sound, setSound] = useState(false);
   const page = useRef(0);
   const busy = useRef(false);
@@ -155,14 +154,10 @@ function Slide({
   onSound: () => void;
   onVote: (v: Votes) => void;
 }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
   const store = useSelector(currentStoreSelector);
   const video = youtube(build.video);
-  const items = [...weaponBuckets, ...armorBuckets]
-    .map((b) => build.loadout.equipped.find((i) => bucketOf(defs, i.hash) === b)?.hash)
-    .filter((h) => h !== undefined)
-    .map((h) => defs.InventoryItem.get(h))
-    .filter((d) => d.itemType === 3 || d.inventory?.tierType === TierType.Exotic);
+  const items = cardItems(defs, build);
 
   return (
     <article className={styles.slide} aria-label={build.title}>
@@ -184,12 +179,10 @@ function Slide({
           <p>{build.summary}</p>
           <div className={clsx(styles.items, video && styles.small)}>
             {near &&
-              items.map((d) => (
-                <span key={d.hash}>
-                  <span className="item">
-                    <DefItemIcon itemDef={d} />
-                  </span>
-                  {!video && <span>{d.displayProperties.name}</span>}
+              items.map((d, i) => (
+                <span key={d?.hash ?? i}>
+                  <span className="item">{d && <DefItemIcon itemDef={d} />}</span>
+                  {!video && <span>{d?.displayProperties.name}</span>}
                 </span>
               ))}
           </div>

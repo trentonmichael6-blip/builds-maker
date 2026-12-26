@@ -1,17 +1,33 @@
+import { hasValidAuthTokens } from 'app/bungie-api/oauth-tokens';
 import ErrorBoundary from 'app/dim-ui/ErrorBoundary';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
+import { noop } from 'app/utils/functions';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 
-const BuildsPage = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/BuildsPage'));
+const loadBuilds = () => import(/* webpackChunkName: "builds" */ 'app/community/BuildsPage');
+const loadScroll = () => import(/* webpackChunkName: "scroll" */ 'app/scroll/ScrollPage');
+const loadSetups = () => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage');
+const BuildsPage = lazy(loadBuilds);
 const BuildPage = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/BuildPage'));
 const CreatorPage = lazy(
   () => import(/* webpackChunkName: "builds" */ 'app/community/CreatorPage'),
 );
-const ScrollPage = lazy(() => import(/* webpackChunkName: "scroll" */ 'app/scroll/ScrollPage'));
+const ScrollPage = lazy(loadScroll);
 const ChallengePage = lazy(
   () => import(/* webpackChunkName: "challenge" */ 'app/challenge/ChallengePage'),
 );
-const SetupsPage = lazy(() => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage'));
+const SetupsPage = lazy(loadSetups);
+
+if (!hasValidAuthTokens()) {
+  // Start on the page's code now, while the app is still loading its translations
+  const path = window.location.pathname;
+  const load = path.includes('/scroll')
+    ? loadScroll
+    : path.includes('/setups')
+      ? loadSetups
+      : loadBuilds;
+  load().catch(noop); // the page shows any error when it gets there
+}
 
 /** What people can look at without signing in. Everything else sends them to sign in. */
 export default function PublicPages() {

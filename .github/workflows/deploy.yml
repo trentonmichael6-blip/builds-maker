@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Pick up new items from Bungie every day, half an hour after the daily reset
+  schedule:
+    - cron: '30 17 * * *'
 
 permissions:
   contents: read
@@ -22,6 +25,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Scheduled runs don't fill in github.event.repository
+      - run: echo "REPO_NAME=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
       - name: Check the Bungie keys are set
         env:
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
@@ -46,7 +51,7 @@ jobs:
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           ADMIN_ID: ${{ vars.ADMIN_ID || '35421148' }}
           SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
-          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
           # Optional codes from Google Search Console and Bing Webmaster Tools. See server/SEARCH.md
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
@@ -58,7 +63,7 @@ jobs:
           fi
       - name: Build
         env:
-          PUBLIC_PATH: /${{ github.event.repository.name }}/
+          PUBLIC_PATH: /${{ env.REPO_NAME }}/
           VERSION: 0.1.${{ github.run_number }}
           PR_BUILD: '1'
           BUILDS_API_URL: ${{ steps.api.outputs.url }}
@@ -67,11 +72,28 @@ jobs:
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           WEB_OAUTH_CLIENT_ID: ${{ secrets.WEB_OAUTH_CLIENT_ID }}
           WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}
+          LIVE: https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
         run: |
+          # The daily run only refreshes items. Keep the live version number and build time, so
+          # the code comes out the same and nobody's open page reloads for it.
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && curl -fsS "${LIVE}version.json" -o /tmp/live.json; then
+            VERSION=$(jq -r '.version // empty' /tmp/live.json)
+            BUILD_TIME=$(jq -r '.buildTime // empty' /tmp/live.json)
+            export VERSION="${VERSION:-0.1.$GITHUB_RUN_NUMBER}" BUILD_TIME
+          fi
           pnpm build:release
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
           find dist -name '*.map' -delete
+      # After the build, so the app doesn't store all of it for offline use. Never fails the deploy.
+      - name: Make the small item database
+        env:
+          WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
+        timeout-minutes: 10
+        continue-on-error: true
+        run: >-
+          node --max-old-space-size=6000 scripts/lite-manifest.mjs --previous
+          https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/lite/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

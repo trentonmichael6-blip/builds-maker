@@ -2,8 +2,8 @@ import { itemConstants } from 'app/destiny2/d2-definitions';
 import { bungieBackgroundStyle, bungieBackgroundStyles } from 'app/dim-ui/BungieImage';
 import BucketIcon from 'app/dim-ui/svgs/BucketIcon';
 import { getBucketSvgIcon } from 'app/dim-ui/svgs/itemCategory';
-import { useD2Definitions } from 'app/manifest/selectors';
 import { d2MissingIcon, ItemRarityMap, ItemRarityName } from 'app/search/d2-known-values';
+import { useItemDefs } from 'app/sign-in/lite-defs';
 import { compact } from 'app/utils/collections';
 import { errorLog } from 'app/utils/log';
 import { isArmorArchetypePlug, isModCostVisible } from 'app/utils/socket-utils';
@@ -236,7 +236,7 @@ export function DefItemIcon({
   className?: string;
   borderless?: boolean;
 }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
   if (!itemDef) {
     errorLog('temp-deficon', new Error('DefItemIcon was called with a missing def'));
     return null;

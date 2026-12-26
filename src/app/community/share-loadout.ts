@@ -5,8 +5,10 @@ import {
   convertDimLoadoutToApiLoadout,
 } from 'app/loadout/loadout-type-converters';
 import { Loadout } from 'app/loadout/loadout-types';
+import { PublicDefs } from 'app/sign-in/lite-defs';
 import { isKillTrackerSocket } from 'app/utils/item-utils';
 import { getSocketsByIndexes, getWeaponSockets } from 'app/utils/socket-utils';
+import { TierType } from 'bungie-api-ts/destiny2';
 import { BucketHashes } from 'data/d2/generated-enums';
 import { Build, Rolls, SharedLoadout } from './types';
 
@@ -24,8 +26,24 @@ export const armorBuckets: number[] = [
 ];
 const buildBuckets = [...weaponBuckets, ...armorBuckets, BucketHashes.Subclass as number];
 
-export function bucketOf(defs: D2ManifestDefinitions, hash: number) {
+export function bucketOf(defs: PublicDefs, hash: number) {
   return defs.InventoryItem.getOptional(hash)?.inventory?.bucketTypeHash ?? 0;
+}
+
+/**
+ * The weapons and exotic armor in a build, in slot order. While they load, it's empty spots, so
+ * the page doesn't jump when the pictures arrive.
+ */
+export function cardItems(defs: PublicDefs, build: Build) {
+  const { equipped } = build.loadout;
+  if (equipped.some((i) => defs.isLoading?.(i.hash))) {
+    return [undefined, undefined, undefined, undefined];
+  }
+  return [...weaponBuckets, ...armorBuckets]
+    .map((bucket) => equipped.find((i) => bucketOf(defs, i.hash) === bucket))
+    .filter((i) => i !== undefined)
+    .map((i) => defs.InventoryItem.get(i.hash))
+    .filter((d) => d.itemType === 3 || d.inventory?.tierType === TierType.Exotic);
 }
 
 /** Turn someone's own loadout into one that is safe and useful to share. */

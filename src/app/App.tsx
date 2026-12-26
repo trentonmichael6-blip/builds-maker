@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { useSelector } from 'react-redux';
 import { Navigate, Route, Routes } from 'react-router';
 import * as styles from './App.m.scss';
+import { hasValidAuthTokens } from './bungie-api/oauth-tokens';
 import Developer from './developer/Developer';
 import AutoRefresh from './dim-ui/AutoRefresh';
 import ClickOutsideRoot from './dim-ui/ClickOutsideRoot';
@@ -17,7 +18,6 @@ import { t } from './i18next-t';
 import Login from './login/Login';
 import NotificationsContainer from './notifications/NotificationsContainer';
 import DefaultAccount from './shell/DefaultAccount';
-import Destiny from './shell/Destiny';
 import GATracker from './shell/GATracker';
 import Header from './shell/Header';
 import ScrollToTop from './shell/ScrollToTop';
@@ -25,6 +25,14 @@ import SneakyUpdates from './shell/SneakyUpdates';
 import PublicPages from './sign-in/PublicPages';
 import SignInPrompt from './sign-in/SignInPrompt';
 import Sounds from './sounds/Sounds';
+import { noop } from './utils/functions';
+
+// Everything that needs someone's gear. People looking around signed out don't download it.
+const loadDestiny = () => import(/* webpackChunkName: "destiny" */ './shell/Destiny');
+const Destiny = lazy(loadDestiny);
+if (hasValidAuthTokens()) {
+  loadDestiny().catch(noop); // the page shows any error when it gets there
+}
 
 const WhatsNew = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './whats-new/WhatsNew'),

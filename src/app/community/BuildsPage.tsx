@@ -5,19 +5,18 @@ import { Marks } from 'app/challenge/Marks';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
-import { useD2Definitions } from 'app/manifest/selectors';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
-import { usePageReady } from 'app/sign-in/page-ready';
+import { useItemDefs } from 'app/sign-in/lite-defs';
+import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
-import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import * as styles from './Community.m.scss';
 import VoteBox from './VoteBox';
 import { communityOnline, listBuilds, starterBuilds, useDrafts, useSession } from './client';
-import { armorBuckets, bucketOf, weaponBuckets } from './share-loadout';
+import { cardItems } from './share-loadout';
 import { Build, Mode, Sort, Votes, modes } from './types';
 import { youtube } from './video';
 
@@ -31,7 +30,6 @@ const sorts: { key: Sort; name: string }[] = [
 
 export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Builds');
-  const defs = usePageReady(account);
   const session = useSession();
   const [drafts] = useDrafts();
   const [tab, setTab] = useState<'all' | 'following' | 'mine'>('all');
@@ -43,6 +41,12 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ builds: Build[]; more: boolean }>();
   const [error, setError] = useState('');
+  // Searching also looks at the armor names of the builds that ship with the site
+  const defs = usePageReady(
+    account,
+    q ? 'items' : 'cards',
+    gearIn(q ? starterBuilds : [...(data?.builds ?? []), ...starterBuilds]),
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -195,7 +199,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
       {error && <p className={styles.notice}>{error}</p>}
       {!data && <p>Loading builds…</p>}
       <div className={styles.list}>
-        {[...(data?.builds ?? []), ...local].map((b) => (
+        {(data ? [...data.builds, ...local] : []).map((b) => (
           <BuildCard key={b.id} build={b} onVote={onVote(b.id)} />
         ))}
       </div>
@@ -239,12 +243,8 @@ function Toggle({
 }
 
 export function BuildCard({ build: b, onVote }: { build: Build; onVote: (v: Votes) => void }) {
-  const defs = useD2Definitions()!;
-  const icons = [...weaponBuckets, ...armorBuckets]
-    .map((bucket) => b.loadout.equipped.find((i) => bucketOf(defs, i.hash) === bucket))
-    .filter((i) => i !== undefined)
-    .map((i) => defs.InventoryItem.get(i.hash))
-    .filter((d) => d.itemType === 3 || d.inventory?.tierType === TierType.Exotic);
+  const defs = useItemDefs();
+  const icons = cardItems(defs, b);
   return (
     <article className={styles.card}>
       <VoteBox build={b} onChange={onVote} />
@@ -268,9 +268,9 @@ export function BuildCard({ build: b, onVote }: { build: Build; onVote: (v: Vote
         </span>
       </Link>
       <div className={styles.cardIcons}>
-        {icons.map((d) => (
-          <div className="item" key={d.hash} title={d.displayProperties.name}>
-            <DefItemIcon itemDef={d} />
+        {icons.map((d, i) => (
+          <div className="item" key={d?.hash ?? i} title={d?.displayProperties.name}>
+            {d && <DefItemIcon itemDef={d} />}
           </div>
         ))}
       </div>

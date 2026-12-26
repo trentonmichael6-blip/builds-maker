@@ -7,7 +7,7 @@ import {
   precacheAndRoute,
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { CacheFirst } from 'workbox-strategies';
+import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 
 self.__precacheManifest = self.__WB_MANIFEST.concat(self.__precacheManifest || []);
 
@@ -34,6 +34,18 @@ registerRoute(
     ],
   }),
   'GET',
+);
+
+// The small item database is refreshed daily. Show what we have and update it for next time.
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.includes('/lite/'),
+  new StaleWhileRevalidate({
+    cacheName: 'lite',
+    plugins: [
+      new ExpirationPlugin({ maxEntries: 400 }),
+      new CacheableResponsePlugin({ statuses: [200] }),
+    ],
+  }),
 );
 
 // Since we're a single page app, route all navigation to /index.html

@@ -60,7 +60,11 @@ export default function registerServiceWorker() {
     return;
   }
 
-  window.addEventListener('load', () => {
+  window.addEventListener('load', async () => {
+    if (!navigator.serviceWorker.controller) {
+      // First visit. The worker downloads the whole app for later, so let the page finish first.
+      await delay(10 * 1000);
+    }
     navigator.serviceWorker
       .register(`${$PUBLIC_PATH}service-worker.js`, { scope: $PUBLIC_PATH })
       .then((registration) => {

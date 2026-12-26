@@ -184,6 +184,11 @@ export function getDefinitions(force = false): ThunkResult<D2ManifestDefinitions
  */
 export let itemConstants: DestinyInventoryItemConstantsDefinition | undefined;
 
+/** For pages that show items without loading the manifest */
+export function setItemConstants(constants: DestinyInventoryItemConstantsDefinition) {
+  itemConstants ??= constants;
+}
+
 export function buildDefinitionsFromManifest(db: AllDestinyManifestComponents) {
   enhanceDBWithFakeEntries(db);
   const defs: { [table: string]: any; isDestiny2: true } = {

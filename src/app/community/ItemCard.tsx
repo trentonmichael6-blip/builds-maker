@@ -1,7 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import BungieImage from 'app/dim-ui/BungieImage';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
-import { useD2Definitions } from 'app/manifest/selectors';
+import { useItemDefs } from 'app/sign-in/lite-defs';
 import { OwnState } from 'app/wishlist-tab/wishlist';
 import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
@@ -10,10 +10,12 @@ import { Roll } from './types';
 
 /** The perks or stats to look for. */
 export function RollText({ roll }: { roll: Roll }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
   const stats = Object.entries(roll.stats ?? {})
     .sort((a, b) => b[1] - a[1])
-    .map(([h, v]) => `${v} ${defs.Stat.get(parseInt(h, 10))?.displayProperties.name}`);
+    .map(
+      ([h, v]) => `${v} ${defs.Stat.getOptional(parseInt(h, 10))?.displayProperties.name ?? ''}`,
+    );
   return (
     <>
       {roll.perks && roll.perks.length > 0 && (
@@ -50,7 +52,7 @@ export default function ItemCard({
   children?: React.ReactNode;
   onClick: () => void;
 }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
   const def = defs.InventoryItem.getOptional(hash);
   if (!def) {
     return null;
