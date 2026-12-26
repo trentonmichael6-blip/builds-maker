@@ -21,8 +21,22 @@
     border: 1px solid #46535f;
   }
 
+  .tall {
+    width: auto;
+    max-width: 100%;
+    height: min(62vh, 960px);
+    object-fit: contain;
+    object-position: left;
+    border: 0;
+  }
+
   p {
     margin: 0;
+  }
+
+  // Close to the size of the picture, so the sheet doesn't jump
+  .waiting {
+    min-height: min(56vw, 300px);
   }
 
   :global(.dim-button) {

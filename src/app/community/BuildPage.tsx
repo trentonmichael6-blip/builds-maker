@@ -281,6 +281,9 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
           Share
         </button>
+        <Link className="dim-button" to={`../show/${build.id}${wish ? '?wishlist=1' : ''}`}>
+          Recording view
+        </Link>
         {account && (
           <Link className="dim-button" to={`../matches?build=${build.id}`}>
             Test it
