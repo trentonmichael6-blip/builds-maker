@@ -26,6 +26,7 @@ import {
   onPost,
   onVotes,
 } from './notify.js';
+import { dimLink } from './dimlink.js';
 import { buildPage, missingPage } from './page.js';
 import { best, hot } from './rank.js';
 import { parseSetup, setupOut } from './setups.js';
@@ -270,6 +271,9 @@ async function handle(req, env) {
   }
   if (root === 'owner' && m === 'GET') {
     return overview(ctx);
+  }
+  if (root === 'dimlink' && m === 'GET') {
+    return dimLink(url.searchParams.get('url'), req.headers.get('CF-Connecting-IP') ?? '', Fail);
   }
 
   if (root === 'auth' && m === 'POST') {

@@ -42,19 +42,19 @@ export const statHashes: Record<StatName, StatHashes> = {
 };
 const statEntries = Object.entries(statHashes) as [StatName, number][];
 
-const weaponSlotFor: Record<number, WeaponSlot> = {
+export const weaponSlotFor: Record<number, WeaponSlot> = {
   [BucketHashes.KineticWeapons]: 'kinetic',
   [BucketHashes.EnergyWeapons]: 'energy',
   [BucketHashes.PowerWeapons]: 'power',
 };
-const armorSlotFor: Record<number, ArmorSlot> = {
+export const armorSlotFor: Record<number, ArmorSlot> = {
   [BucketHashes.Helmet]: 'helmet',
   [BucketHashes.Gauntlets]: 'arms',
   [BucketHashes.ChestArmor]: 'chest',
   [BucketHashes.LegArmor]: 'legs',
   [BucketHashes.ClassArmor]: 'classItem',
 };
-const elementNames: Partial<Record<DamageType, string>> = {
+export const elementNames: Partial<Record<DamageType, string>> = {
   [DamageType.Kinetic]: 'kinetic',
   [DamageType.Arc]: 'arc',
   [DamageType.Thermal]: 'solar',
@@ -133,7 +133,7 @@ function armorFacts(defs: D2ManifestDefinitions, item: DimItem): Armor {
   };
 }
 
-function plugKind(categoryHash: number, identifier: string): PlugKind | undefined {
+export function plugKind(categoryHash: number, identifier: string): PlugKind | undefined {
   if (aspectSocketCategoryHashes.includes(categoryHash)) {
     return 'aspect';
   }

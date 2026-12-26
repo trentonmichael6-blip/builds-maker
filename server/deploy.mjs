@@ -68,6 +68,7 @@ for (const f of [
   'setups.js',
   'notify.js',
   'challenge.js',
+  'dimlink.js',
 ]) {
   form.set(
     f,

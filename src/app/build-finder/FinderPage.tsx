@@ -14,12 +14,15 @@ import {
 import { useLoadStores } from 'app/inventory/store/hooks';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { convertToLoadoutItem, newLoadout } from 'app/loadout-drawer/loadout-utils';
+import { Loadout } from 'app/loadout/loadout-types';
 import { useD2Definitions } from 'app/manifest/selectors';
+import { PostState } from 'app/post/source';
 import { usePageTitle } from 'app/utils/hooks';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router';
 import * as styles from './Finder.m.scss';
 import {
   Armor,
@@ -384,6 +387,7 @@ function BuildView({
     () => pickMods(defs, picks, allItems, mode, unlocked),
     [defs, picks, allItems, mode, unlocked],
   );
+  const navigate = useNavigate();
   const why = explain(picks, anchor);
   const sets = activeSets(picks.armor);
   const lead = [...Object.values(picks.weapons), ...Object.values(picks.armor)].find(
@@ -405,7 +409,7 @@ function BuildView({
     modCounts.set(m, (modCounts.get(m) ?? 0) + 1);
   }
 
-  const save = () => {
+  const made = (): Loadout => {
     const items = Object.values({ ...picks.weapons, ...picks.armor }).flatMap((x) => {
       const item = itemById.get(x.id);
       return item ? [convertToLoadoutItem(item, true)] : [];
@@ -419,16 +423,15 @@ function BuildView({
         ),
       });
     }
-    editLoadout(
-      {
-        ...newLoadout(name, items, classType),
-        notes: why.join('\n'),
-        parameters: { mods: loadoutModHashes(mods), exoticArmorHash: exotic?.hash },
-      },
-      storeId,
-      { fromExternal: true },
-    );
+    return {
+      ...newLoadout(name, items, classType),
+      parameters: { mods: loadoutModHashes(mods), exoticArmorHash: exotic?.hash },
+    };
   };
+  const save = () =>
+    editLoadout({ ...made(), notes: why.join('\n') }, storeId, { fromExternal: true });
+  const postThis = () =>
+    navigate('../builds/new', { state: { post: made(), mode } satisfies PostState });
 
   const actions = (slot: Slot, thing: string) => (
     <span className={styles.actions}>
@@ -508,6 +511,9 @@ function BuildView({
           </button>
           <button type="button" className={clsx('dim-button', styles.primary)} onClick={save}>
             Save as loadout
+          </button>
+          <button type="button" className="dim-button" onClick={postThis}>
+            Post this
           </button>
         </span>
       </div>
