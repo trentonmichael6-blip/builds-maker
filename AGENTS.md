@@ -29,6 +29,9 @@ computer, inventory data, keys or tokens.
   - Channel: `wheel` (the Exotic Wheel), `traffic` (the owner's videos on the home pages, short links,
     totals, creators' videos), `episode` (text for a video's page), `show` (a build with no menus, for
     recording)
+  - Recording and viewers: `overlay` (a see-through page for OBS, fed by the test sessions in `matches`),
+    `thumbnail`, `versions` (what changed in each version of a build), `ideas` (builds people want the
+    owner to play), `beat` (a score to beat, checked with Bungie), `bugs` (bug reports)
   - Site: `sign-in`, `sync`, `notify`, `owner`, `sounds`
 - `src/app/shell/`: header, bottom bar, privacy page, and `Destiny.tsx`, which has the signed-in routes.
 - `server/`: the community server, a Cloudflare Worker with a D1 database.
@@ -103,6 +106,10 @@ Site:
 - The wheel's pick is fair and made before it moves. Only the owner's spin can become a challenge.
 - The owner can enter a challenge but never places. Ties: more upvotes, then who entered first.
 - Scores for tested builds stay private until the week has a video link, so the site spoils nothing.
+- Scores to beat come from Bungie's match reports, never typed in. Tries need the same mode, a full
+  match, and one played after the score was set.
+- Bug reports hold no account, address or name. The browser and the server both clean them.
+- A picture someone adds in the thumbnail maker never leaves their browser.
 - Visits and clicks are counted as totals only. Never store anything about one visitor.
 - The owner's name and channel come from the database, never from the code.
 - Only the person who posted a build can edit it.

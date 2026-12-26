@@ -14,7 +14,9 @@ export default function Privacy() {
       <p>You sign in on Bungie.net. Builds Maker never sees your password.</p>
       <p>
         Your sign-in token, loadouts, tags, scores, wishlist, match log and settings are stored in
-        this browser. There are no ads, and nothing keeps track of what you look at.
+        this browser. There are no ads, and nothing keeps track of what you look at. This browser
+        remembers the day of your first visit so it can show a simpler first page. That is never
+        sent anywhere.
       </p>
       <h2>Sync</h2>
       <p>
@@ -64,6 +66,12 @@ export default function Privacy() {
       <p>
         Reports aren&apos;t linked to anyone. That is why &quot;Delete everything I posted&quot;
         can&apos;t find and remove yours, so leave personal details out.
+      </p>
+      <h2>Scores to beat</h2>
+      <p>
+        If you send in a score to beat someone&apos;s result, the server keeps the match number,
+        your kills, deaths and assists, and when you played. Your name and score show on that build.
+        You can take it off there, and deleting your posts removes it.
       </p>
       <h2>Versions and thumbnails</h2>
       <p>

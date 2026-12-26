@@ -1,7 +1,7 @@
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import { useSession } from 'app/community/client';
 import { sortedStoresSelector } from 'app/inventory/selectors';
-import { MatchLog, emptyLog } from 'app/matches/match-stats';
+import { useLog } from 'app/matches/log';
 import { useLocalSetting } from 'app/utils/local-setting';
 import { useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
@@ -17,7 +17,7 @@ export function useCharacters() {
     [stores],
   );
 }
-export const useMatchLog = () => useLocalSetting<MatchLog>('bm-match-log', emptyLog)[0];
+export const useMatchLog = useLog;
 
 const every = 20 * 60 * 1000;
 
