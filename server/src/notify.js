@@ -7,7 +7,16 @@
  * itself: nothing is written per person.
  */
 const DAY = 86_400_000;
-export const KINDS = ['comment', 'reply', 'follow', 'post', 'votes', 'featured', 'challenge'];
+export const KINDS = [
+  'comment',
+  'reply',
+  'follow',
+  'post',
+  'votes',
+  'featured',
+  'challenge',
+  'tested',
+];
 export const KEEP = 100;
 const KEEP_FOR = 60 * DAY;
 /** Most followers told about one new build, newest first */
@@ -237,7 +246,7 @@ export function group(rows) {
         n: r.n,
         count: 1,
         text: r.text ?? undefined,
-        challenge: r.challenge ? { id: r.ref, title: r.challenge } : undefined,
+        challenge: r.challenge ? { id: r.challenge_id, title: r.challenge } : undefined,
         at: r.created,
         read: Boolean(r.read),
       });
@@ -266,10 +275,13 @@ export async function notes(ctx, key, m) {
     const [s, rows] = await Promise.all([
       state(ctx),
       q(
-        `SELECT n.*, b.title, u.name, substr(c.text, 1, 140) AS text, h.title AS challenge
+        `SELECT n.*, b.title, u.name, substr(c.text, 1, 140) AS text, h.title AS challenge,
+           h.id AS challenge_id
          FROM notes n LEFT JOIN builds b ON b.id = n.build LEFT JOIN users u ON u.id = n.actor
          LEFT JOIN comments c ON n.kind IN ('comment', 'reply') AND c.id = n.ref
-         LEFT JOIN challenges h ON n.kind = 'won' AND h.id = n.ref
+         LEFT JOIN challenges h ON h.id = CASE n.kind WHEN 'won' THEN n.ref
+           -- "challenge:build", since one person can have two builds in a week
+           WHEN 'tested' THEN substr(n.ref, 1, instr(n.ref, ':') - 1) END
          WHERE n.user = ? AND n.n > 0 AND (n.build IS NULL OR b.hidden = 0)
          ORDER BY n.id DESC LIMIT ${KEEP}`,
         me.id,

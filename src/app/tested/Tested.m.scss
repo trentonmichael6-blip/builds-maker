@@ -162,7 +162,7 @@ $gold: #ecd06a;
 .build {
   position: relative;
   display: grid;
-  align-content: end;
+  align-content: start;
   isolation: isolate;
   min-height: 280px;
   padding: 112px 16px 16px;
@@ -247,6 +247,7 @@ $gold: #ecd06a;
 
 .lead {
   grid-column: 1 / -1;
+  align-content: end;
   min-height: 296px;
   padding: 96px 28px 24px;
 
@@ -294,6 +295,273 @@ $gold: #ecd06a;
   }
 }
 
+// One build per line, with its picture on the right
+.flat {
+  min-height: 150px;
+  padding: 18px 150px 16px 128px;
+  align-content: start;
+
+  .art {
+    inset: 0 0 0 auto;
+    width: min(60%, 460px);
+    aspect-ratio: auto;
+
+    &::after {
+      background: linear-gradient(to right, #1a222a, #1a222a66);
+    }
+  }
+
+  .place {
+    top: 20px;
+    left: 20px;
+    font-size: 40px;
+  }
+
+  @media (max-width: 620px) {
+    padding: 70px 14px 14px;
+
+    .place {
+      top: 14px;
+      left: 14px;
+    }
+
+    .art {
+      width: 100%;
+    }
+  }
+}
+
+.score {
+  font-size: 16px;
+  color: #c3ccd4;
+}
+
+.corner .score b {
+  font-size: 40px;
+}
+
+.lead .corner .score b {
+  font-size: 64px;
+}
+
+.verdict {
+  max-width: 60ch;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.lead .verdict {
+  font-size: 19px;
+}
+
+.stats {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.watch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 700;
+  color: var(--theme-accent-primary) !important;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 0 32px;
+  align-items: start;
+
+  @media (max-width: 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.week {
+  margin-top: 16px !important;
+
+  h2 {
+    font-size: 32px;
+  }
+
+  h2 a {
+    color: #fff;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--theme-accent-primary);
+    }
+  }
+}
+
+.older {
+  grid-column: 1;
+
+  .week {
+    margin-top: 40px !important;
+  }
+}
+
+.season {
+  grid-row: span 2;
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: #0b0f14b8;
+
+  &:empty {
+    display: none;
+  }
+
+  ol {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid #ffffff1f;
+    overflow-wrap: anywhere;
+  }
+
+  li > span:nth-child(2) {
+    display: grid;
+  }
+
+  small {
+    font-size: 13px;
+    color: var(--theme-text-secondary);
+  }
+
+  b {
+    font: 700 28px/1 $head;
+    color: $gold;
+  }
+
+  @media (max-width: 1000px) {
+    grid-row: auto;
+  }
+}
+
+.position {
+  font: 700 22px/1 $head;
+}
+
+.dim {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.error {
+  color: #ff8f86;
+}
+
+.primary {
+  font-weight: 700;
+  color: #0b0f14 !important;
+  background-color: var(--theme-accent-primary) !important;
+  text-shadow: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+}
+
+.editor {
+  padding: 16px 18px 18px;
+  background: #0b0f14b8;
+
+  form {
+    display: grid;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  fieldset {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 16px;
+    border: 0;
+    border-bottom: 1px solid #ffffff1f;
+  }
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font: 700 20px/1.2 $head;
+  }
+
+  label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+  }
+}
+
+.page select,
+.editor input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--theme-text);
+  background: #0b0f14;
+  border: 1px solid #46535f;
+}
+
+.page select {
+  width: auto;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.wide {
+  flex: 1 1 260px;
+}
+
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+// Stays in view while something isn't saved, above the phone's tabs
+.unsaved {
+  position: sticky;
+  bottom: 0;
+  background: #0b0f14;
+
+  @media (max-width: 1000px) {
+    bottom: calc(55px + env(safe-area-inset-bottom));
+  }
+}
+
 .more {
   margin-top: 16px;
 
@@ -325,6 +593,7 @@ $gold: #ecd06a;
 
   .lead {
     min-height: 380px;
+    padding-top: 124px;
 
     .place {
       top: 12px;

@@ -26,7 +26,9 @@ export default function BuildRow({
   look,
   label,
   lead,
+  flat,
   corner,
+  verdict,
   children,
 }: {
   build: { id: string; title: string; version: string; classType: number; mode: string };
@@ -36,8 +38,12 @@ export default function BuildRow({
   label: string;
   /** The big one on top */
   lead?: boolean;
+  /** Full width with the picture on the side, for a long list */
+  flat?: boolean;
   /** Points or a score */
   corner?: React.ReactNode;
+  /** Has the owner's own words, which take the place of the author's */
+  verdict?: boolean;
   children?: React.ReactNode;
 }) {
   const defs = useItemDefs();
@@ -45,7 +51,7 @@ export default function BuildRow({
   const art = parts && buildArt(defs, parts);
   return (
     <li
-      className={clsx(styles.build, lead && styles.lead)}
+      className={clsx(styles.build, lead && styles.lead, flat && styles.flat)}
       style={{ '--build': parts ? buildColor(defs, parts) : '#79d5c8' } as React.CSSProperties}
     >
       <div className={styles.art}>
@@ -65,7 +71,7 @@ export default function BuildRow({
             , {classNames[b.classType]}, {b.mode === 'Any' ? 'any activity' : b.mode}
           </span>
         </p>
-        {lead && look?.summary && <p className={styles.summary}>{look.summary}</p>}
+        {lead && !verdict && look?.summary && <p className={styles.summary}>{look.summary}</p>}
         {parts && (
           <div className={styles.icons}>
             {cardItems(defs, parts).map((d, i) => (

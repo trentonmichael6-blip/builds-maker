@@ -313,6 +313,13 @@ $line: #46535f;
   }
 }
 
+// On a card, where the rest of it opens the build
+.mark {
+  position: relative;
+  z-index: 1;
+  color: inherit !important;
+}
+
 .strip {
   display: grid;
   gap: 6px;

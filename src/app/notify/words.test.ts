@@ -40,6 +40,9 @@ test('challenge news leads to the right page', () => {
     'You placed 1st in Gun week with Sunline',
   );
   expect(target(won)).toBe('../challenge/c');
+  const tested = note({ kind: 'tested', challenge });
+  expect(sentence(tested)).toBe('Sunline was tested in the video for Gun week');
+  expect(target(tested)).toBe('../challenge/c');
   expect(target(note({ kind: 'challenge', what: 'results', challenge }))).toBe('../challenge/c');
   expect(target(note({ kind: 'challenge', what: 'start', challenge }))).toBe('../challenge');
 });
