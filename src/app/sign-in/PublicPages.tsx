@@ -6,6 +6,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router';
 
 const loadBuilds = () => import(/* webpackChunkName: "builds" */ 'app/community/BuildsPage');
 const loadScroll = () => import(/* webpackChunkName: "scroll" */ 'app/scroll/ScrollPage');
+const loadChallenge = () =>
+  import(/* webpackChunkName: "challenge" */ 'app/challenge/ChallengePage');
 const loadSetups = () => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage');
 const BuildsPage = lazy(loadBuilds);
 const BuildPage = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/BuildPage'));
@@ -13,9 +15,7 @@ const CreatorPage = lazy(
   () => import(/* webpackChunkName: "builds" */ 'app/community/CreatorPage'),
 );
 const ScrollPage = lazy(loadScroll);
-const ChallengePage = lazy(
-  () => import(/* webpackChunkName: "challenge" */ 'app/challenge/ChallengePage'),
-);
+const ChallengePage = lazy(loadChallenge);
 const SetupsPage = lazy(loadSetups);
 
 if (!hasValidAuthTokens()) {
@@ -25,7 +25,9 @@ if (!hasValidAuthTokens()) {
     ? loadScroll
     : path.includes('/setups')
       ? loadSetups
-      : loadBuilds;
+      : path.includes('/challenge')
+        ? loadChallenge
+        : loadBuilds;
   load().catch(noop); // the page shows any error when it gets there
 }
 

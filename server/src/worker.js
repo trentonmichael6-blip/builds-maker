@@ -16,6 +16,7 @@ import {
   overview,
   settleDue,
 } from './challenge.js';
+import { dimLink } from './dimlink.js';
 import {
   forgetBuild,
   forgetComment,
@@ -26,7 +27,6 @@ import {
   onPost,
   onVotes,
 } from './notify.js';
-import { dimLink } from './dimlink.js';
 import { changesPages, publicChanged } from './public/data.js';
 import { publicPage } from './public/index.js';
 import { best, hot } from './rank.js';

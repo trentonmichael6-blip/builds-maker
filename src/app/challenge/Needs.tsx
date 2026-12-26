@@ -1,7 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the challenge pages share one stylesheet */
 import { classNames } from 'app/community/BuildsPage';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
-import { useD2Definitions } from 'app/manifest/selectors';
+import { useItemDefs } from 'app/sign-in/lite-defs';
 import clsx from 'clsx';
 import * as styles from './Challenge.m.scss';
 import { Challenge } from './client';
@@ -13,7 +13,7 @@ export default function Needs({
 }: {
   challenge: Pick<Challenge, 'items' | 'twists'>;
 }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
   return (
     <ul className={styles.needs}>
       {c.items.map((i) => {
@@ -29,8 +29,8 @@ export default function Needs({
             <span>
               <b>{i.name}</b>
               <span className={styles.dim}>
-                {def?.itemTypeDisplayName}
-                {cls && `, ${cls} only`}. It has to be in the main version of your build.
+                {def && `${def.itemTypeDisplayName}${cls ? `, ${cls} only` : ''}. `}It has to be in
+                the main version of your build.
               </span>
             </span>
           </li>

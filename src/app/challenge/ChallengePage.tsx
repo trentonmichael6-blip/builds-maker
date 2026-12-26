@@ -43,12 +43,16 @@ const points = (e: { up: number; fun: number }) =>
 /** The weekly challenge: this week's rules and entries, then every past winner. */
 export default function ChallengePage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Weekly Challenge');
-  const defs = usePageReady(account);
   const session = useSession();
   const now = useNow();
   const [params, setParams] = useSearchParams();
   const fresh = params.get('enter') ?? undefined;
   const [info, setInfo] = useState<ChallengeInfo>();
+  const defs = usePageReady(
+    account,
+    'cards',
+    (info?.current?.items ?? []).flatMap((i) => i.hashes),
+  );
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(Boolean(fresh));
   const [dialog, confirm] = useConfirm();
