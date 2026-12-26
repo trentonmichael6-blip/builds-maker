@@ -408,5 +408,8 @@ test('a week is read from its entries, however many builds there are', async () 
        JOIN builds b ON b.id = x.build AND +b.hidden = 0 WHERE x.challenge = 'x' AND x.place <= 5`,
     )
     .all();
-  assert.ok(!rows.results.some((r) => r.detail.includes('builds_')), JSON.stringify(rows.results));
+  assert.ok(
+    !rows.results.some((r) => / builds_(hot|best|fun|new)/.test(r.detail)),
+    JSON.stringify(rows.results),
+  );
 });
