@@ -47,7 +47,7 @@ export default function BottomBar({ path }: { path?: string }) {
     return () => document.documentElement.classList.remove('bottom-bar');
   }, []);
   return (
-    <nav className={styles.bar} aria-label="Main pages">
+    <nav data-chrome className={styles.bar} aria-label="Main pages">
       {(path === undefined ? publicTabs : tabs).map((t) => (
         <NavLink
           key={t.to}

@@ -227,3 +227,69 @@ CREATE TABLE IF NOT EXISTS build_stats (
   score REAL NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS build_stats_score ON build_stats (score DESC);
+-- The Exotic Wheel (src/wheel.js). One row per list the owner can edit.
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+-- What the owner found when testing a finished challenge's top 5 (src/tested.js)
+CREATE TABLE IF NOT EXISTS episodes (
+  challenge TEXT PRIMARY KEY,
+  video TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tested (
+  challenge TEXT NOT NULL,
+  build TEXT NOT NULL,
+  pick INTEGER NOT NULL DEFAULT 0,
+  version TEXT NOT NULL,
+  score REAL,
+  verdict TEXT NOT NULL DEFAULT '',
+  start INTEGER,
+  matches INTEGER,
+  wins INTEGER,
+  k INTEGER,
+  d INTEGER,
+  a INTEGER,
+  updated INTEGER NOT NULL,
+  PRIMARY KEY (challenge, build)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS tested_build ON tested (build);
+-- Videos, short links and totals (src/traffic.js)
+CREATE TABLE IF NOT EXISTS channels (
+  user TEXT PRIMARY KEY,
+  channel TEXT NOT NULL,
+  checked INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS videos (
+  owner TEXT NOT NULL,
+  id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  published INTEGER NOT NULL,
+  tall INTEGER NOT NULL DEFAULT 0,
+  manual INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (owner, id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS page_links (
+  user TEXT PRIMARY KEY,
+  links TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS links (
+  slug TEXT PRIMARY KEY,
+  target TEXT NOT NULL,
+  video TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL
+);
+-- Totals per day and nothing about who. kind is 'visit' (a short link) or 'youtube' (a click).
+CREATE TABLE IF NOT EXISTS counts (
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  day INTEGER NOT NULL,
+  n INTEGER NOT NULL,
+  PRIMARY KEY (kind, key, day)
+) WITHOUT ROWID;

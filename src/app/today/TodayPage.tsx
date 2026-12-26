@@ -23,6 +23,7 @@ import { getCharacterProgressions } from 'app/progress/selectors';
 import { createCollectibleFinder } from 'app/records/collectible-matching';
 import { VendorHashes } from 'app/search/d2-known-values';
 import { RootState } from 'app/store/types';
+import HomeTop from 'app/traffic/HomeTop';
 import { usePageTitle } from 'app/utils/hooks';
 import { useLoadVendors } from 'app/vendors/hooks';
 import { characterVendorItemsSelector, vendorsByCharacterSelector } from 'app/vendors/selectors';
@@ -234,6 +235,7 @@ export default function TodayPage({ account }: { account: DestinyAccount }) {
         {minted.getTime() > 0 && `, checked ${minted.toLocaleTimeString([], timeOnly)}`}.
       </p>
 
+      <HomeTop />
       <TrackedGoals />
 
       <section>

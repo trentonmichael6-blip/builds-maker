@@ -4,7 +4,7 @@ import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import clsx from 'clsx';
 import { Suspense } from 'react';
 import { useSelector } from 'react-redux';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import * as styles from './App.m.scss';
 import { hasValidAuthTokens } from './bungie-api/oauth-tokens';
 import Developer from './developer/Developer';
@@ -46,6 +46,7 @@ const Debug = lazy(
 const Privacy = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Privacy'),
 );
+const ShortLink = lazy(() => import(/* webpackChunkName: "short-link" */ 'app/traffic/ShortLink'));
 const Support = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Support'),
 );
@@ -58,6 +59,8 @@ export default function App() {
   const itemQuality = useSelector(settingSelector('itemQuality'));
   const charColMobile = useSelector(settingSelector('charColMobile'));
   const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
+  // Short links like /ep12. They always end in a number, and no page does.
+  const slug = /^\/([a-z][a-z-]{0,18}\d{1,4})\/?$/.exec(useLocation().pathname)?.[1];
   const needsDeveloper = useSelector((state: RootState) => state.accounts.needsDeveloper);
 
   return (
@@ -75,89 +78,93 @@ export default function App() {
         <PageLoading />
         <ErrorBoundary name="DIM Code">
           <Suspense fallback={<ShowPageLoading message={t('Loading.Code')} />}>
-            <Routes>
-              <Route
-                path="about"
-                element={
-                  <ErrorBoundary name="about" key="about">
-                    <About />
-                  </ErrorBoundary>
-                }
-              />
-              <Route path="support" element={<Support />} />
-              <Route
-                path="privacy"
-                element={
-                  <ErrorBoundary name="privacy" key="privacy">
-                    <Privacy />
-                  </ErrorBoundary>
-                }
-              />
-              <Route
-                path="whats-new"
-                element={
-                  <ErrorBoundary name="whatsNew" key="whatsNew">
-                    <WhatsNew />
-                  </ErrorBoundary>
-                }
-              />
-              <Route
-                path="login"
-                element={
-                  <ErrorBoundary name="login" key="login">
-                    {needsLogin ? <Login /> : <Navigate to="/" replace />}
-                  </ErrorBoundary>
-                }
-              />
-              <Route
-                path="settings"
-                element={
-                  <ErrorBoundary name="settings" key="settings">
-                    <SettingsPage />
-                  </ErrorBoundary>
-                }
-              />
-              <Route
-                path="debug"
-                element={
-                  <ErrorBoundary name="debug" key="debug">
-                    <Debug />
-                  </ErrorBoundary>
-                }
-              />
-              {$DIM_FLAVOR === 'dev' && (
+            {slug ? (
+              <ShortLink slug={slug} />
+            ) : (
+              <Routes>
                 <Route
-                  path="developer"
+                  path="about"
                   element={
-                    <ErrorBoundary name="developer" key="developer">
-                      <Developer />
+                    <ErrorBoundary name="about" key="about">
+                      <About />
                     </ErrorBoundary>
                   }
                 />
-              )}
-              {needsLogin ? (
+                <Route path="support" element={<Support />} />
                 <Route
-                  path="*"
+                  path="privacy"
                   element={
-                    $DIM_FLAVOR === 'dev' && needsDeveloper ? (
-                      <Navigate to="/developer" />
-                    ) : (
-                      <PublicPages />
-                    )
+                    <ErrorBoundary name="privacy" key="privacy">
+                      <Privacy />
+                    </ErrorBoundary>
                   }
                 />
-              ) : (
-                <>
-                  <Route path="armory/*" element={<DefaultAccount />} />
-                  <Route path="builds/*" element={<DefaultAccount />} />
-                  <Route path="creators/*" element={<DefaultAccount />} />
-                  <Route path="guns/*" element={<DefaultAccount />} />
-                  <Route path="challenge" element={<DefaultAccount />} />
-                  <Route path=":membershipId/:destinyVersion/*" element={<Destiny />} />
-                  <Route path="*" element={<DefaultAccount />} />
-                </>
-              )}
-            </Routes>
+                <Route
+                  path="whats-new"
+                  element={
+                    <ErrorBoundary name="whatsNew" key="whatsNew">
+                      <WhatsNew />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="login"
+                  element={
+                    <ErrorBoundary name="login" key="login">
+                      {needsLogin ? <Login /> : <Navigate to="/" replace />}
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <ErrorBoundary name="settings" key="settings">
+                      <SettingsPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="debug"
+                  element={
+                    <ErrorBoundary name="debug" key="debug">
+                      <Debug />
+                    </ErrorBoundary>
+                  }
+                />
+                {$DIM_FLAVOR === 'dev' && (
+                  <Route
+                    path="developer"
+                    element={
+                      <ErrorBoundary name="developer" key="developer">
+                        <Developer />
+                      </ErrorBoundary>
+                    }
+                  />
+                )}
+                {needsLogin ? (
+                  <Route
+                    path="*"
+                    element={
+                      $DIM_FLAVOR === 'dev' && needsDeveloper ? (
+                        <Navigate to="/developer" />
+                      ) : (
+                        <PublicPages />
+                      )
+                    }
+                  />
+                ) : (
+                  <>
+                    <Route path="armory/*" element={<DefaultAccount />} />
+                    <Route path="builds/*" element={<DefaultAccount />} />
+                    <Route path="creators/*" element={<DefaultAccount />} />
+                    <Route path="guns/*" element={<DefaultAccount />} />
+                    <Route path="challenge" element={<DefaultAccount />} />
+                    <Route path=":membershipId/:destinyVersion/*" element={<Destiny />} />
+                    <Route path="*" element={<DefaultAccount />} />
+                  </>
+                )}
+              </Routes>
+            )}
           </Suspense>
         </ErrorBoundary>
         <NotificationsContainer />

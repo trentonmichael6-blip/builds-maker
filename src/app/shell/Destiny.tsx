@@ -96,6 +96,13 @@ const ChallengePage = lazy(
 const NotificationsPage = lazy(
   () => import(/* webpackChunkName: "notifications" */ 'app/notify/NotificationsPage'),
 );
+const ResultsPage = lazy(
+  () => import(/* webpackChunkName: "challenge" */ 'app/tested/ResultsPage'),
+);
+const TestedPage = lazy(() => import(/* webpackChunkName: "tested" */ 'app/tested/TestedPage'));
+const WheelPage = lazy(() => import(/* webpackChunkName: "wheel" */ 'app/wheel/WheelPage'));
+const EpisodePage = lazy(() => import(/* webpackChunkName: "episode" */ 'app/episode/EpisodePage'));
+const ShowPage = lazy(() => import(/* webpackChunkName: "show" */ 'app/show/ShowPage'));
 const OwnerPage = lazy(() => import(/* webpackChunkName: "owner" */ 'app/owner/OwnerPage'));
 const SetupsPage = lazy(() => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage'));
 const TodayPage = lazy(() => import(/* webpackChunkName: "today" */ 'app/today/TodayPage'));
@@ -375,6 +382,56 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="challenge" key="challenge">
                     <ChallengePage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="challenge/:challengeId"
+                element={
+                  <ErrorBoundary name="results" key="results">
+                    <ResultsPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="wheel"
+                element={
+                  <ErrorBoundary name="wheel" key="wheel">
+                    <WheelPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="tested"
+                element={
+                  <ErrorBoundary name="tested" key="tested">
+                    <TestedPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="episode/:challengeId"
+                element={
+                  <ErrorBoundary name="episode" key="episode">
+                    <EpisodePage />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="show/:buildId"
+                element={
+                  <ErrorBoundary name="show" key="show">
+                    <ShowPage account={account} />
                   </ErrorBoundary>
                 }
               />

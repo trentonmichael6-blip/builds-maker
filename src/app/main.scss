@@ -311,6 +311,19 @@
     margin: 0 auto;
   }
 
+  // Pages made for recording hide everything around them. See shell/chrome.ts
+  :root.no-chrome {
+    --header-height: 0px !important;
+
+    [data-chrome] {
+      display: none !important;
+    }
+
+    body {
+      padding-bottom: 0;
+    }
+  }
+
   // Room for the phone tab bar
   :root {
     --bottom-bar: 0px;

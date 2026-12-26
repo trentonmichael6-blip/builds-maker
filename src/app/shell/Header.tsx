@@ -213,6 +213,7 @@ export default function Header() {
           link('scroll', 'Scroll Builds'),
           link('guns', 'Guns'),
           link('challenge', 'Weekly Challenge'),
+          link('wheel', 'Exotic Wheel'),
           link('finder', 'Build Finder'),
           link('loadouts', t('Loadouts.Loadouts')),
           link('armor', 'Armor Picker'),
@@ -241,6 +242,7 @@ export default function Header() {
           { to: '/guns', text: 'Guns' },
           { to: '/scroll', text: 'Scroll Builds' },
           { to: '/challenge', text: 'Weekly Challenge' },
+          { to: '/wheel', text: 'Exotic Wheel' },
           { to: '/setups', text: 'Setups' },
         ],
       },
@@ -249,7 +251,9 @@ export default function Header() {
   const quickRoutes = ['/today', '/goals', '/inventory', '/builds', '/finder', '/loadouts'];
   const quickLinks = groups
     .flatMap((g) => g.links)
-    .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)));
+    .filter(
+      (l) => (needsLogin && !l.to.endsWith('/wheel')) || quickRoutes.some((r) => l.to.endsWith(r)),
+    );
 
   const linkNodes = links.map((link) => (
     <NavLink className={navLinkClassName} key={link.to} to={link.to}>
@@ -320,7 +324,7 @@ export default function Header() {
 
   return (
     <PressTipRoot value={headerRef}>
-      <header className={styles.container} ref={headerRef}>
+      <header data-chrome className={styles.container} ref={headerRef}>
         <div className={styles.header}>
           <button
             type="button"

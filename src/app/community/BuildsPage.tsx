@@ -11,6 +11,7 @@ import { shortStats } from 'app/results/stats';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
+import HomeTop from 'app/traffic/HomeTop';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -149,6 +150,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
           equip it on your character. <SignInLink>Sign in with Bungie</SignInLink>
         </p>
       )}
+      <HomeTop />
       <Highlights />
       {account && (
         <div className={styles.row} role="group" aria-label="Whose builds">

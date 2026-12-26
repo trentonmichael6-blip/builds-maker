@@ -20,6 +20,12 @@ const ChallengePage = lazy(loadChallenge);
 const GunsPage = lazy(loadGunPages);
 const GunPage = lazy(() => import(/* webpackChunkName: "guns" */ 'app/guns/GunPage'));
 const SetupsPage = lazy(loadSetups);
+const ResultsPage = lazy(
+  () => import(/* webpackChunkName: "challenge" */ 'app/tested/ResultsPage'),
+);
+const TestedPage = lazy(() => import(/* webpackChunkName: "tested" */ 'app/tested/TestedPage'));
+const WheelPage = lazy(() => import(/* webpackChunkName: "wheel" */ 'app/wheel/WheelPage'));
+const ShowPage = lazy(() => import(/* webpackChunkName: "show" */ 'app/show/ShowPage'));
 
 if (!hasValidAuthTokens()) {
   // Start on the page's code now, while the app is still loading its translations
@@ -40,9 +46,10 @@ if (!hasValidAuthTokens()) {
 export default function PublicPages() {
   const { pathname, search } = useLocation();
   // Someone copied the address from their own signed-in page
-  const shared = /^\/\d+\/d2(\/(?:builds|guns|creators|scroll|setups|challenge)(?:\/.*)?)$/.exec(
-    pathname,
-  )?.[1];
+  const shared =
+    /^\/\d+\/d2(\/(?:builds|guns|creators|scroll|setups|challenge|wheel|tested|show)(?:\/.*)?)$/.exec(
+      pathname,
+    )?.[1];
   if (shared && !/^\/builds\/(?:new|[^/]+\/edit)$/.test(shared)) {
     return <Navigate to={shared + search} replace />;
   }
@@ -58,6 +65,10 @@ export default function PublicPages() {
       <Route path="builds/:buildId" element={page('build', <BuildPage />)} />
       <Route path="creators/:personId" element={page('creator', <CreatorPage />)} />
       <Route path="challenge" element={page('challenge', <ChallengePage />)} />
+      <Route path="challenge/:challengeId" element={page('results', <ResultsPage />)} />
+      <Route path="wheel" element={page('wheel', <WheelPage />)} />
+      <Route path="tested" element={page('tested', <TestedPage />)} />
+      <Route path="show/:buildId" element={page('show', <ShowPage />)} />
       <Route path="guns" element={page('guns', <GunsPage />)} />
       <Route path="guns/:gunId" element={page('gun', <GunPage />)} />
       <Route path="scroll" element={page('scroll', <ScrollPage />)} />

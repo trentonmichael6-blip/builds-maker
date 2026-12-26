@@ -33,6 +33,9 @@ import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { parseSetup, setupOut } from './setups.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
+import { forgetTested, forgetTestedPerson, season, tested } from './tested.js';
+import { count, forgetTraffic, home, links, videos } from './traffic.js';
+import { wheel } from './wheel.js';
 
 const DAY = 86_400_000;
 const MODES = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'];
@@ -258,7 +261,7 @@ async function handle(req, env) {
   const fail = (status, message) => {
     throw new Fail(status, message);
   };
-  const ctx = { db, q, env, me, now, need, body, text, fail, id };
+  const ctx = { db, q, env, me, now, need, body, text, fail, id, card };
   if (root === 'notes') {
     return notes(ctx, key, m);
   }
@@ -273,6 +276,27 @@ async function handle(req, env) {
   }
   if (root === 'owner' && m === 'GET') {
     return overview(ctx);
+  }
+  if (root === 'wheel') {
+    return wheel(ctx, key, sub, m);
+  }
+  if (root === 'tested') {
+    return tested({ ...ctx, params: url.searchParams }, key, sub, m);
+  }
+  if (root === 'season' && m === 'GET') {
+    return season(ctx, key);
+  }
+  if (root === 'home' && !key && m === 'GET') {
+    return home(ctx);
+  }
+  if (root === 'videos') {
+    return videos(ctx, key, sub, m);
+  }
+  if (root === 'links') {
+    return links(ctx, key, sub, m);
+  }
+  if (root === 'count' && !key && m === 'POST') {
+    return count(ctx, req.headers.get('CF-Connecting-IP') ?? '');
   }
   if (root === 'results' && key && !sub) {
     return results(ctx, key, m);
@@ -499,6 +523,8 @@ async function handle(req, env) {
     await db.batch([
       ...forgetPerson(ctx, me.id),
       ...forgetMatches(ctx, me.id),
+      ...forgetTestedPerson(ctx, me.id),
+      ...forgetTraffic(ctx, me.id),
       q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM challenge_entries WHERE user = ?', me.id),
@@ -682,6 +708,7 @@ async function handle(req, env) {
         q('DELETE FROM challenge_entries WHERE build = ?', key),
         q('DELETE FROM featured WHERE build = ?', key),
         ...forgetResults(ctx, key),
+        ...forgetTested(ctx, key),
         q(
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,
