@@ -39,9 +39,31 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Some tests don't run on anything older
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Everything below only runs if these pass. The server goes live before the site is built,
+      # so they have to stay above it.
+      - name: Check the types
+        run: pnpm typecheck
+      # Many tests use Bungie's item list. When Bungie is down, they use the last copy.
+      - uses: actions/cache@v4
+        with:
+          path: manifest-cache
+          key: manifest-${{ github.run_id }}
+          restore-keys: manifest-
+      - name: Get the item list for the tests
+        run: bash build/download-manifest.sh || ls manifest-cache/*.json
+      - name: Test the site
+        env:
+          CLEAN_MANIFEST_CACHE: '1'
+        run: pnpm test
+      - name: Test the community server
+        working-directory: server
+        run: |
+          npm ci
+          npm test
       # Optional. Without the two Cloudflare secrets the site still publishes, with posting turned off.
       - name: Publish the community server
         id: api

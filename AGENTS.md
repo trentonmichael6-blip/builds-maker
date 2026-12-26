@@ -34,7 +34,11 @@ computer, inventory data, keys or tokens.
 
 ## Test
 
-Nothing runs the tests for you. The publish workflow only builds, so run these before pushing:
+Use Node 24. A few tests fail on older versions.
+
+The publish workflow checks the types and runs every test first. If one fails, nothing is published
+and the old site stays up. It doesn't run the linters. Run these before pushing, so you find out
+first:
 
 ```sh
 pnpm install
@@ -60,11 +64,12 @@ Look at changed pages in a browser at desktop and phone width (390px), signed in
 
 ## Publish
 
-Pushing to `main` publishes the site and the server. There is no staging copy. Watch the "Publish site"
-run until it passes, then check the live page. The first load after a publish can show the old copy.
-Load it a second time.
+Pushing to `main` runs the tests, then publishes the server and the site. There is no staging copy.
+Watch the "Publish site" run until it passes, then check the live page. The first load after a publish
+can show the old copy. Load it a second time.
 
-The same workflow runs daily to pick up new items from Bungie.
+The same workflow, tests included, runs daily to pick up new items from Bungie. Many of DIM's tests
+use Bungie's live item list, so new items can make one fail without any change here.
 
 ## Things that will trip you up
 
