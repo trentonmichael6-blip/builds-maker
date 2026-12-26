@@ -118,7 +118,7 @@ const buildCard = (b) =>
         ${[
           b.mode === 'Any' ? 'Any activity' : b.mode,
           CLASSES[b.classType],
-          b.starter ? 'Starter build' : `by ${authorName(b.author)}`,
+          `by ${authorName(b.author)}`,
           b.up > 1 && plural(b.up, 'upvote'),
         ]
           .filter(Boolean)
@@ -219,6 +219,9 @@ function creatorsIn(catalog) {
   return [...people.values()].sort((a, b) => b.n - a.n);
 }
 
+/** The day the site opened, for pages with no builds on them yet */
+const START = Date.UTC(2026, 11, 25);
+
 async function homePage(site) {
   const [catalog, setups] = await Promise.all([getCatalog(site.env), getSetups(site.env)]);
   const builds = [...catalog.builds].sort(newest);
@@ -250,7 +253,7 @@ async function homePage(site) {
       </p>
       ${openButton(`${site.home}builds`)}
       <h2>New builds</h2>
-      ${buildGrid(front)}
+      ${builds.length > 0 ? buildGrid(front) : html`<p>No builds yet. Open Builds Maker to post the first one.</p>`}
       ${builds.length > FRONT && html`<div class="actions"><a href="/all-builds">See all ${builds.length} builds</a></div>`}
       ${
         builds.length > FRONT &&
@@ -514,23 +517,21 @@ async function buildPage(site, id, slug) {
       datePublished: new Date(b.created).toISOString(),
       dateModified: new Date(b.updated).toISOString(),
       ...(image && { image }),
-      author: b.author
-        ? {
-            '@type': 'Person',
-            name: authorName(b.author),
-            url: `${site.origin}/creator/${b.author.id}`,
-          }
-        : { '@type': 'Organization', name: 'Builds Maker', url: `${site.origin}/` },
+      author: {
+        '@type': 'Person',
+        name: authorName(b.author),
+        url: `${site.origin}/creator/${b.author.id}`,
+      },
     },
     body: html`<h1>${b.title} ${b.version}</h1>
       <p class="lead">${b.summary}</p>
       <ul class="tags">
         <li>${mode === 'any activity' ? 'Any activity' : mode}</li>
         <li>${cls}</li>
-        ${(b.tags ?? []).map((t) => html`<li>${t}</li>`)}${b.starter && html`<li class="gold">Starter build</li>`}
+        ${(b.tags ?? []).map((t) => html`<li>${t}</li>`)}
       </ul>
       <p class="muted">
-        ${b.author ? html`by <a href="/creator/${b.author.id}">${authorName(b.author)}</a>, ` : 'Made by Builds Maker to get you going, '}updated
+        by <a href="/creator/${b.author.id}">${authorName(b.author)}</a>, updated
         <time datetime="${new Date(b.updated).toISOString()}">${day(b.updated)}</time
         >${b.up > 1 && `, ${plural(b.up, 'upvote')}`}${b.comments > 0 && `, ${plural(b.comments, 'comment')}`}
       </p>
@@ -662,7 +663,6 @@ async function itemPage(site, kind, slug) {
     lookup(site.env, 'how', item.hashes),
   ]);
   const where = item.hashes.map((h) => how.get(h)).find(Boolean);
-  const starters = builds.filter((b) => b.starter).length;
   const together = mostUsed(
     Object.fromEntries(
       Object.entries(catalog.items)
@@ -697,7 +697,7 @@ async function itemPage(site, kind, slug) {
       </div>
       <p class="lead">
         ${plural(builds.length, 'build')} on Builds Maker ${builds.length === 1 ? 'uses' : 'use'}
-        ${item.name}${starters > 0 && ` (${starters === builds.length ? (starters === 1 ? 'a starter build' : 'all starter builds') : plural(starters, 'starter build')})`}.
+        ${item.name}.
       </p>
       ${openButton(`${site.home}builds`)}
       <h2>Builds with ${item.name}</h2>
@@ -921,7 +921,7 @@ export async function route(site, path, query) {
 /** Every address search engines should know, and when it last changed. */
 export async function indexable(site) {
   const [catalog, setups] = await Promise.all([getCatalog(site.env), getSetups(site.env)]);
-  const latest = (list) => Math.max(...list.map((b) => b.updated));
+  const latest = (list) => Math.max(START, ...list.map((b) => b.updated));
   const byId = new Map(catalog.builds.map((b) => [b.id, b]));
   return [
     ['/', latest(catalog.builds)],
@@ -949,7 +949,7 @@ export async function feed(site) {
       <id>${site.origin}/</id>
       <link href="${site.origin}/" />
       <link rel="self" type="application/atom+xml" href="${site.origin}/feed.xml" />
-      <updated>${time(Math.max(...list.map((b) => b.updated)))}</updated>
+      <updated>${time(Math.max(START, ...list.map((b) => b.updated)))}</updated>
       ${list.map(
         (b) =>
           html`<entry>
@@ -958,8 +958,8 @@ export async function feed(site) {
             <link href="${site.origin + buildPath(b)}" />
             <published>${time(b.created)}</published>
             <updated>${time(b.updated)}</updated>
-            <author><name>${b.author ? authorName(b.author) : 'Builds Maker'}</name></author>
-            <summary>${b.starter && 'Starter build. '}${b.summary}</summary>
+            <author><name>${authorName(b.author)}</name></author>
+            <summary>${b.summary}</summary>
           </entry> `,
       )}</feed
     >`;

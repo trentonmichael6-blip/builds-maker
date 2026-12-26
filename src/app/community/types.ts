@@ -63,8 +63,6 @@ export interface Build extends BuildContent, Votes {
   /** Titles of the weekly challenges it won */
   wins?: string[];
   featured?: boolean;
-  /** Ships with the site. Has no votes or comments. */
-  starter?: boolean;
   /** Saved in this browser, not posted. */
   draft?: boolean;
   /** Drafts: fields that were filled in from the gear and not changed since. */

@@ -1,7 +1,7 @@
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import { VideoFrame } from 'app/community/VideoEmbed';
 import VoteBox from 'app/community/VoteBox';
-import { communityOnline, listBuilds, starterBuilds } from 'app/community/client';
+import { communityOnline, listBuilds } from 'app/community/client';
 import { cardItems, toLoadout } from 'app/community/share-loadout';
 import { Build, Votes } from 'app/community/types';
 import { youtube } from 'app/community/video';
@@ -24,7 +24,7 @@ import * as styles from './Scroll.m.scss';
 /** One build per screen. Swipe, scroll or use the arrow keys. */
 export default function ScrollPage({ account }: { account?: DestinyAccount }) {
   usePageTitle('Scroll builds');
-  const [builds, setBuilds] = useState<Build[]>(communityOnline ? [] : starterBuilds);
+  const [builds, setBuilds] = useState<Build[]>([]);
   const [more, setMore] = useState(communityOnline);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
@@ -50,16 +50,11 @@ export default function ScrollPage({ account }: { account?: DestinyAccount }) {
       page.current++;
       setBuilds((old) => {
         const seen = new Set(old.map((b) => b.id));
-        return [
-          ...old,
-          ...r.builds.filter((b) => !seen.has(b.id)),
-          ...(r.more ? [] : starterBuilds),
-        ];
+        return [...old, ...r.builds.filter((b) => !seen.has(b.id))];
       });
       setMore(r.more);
     } catch (e) {
       setError(errorMessage(e));
-      setBuilds((old) => (old.length ? old : starterBuilds));
       setMore(false);
     } finally {
       busy.current = false;
@@ -81,6 +76,18 @@ export default function ScrollPage({ account }: { account?: DestinyAccount }) {
 
   if (!defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
+  }
+
+  if (!builds.length && !more) {
+    return (
+      <div className="dim-page">
+        <h1>Scroll builds</h1>
+        <p>{error || 'No builds yet.'}</p>
+        <Link className="dim-button" to="../builds/new">
+          Post a build
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -187,12 +194,7 @@ function Slide({
               ))}
           </div>
           <p className={styles.by}>
-            {build.mode}, by{' '}
-            {build.starter ? (
-              build.author.name
-            ) : (
-              <Link to={`../creators/${build.author.id}`}>{build.author.name}</Link>
-            )}
+            {build.mode}, by <Link to={`../creators/${build.author.id}`}>{build.author.name}</Link>
           </p>
           <div className={styles.buttons}>
             <Link className="dim-button" to={`../builds/${build.id}`}>

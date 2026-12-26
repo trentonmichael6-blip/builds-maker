@@ -6,9 +6,8 @@ import { after, before, test } from 'node:test';
 import { changesPages } from '../src/public/data.js';
 import { esc, html, jsonLd, slugify } from '../src/public/html.js';
 import { API, codeFrom } from '../src/public/index.js';
-import { STARTERS, STARTER_ITEMS } from '../src/public/starters.js';
 
-let mf, db, files, liteCalls, liteDown;
+let mf, db, files, liteCalls, liteDown, daybreak;
 const ORIGIN = 'https://api.test';
 const LONG = 'Stay behind cover, land your bursts, then fall back and heal before the next fight. ';
 
@@ -30,8 +29,13 @@ const lite = {
       cls: 1,
       icon: 'https://evil.test/x.png',
     },
+    30: { name: 'Bygones', type: 'Pulse Rifle', itemType: 3, tier: 5 },
+    31: { name: 'Knucklehead Radar', type: 'Helmet', itemType: 2, tier: 6, cls: 1 },
   },
   items: {
+    30: { name: 'Bygones', type: 'Pulse Rifle', itemType: 3, tier: 5 },
+    31: { name: 'Knucklehead Radar', type: 'Helmet', itemType: 2, tier: 6, cls: 1 },
+    32: { name: 'Stopping Power', type: 'Trait', itemType: 19, plug: 'frames' },
     10: { name: 'Fatebringer', type: 'Hand Cannon', itemType: 3, tier: 5 },
     11: { name: 'Plain Hood', type: 'Helmet', itemType: 2, tier: 5 },
     12: { name: "<Raiju's> Harness", type: 'Chest Armor', itemType: 2, tier: 6 },
@@ -40,6 +44,7 @@ const lite = {
     22: { name: 'Pretty Shader', type: 'Shader', itemType: 19, plug: 'shader' },
   },
   how: {
+    30: { title: 'Play Gambit', steps: ['Bank motes.'], vendors: [] },
     10: { title: 'Play the Vault of Glass raid', steps: ['Bring five friends.'], vendors: [] },
   },
 };
@@ -165,19 +170,28 @@ test('escaping helpers', () => {
   assert.equal(codeFrom('" onload="x'), undefined);
 });
 
-test('starters match the ones on the site', () => {
-  const plain = (b) => ({ ...b, gear: undefined, preview: undefined });
-  const site = JSON.parse(fs.readFileSync('../src/app/community/starters.json', 'utf8'));
-  assert.deepEqual(STARTERS.map(plain), site.map(plain), 'Run node server/make-starters.mjs');
-  assert.equal(STARTER_ITEMS.items[767170345].name, 'Bygones');
+test('an empty site still has working pages', async () => {
+  const home = await get('/');
+  assert.equal(home.status, 200);
+  assert.match(home.text, /No builds yet/);
+  assert.equal((await get('/feed.xml')).status, 200);
+  assert.deepEqual(await locs(), ['/']);
+  assert.equal((await get('/b/starter-daybreak')).status, 404);
 });
 
-test('with only starter builds, pages are real, labelled and linked', async () => {
+test('with one build, pages are real and linked', async () => {
+  daybreak = await post({
+    title: 'Daybreak',
+    mode: 'PvP',
+    classType: 1,
+    gear: ['Bygones', 'Knucklehead Radar'],
+    loadout: { equipped: [{ hash: 30 }, { hash: 31 }], mods: [] },
+    details: { 30: { perks: [32] } },
+  });
   const home = await get('/');
   assert.equal(home.status, 200);
   assert.match(home.headers.get('content-type'), /text\/html/);
   assert.match(home.headers.get('cache-control'), /max-age=300/);
-  assert.match(home.text, /Starter build/);
   assert.match(home.text, /google-site-verification" content="g-Code_1"/);
   assert.match(home.text, /msvalidate\.01" content="B1NG"/);
   assert.match(home.text, /href="https:\/\/site\.test\/builds-maker\/builds"/);
@@ -189,19 +203,15 @@ test('with only starter builds, pages are real, labelled and linked', async () =
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(css));
   assert.ok(csp.includes(`'sha256-${Buffer.from(d).toString('base64')}'`));
 
-  assert.ok(!(await get('/b/starter-daybreak')).text.includes('/creator/'));
   const gun = await get('/gun/bygones');
   assert.match(gun.text, /<h1 class="">Bygones builds<\/h1>/);
-  assert.match(
-    gun.text.replace(/\s+/g, ' '),
-    /1 build on Builds Maker uses Bygones \(a starter build\)/,
-  );
+  assert.match(gun.text.replace(/\s+/g, ' '), /1 build on Builds Maker uses Bygones\./);
   assert.match(gun.text, /Where to get Bygones/);
   assert.match(gun.text, /Stopping Power/);
   assert.equal((await get('/exotic/knucklehead-radar')).status, 200);
   assert.equal((await get('/pvp/hunter')).status, 200);
 
-  // The same two builds are on /pvp and /hunter, so only one of the three goes to search
+  // The same build is on /pvp and /hunter, so only one of the three goes to search
   const all = await locs();
   assert.ok(all.includes('/pvp/hunter') && !all.includes('/pvp') && !all.includes('/hunter'));
   assert.match(
@@ -220,7 +230,7 @@ test('nothing to show means 404', async () => {
     '/pve/warlock',
     '/pvp/pve',
     '/game-setups',
-    '/creator/1',
+    '/creator/2',
     '/creator/999',
     '/b/nothing',
     '/b',
@@ -241,11 +251,11 @@ test('one address per page', async () => {
     assert.equal(r.headers.get('location'), ORIGIN + to);
   };
   await moved('/PvP/Hunter/', '/pvp/hunter');
-  await moved('/b/starter-daybreak/old-name', '/b/starter-daybreak/daybreak');
+  await moved(`/b/${daybreak}/old-name`, `/b/${daybreak}/daybreak`);
   await moved('/gun/knucklehead-radar', '/exotic/knucklehead-radar');
-  const short = await get('/b/starter-daybreak');
+  const short = await get(`/b/${daybreak}`);
   assert.equal(short.status, 200);
-  assert.match(short.text, /canonical" href="https:\/\/api\.test\/b\/starter-daybreak\/daybreak"/);
+  assert.ok(short.text.includes(`canonical" href="${ORIGIN}/b/${daybreak}/daybreak"`));
 });
 
 test('posted builds show up with real names, and text is escaped everywhere', async () => {

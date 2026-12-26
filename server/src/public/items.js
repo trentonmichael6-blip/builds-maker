@@ -5,7 +5,6 @@
  * Each item is read once from its file, then kept in our own database for a week.
  * Cloudflare's Cache API does nothing on workers.dev addresses, so it isn't used.
  */
-import { STARTER_ITEMS } from './starters.js';
 
 const WEEK = 7 * 86_400_000;
 const SHARDS = { cards: 16, items: 256, how: 64 };
@@ -59,11 +58,8 @@ export async function lookup(env, kind, hashes) {
   const out = new Map();
   let need = [];
   for (const h of new Set(hashes)) {
-    const known = STARTER_ITEMS[kind][h];
     const held = memory.get(`${kind}:${h}`);
-    if (known !== undefined) {
-      out.set(h, known);
-    } else if (held && held.expires > now) {
+    if (held && held.expires > now) {
       out.set(h, held.value);
     } else {
       need.push(h);

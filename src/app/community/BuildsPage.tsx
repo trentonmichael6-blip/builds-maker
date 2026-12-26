@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import * as styles from './Community.m.scss';
 import VoteBox from './VoteBox';
-import { communityOnline, listBuilds, starterBuilds, useDrafts, useSession } from './client';
+import { communityOnline, listBuilds, useDrafts, useSession } from './client';
 import { cardItems } from './share-loadout';
 import { Build, Mode, Sort, Votes, modes } from './types';
 import { youtube } from './video';
@@ -41,12 +41,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ builds: Build[]; more: boolean }>();
   const [error, setError] = useState('');
-  // Searching also looks at the armor names of the builds that ship with the site
-  const defs = usePageReady(
-    account,
-    q ? 'items' : 'cards',
-    gearIn(q ? starterBuilds : [...(data?.builds ?? []), ...starterBuilds]),
-  );
+  const defs = usePageReady(account, 'cards', gearIn(data?.builds ?? []));
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -92,7 +87,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     b.loadout.equipped
       .map((i) => defs.InventoryItem.getOptional(i.hash)?.displayProperties.name)
       .join(' ');
-  const local = (tab === 'mine' ? drafts : tab === 'all' ? starterBuilds : []).filter(
+  const local = (tab === 'mine' ? drafts : []).filter(
     (b) =>
       (!mode || b.mode === mode) &&
       (!classType || b.classType === 3 || String(b.classType) === classType) &&
@@ -209,7 +204,9 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
             ? "You haven't made a build yet."
             : tab === 'following'
               ? 'Nothing here yet. Open a build and follow the person who made it.'
-              : 'No builds match. Clear a filter, or post the first one.'}
+              : mode || classType || q
+                ? 'No builds match. Clear a filter, or post the first one.'
+                : 'No builds yet. Post the first one.'}
         </p>
       )}
       {data?.more && (
@@ -264,7 +261,7 @@ export function BuildCard({ build: b, onVote }: { build: Build; onVote: (v: Vote
         </span>
         <span className={styles.dim}>
           by {b.author.name}
-          {!b.starter && !b.draft && `, ${b.comments} comment${b.comments === 1 ? '' : 's'}`}
+          {!b.draft && `, ${b.comments} comment${b.comments === 1 ? '' : 's'}`}
         </span>
       </Link>
       <div className={styles.cardIcons}>

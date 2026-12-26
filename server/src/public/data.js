@@ -5,7 +5,6 @@
  */
 import { slugify } from './html.js';
 import { lookup } from './items.js';
-import { STARTERS } from './starters.js';
 
 export const CLASSES = ['Titan', 'Hunter', 'Warlock', 'Any class'];
 export const MODES = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit'];
@@ -73,27 +72,6 @@ async function cached(env, key, make) {
 export const enoughText = (b) =>
   [...`${b.summary ?? ''}${b.howTo ?? ''}${b.why ?? ''}`].length >= 80;
 
-const equippedHashes = (l) => (l?.equipped ?? []).map((i) => i.hash);
-
-const starterEntry = (b) => ({
-  id: b.id,
-  title: b.title,
-  version: b.version,
-  mode: b.mode,
-  classType: b.classType,
-  summary: b.summary,
-  preview: b.preview,
-  created: b.created,
-  updated: b.updated,
-  up: 0,
-  best: 0,
-  comments: 0,
-  gear: b.gear,
-  hashes: equippedHashes(b.loadout),
-  good: true,
-  starter: true,
-});
-
 async function makeCatalog(env) {
   const rows = await env.DB.prepare(
     `SELECT b.id, b.title, b.version, b.mode, b.class, b.created, b.updated, b.up, b.best, b.comments,
@@ -126,7 +104,6 @@ async function makeCatalog(env) {
       hashes: JSON.parse(r.hashes),
       good: r.size >= 80,
     })),
-    ...STARTERS.map(starterEntry),
   ];
   const all = [...new Set(builds.flatMap((b) => b.hashes))];
   const cards = await lookup(env, 'cards', all);
@@ -172,10 +149,6 @@ export const getCatalog = (env) => cached(env, 'catalog', () => makeCatalog(env)
 
 /** Returns the build, 'hidden' when it was taken down, or undefined when it never was here. */
 export async function getBuild(env, id) {
-  const starter = STARTERS.find((b) => b.id === id);
-  if (starter) {
-    return { ...starter, author: undefined, starter: true };
-  }
   const r = await env.DB.prepare(
     `SELECT b.*, u.name, u.banned, (b.author = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
      FROM builds b JOIN users u ON u.id = b.author WHERE b.id = ?1`,
@@ -206,11 +179,8 @@ export async function getBuild(env, id) {
 
 /** How many of these builds use each perk on this item. Counted from the builds themselves. */
 export async function countPerks(env, item) {
-  const rolls = STARTERS.filter((b) => item.builds.includes(b.id)).map((b) => [
-    b.details,
-    b.loadout.equipped,
-  ]);
-  const posted = item.builds.filter((id) => !STARTERS.some((s) => s.id === id)).slice(0, 200);
+  const rolls = [];
+  const posted = item.builds.slice(0, 200);
   if (posted.length) {
     const rows = await env.DB.prepare(
       `SELECT body -> '$.details' AS details, body -> '$.loadout.equipped' AS equipped FROM builds

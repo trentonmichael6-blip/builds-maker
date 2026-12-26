@@ -2,7 +2,7 @@
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import { Piece, beats, findBeaten, isSimilar, total } from 'app/armor-picker/compare';
 import { isComparable, toPiece, whyProtected } from 'app/armor-picker/pieces';
-import { starterBuilds, useDrafts } from 'app/community/client';
+import { useDrafts } from 'app/community/client';
 import { Build } from 'app/community/types';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
@@ -15,6 +15,7 @@ import { allItemsSelector, getTagSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
 import { LoadoutsByItem, loadoutsByItemSelector } from 'app/loadout/selectors';
 import { useD2Definitions } from 'app/manifest/selectors';
+import { useMyPosts } from 'app/post/my-posts';
 import { acquisitionRecencyComparator } from 'app/shell/item-comparators';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { usePageTitle } from 'app/utils/hooks';
@@ -74,6 +75,7 @@ export default function DropsPage({ account }: { account: DestinyAccount }) {
   const dispatch = useThunkDispatch();
   const [wishlist] = useWishlist();
   const [drafts] = useDrafts();
+  const { posts } = useMyPosts();
   const [only, setOnly] = useState<Verdict>();
   const [show, setShow] = useState(PAGE);
 
@@ -87,12 +89,12 @@ export default function DropsPage({ account }: { account: DestinyAccount }) {
       getTag,
       loadouts,
       wishlist,
-      builds: [...drafts, ...starterBuilds],
+      builds: [...drafts, ...posts],
       communityRoll,
       communityLists,
       perkName,
     });
-  }, [defs, allItems, getTag, loadouts, wishlist, drafts, communityRoll, communityLists]);
+  }, [defs, allItems, getTag, loadouts, wishlist, drafts, posts, communityRoll, communityLists]);
 
   if (!loaded || !defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;

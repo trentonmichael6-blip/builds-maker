@@ -26,10 +26,10 @@ export default function VoteBox({
   wide?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
-  if (build.starter || build.draft || !communityOnline) {
+  if (build.draft || !communityOnline) {
     return (
       <div className={styles.votes}>
-        <span className={styles.dim}>{build.draft ? 'Draft' : 'Starter'}</span>
+        <span className={styles.dim}>{build.draft && 'Draft'}</span>
       </div>
     );
   }

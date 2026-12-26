@@ -33,6 +33,4 @@ Keep both variables. Removing them undoes the verification.
 ## For whoever works on this
 
 - Pages are in `src/public/`. Every value in an `` html`...` `` template is escaped.
-- When `src/app/community/starters.json` changes, run `node server/make-starters.mjs <lite folder>`.
-  A test fails until you do.
 - With your own domain, set the `PUBLIC_URL` variable in the deploy step so every page has one address.

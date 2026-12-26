@@ -3,12 +3,10 @@ import { getToken } from 'app/bungie-api/oauth-tokens';
 import { Setup } from 'app/setups/options';
 import { SignInNeeded, askToSignIn$ } from 'app/sign-in/sign-in';
 import { useLocalSetting } from 'app/utils/local-setting';
-import starters from './starters.json';
 import { Build, Comment, Mode, Sort, Votes } from './types';
 
-/** False until the community server is set up. The pages then show starter builds and drafts only. */
+/** False until the community server is set up. The pages then show drafts only. */
 export const communityOnline = Boolean($BUILDS_API_URL);
-export const starterBuilds = starters as unknown as Build[];
 
 const sessionKey = 'bm-session';
 interface Session {

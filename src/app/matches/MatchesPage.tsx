@@ -1,6 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- these files share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
-import { communityOnline, getBuild, starterBuilds, useDrafts } from 'app/community/client';
+import { communityOnline, getBuild, useDrafts } from 'app/community/client';
 import { Build } from 'app/community/types';
 import FileUpload from 'app/dim-ui/FileUpload';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
@@ -350,7 +350,7 @@ function StartForm({
   const [params] = useSearchParams();
   const wanted = params.get('build') ?? '';
   const [linked, setLinked] = useState<Build>();
-  const builds = [...starterBuilds, ...drafts];
+  const builds = drafts;
   const known = builds.find((b) => b.id === wanted) ?? linked;
   const [form, setForm] = useState({
     source: known ? `b:${known.id}` : '',

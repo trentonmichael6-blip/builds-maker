@@ -34,7 +34,6 @@ import {
   hideBuild,
   report,
   setCreator,
-  starterBuilds,
   useDrafts,
   useSession,
 } from './client';
@@ -50,9 +49,9 @@ const ShareCard = lazy(
   () => import(/* webpackChunkName: "share-card" */ 'app/share-card/ShareCard'),
 );
 
-/** Starter builds and drafts have no page to go to. */
+/** Drafts have no page to go to. */
 function AuthorLink({ build }: { build: Build }) {
-  return build.starter || build.draft || !build.author.id ? (
+  return build.draft || !build.author.id ? (
     <>{build.author.name}</>
   ) : (
     <Link to={`../creators/${build.author.id}`}>{build.author.name}</Link>
@@ -75,7 +74,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const [reason, setReason] = useState<string>();
   const [dialog, confirm] = useConfirm();
 
-  const local = [...starterBuilds, ...drafts].find((b) => b.id === buildId);
+  const local = drafts.find((b) => b.id === buildId);
   const build = local ?? remote;
   const defs = usePageReady(account, 'items', build ? itemsIn(build) : []);
   usePageTitle(build?.title ?? 'Build');
@@ -296,7 +295,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             {build.draft && communityOnline ? 'Edit or post' : 'Edit'}
           </Link>
         )}
-        {(mine || build.draft || (account && session?.user.admin)) && !build.starter && (
+        {(mine || build.draft || (account && session?.user.admin)) && (
           <button type="button" className="dim-button" onClick={remove}>
             Delete
           </button>
@@ -389,7 +388,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           </section>
         )}
       </div>
-      {remote && communityOnline && !build.starter && (
+      {remote && communityOnline && (
         <>
           <Comments build={build} onCount={(comments) => setRemote({ ...build, comments })} />
           {!mine &&
