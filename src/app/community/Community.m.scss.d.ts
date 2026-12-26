@@ -47,6 +47,7 @@ interface CssExports {
   'today': string;
   'up': string;
   'votes': string;
+  'waiting': string;
   'welcome': string;
   'wideVotes': string;
   'wishTag': string;

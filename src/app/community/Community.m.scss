@@ -251,6 +251,11 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   border-top: 3px solid var(--theme-accent-primary);
 }
 
+.waiting {
+  min-height: 117px;
+  opacity: 0.5;
+}
+
 .needed {
   border-top-color: var(--theme-accent-secondary);
 }

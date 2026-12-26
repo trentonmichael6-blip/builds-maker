@@ -8,15 +8,14 @@ import { t } from 'app/i18next-t';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { showNotification } from 'app/notifications/notifications';
-import ShareCard from 'app/share-card/ShareCard';
-import { usePageReady } from 'app/sign-in/page-ready';
+import { itemsIn, usePageReady } from 'app/sign-in/page-ready';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
+import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
-import HowToGet from 'app/wishlist-tab/HowToGet';
 import { mergeWishlist, ownState, useWishlist } from 'app/wishlist-tab/wishlist';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router';
 import { classNames } from './BuildsPage';
@@ -41,6 +40,14 @@ import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from './share-loadou
 import { Build } from './types';
 import { youtube } from './video';
 
+// Most visits never open these
+const HowToGet = lazy(
+  () => import(/* webpackChunkName: "how-to-get" */ 'app/wishlist-tab/HowToGet'),
+);
+const ShareCard = lazy(
+  () => import(/* webpackChunkName: "share-card" */ 'app/share-card/ShareCard'),
+);
+
 /** Starter builds and drafts have no page to go to. */
 function AuthorLink({ build }: { build: Build }) {
   return build.starter || build.draft || !build.author.id ? (
@@ -53,7 +60,6 @@ function AuthorLink({ build }: { build: Build }) {
 export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const { buildId = '' } = useParams();
   const navigate = useNavigate();
-  const defs = usePageReady(account);
   const store = useSelector(currentStoreSelector);
   const allItems = useSelector(allItemsSelector);
   const session = useSession();
@@ -69,6 +75,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
 
   const local = [...starterBuilds, ...drafts].find((b) => b.id === buildId);
   const build = local ?? remote;
+  const defs = usePageReady(account, 'items', build ? itemsIn(build) : []);
   usePageTitle(build?.title ?? 'Build');
 
   useEffect(() => {
@@ -182,22 +189,34 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         <p className={styles.prose}>{body}</p>
       </section>
     );
-  const cards = (title: string, hashes: number[]) =>
-    hashes.length > 0 && (
+  const loading = shared.equipped.some((i) => defs.isLoading?.(i.hash));
+  const cards = (title: string, hashes: number[], spots: number) =>
+    loading ? (
       <section>
         <h2>{title}</h2>
         <div className={styles.items}>
-          {hashes.map((h) => (
-            <ItemCard
-              key={h}
-              hash={h}
-              roll={rolls[h] ?? {}}
-              own={own(h)}
-              onClick={() => setOpen(h)}
-            />
+          {Array.from({ length: spots }, (_, i) => (
+            <div key={i} className={clsx(styles.item, styles.waiting)} />
           ))}
         </div>
       </section>
+    ) : (
+      hashes.length > 0 && (
+        <section>
+          <h2>{title}</h2>
+          <div className={styles.items}>
+            {hashes.map((h) => (
+              <ItemCard
+                key={h}
+                hash={h}
+                roll={rolls[h] ?? {}}
+                own={own(h)}
+                onClick={() => setOpen(h)}
+              />
+            ))}
+          </div>
+        </section>
+      )
     );
 
   return (
@@ -325,8 +344,8 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         )}
       </div>
       {video && <VideoEmbed video={video} title={build.title} />}
-      {cards('Weapons', weapons)}
-      {cards('Armor', armor)}
+      {cards('Weapons', weapons, 3)}
+      {cards('Armor', armor, 5)}
       {subclass && (
         <section>
           <h2>{defs.InventoryItem.get(subclass.hash).displayProperties.name}</h2>
@@ -391,23 +410,25 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             ))}
         </>
       )}
-      {sharing && (
-        <ShareCard
-          build={build}
-          shared={shared}
-          wishlist={shared === build.wishlist}
-          onClose={() => setSharing(false)}
-        />
-      )}
-      {open !== undefined && (
-        <HowToGet
-          account={account}
-          hash={open}
-          roll={rolls[open] ?? {}}
-          from={{ id: build.id, title: build.title }}
-          onClose={() => setOpen(undefined)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {sharing && (
+          <ShareCard
+            build={build}
+            shared={shared}
+            wishlist={shared === build.wishlist}
+            onClose={() => setSharing(false)}
+          />
+        )}
+        {open !== undefined && (
+          <HowToGet
+            account={account}
+            hash={open}
+            roll={rolls[open] ?? {}}
+            from={{ id: build.id, title: build.title }}
+            onClose={() => setOpen(undefined)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

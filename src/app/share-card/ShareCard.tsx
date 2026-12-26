@@ -1,9 +1,8 @@
 import { bucketOf, weaponBuckets } from 'app/community/share-loadout';
 import { Build, SharedLoadout } from 'app/community/types';
-import { D2ManifestDefinitions } from 'app/destiny2/d2-definitions';
 import Sheet from 'app/dim-ui/Sheet';
-import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
+import { PublicDefs, useItemDefs } from 'app/sign-in/lite-defs';
 import { errorMessage } from 'app/utils/errors';
 import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
@@ -19,7 +18,7 @@ const dullMod =
   /^(?:[+-]|(?:Minor |Major )?(?:Weapons|Health|Class|Grenade|Super|Melee) Mod|.* Tuning$)/;
 
 export function cardFor(
-  defs: D2ManifestDefinitions,
+  defs: PublicDefs,
   build: Build,
   shared: SharedLoadout,
   wishlist: boolean,
@@ -80,7 +79,7 @@ export default function ShareCard({
   wishlist: boolean;
   onClose: () => void;
 }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
   const [card, setCard] = useState<{ blob: Blob; url: string }>();
   const [error, setError] = useState('');
   const fileName = `${build.title} ${wishlist ? 'Wishlist' : build.version}`

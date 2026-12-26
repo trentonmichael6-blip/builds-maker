@@ -85,7 +85,7 @@ export default (env: Env) => {
     console.log('Building DIM version ' + version);
   }
 
-  const buildTime = Date.now();
+  const buildTime = Number(process.env.BUILD_TIME) || Date.now();
   const publicPath = process.env.PUBLIC_PATH ?? '/';
 
   const featureFlags = makeFeatureFlags(env);
@@ -207,6 +207,20 @@ export default (env: Env) => {
         maxAsyncRequests: 30,
         maxInitialRequests: 30,
         cacheGroups: {
+          // App code the public pages (builds, scroll, setups) share with the rest. Without its
+          // own group it lands in "shared", and a first visit downloads the whole inventory app.
+          publicPages: {
+            test: (module: any, { chunkGraph }: any) =>
+              [...chunkGraph.getModuleChunksIterable(module)].some((c: any) =>
+                ['builds', 'scroll', 'setups'].includes(c.name),
+              ),
+            name: 'public',
+            chunks: 'async',
+            minChunks: 2,
+            minSize: 0,
+            priority: 20,
+            reuseExistingChunk: true,
+          },
           // node_modules shared by 2+ async (lazy) chunks get hoisted into a
           // single shared vendor chunk instead of being duplicated into each
           // route bundle. minSize: 0 so small-but-shared deps (comlink,
@@ -452,6 +466,10 @@ export default (env: Env) => {
 
       alias: {
         'textarea-caret': resolve('./src/app/utils/textarea-caret'),
+        ...(!featureFlags.sentry && {
+          '@sentry/browser$': resolve('./src/app/utils/sentry-off'),
+          '@sentry/react$': resolve('./src/app/utils/sentry-off'),
+        }),
       },
 
       fallback: {
@@ -495,6 +513,7 @@ export default (env: Env) => {
         splash,
         analyticsProperty,
         publicPath,
+        apiUrl: process.env.BUILDS_API_URL ?? '',
       },
       minify: env.dev
         ? false

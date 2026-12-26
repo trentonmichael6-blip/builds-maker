@@ -4,7 +4,7 @@ import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { showNotification } from 'app/notifications/notifications';
-import { usePageReady } from 'app/sign-in/page-ready';
+import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -29,10 +29,10 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** Someone's builds and videos in one place, with a follow button. */
 export default function CreatorPage({ account }: { account?: DestinyAccount }) {
   const { personId = '' } = useParams();
-  const defs = usePageReady(account);
   const session = useSession();
   const [person, setPerson] = useState<Person>();
   const [builds, setBuilds] = useState<Build[]>([]);
+  const defs = usePageReady(account, 'cards', gearIn(builds));
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');

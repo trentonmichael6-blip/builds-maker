@@ -6,16 +6,38 @@ import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { accountRoute } from 'app/routes';
+import { loadHowTo, useItemDefs } from 'app/sign-in/lite-defs';
 import { RootState } from 'app/store/types';
 import { vendorName, weekend } from 'app/today/today';
 import { useLoadVendors } from 'app/vendors/hooks';
 import { characterVendorItemsSelector } from 'app/vendors/selectors';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import * as styles from '../community/Community.m.scss';
 import { RollText } from '../community/ItemCard';
-import { howToGet } from './sources';
+import { HowTo, howToGet } from './sources';
 import { mergeWishlist, ownState, useWishlist } from './wishlist';
+
+const unknown: HowTo = {
+  title: "Couldn't look this up",
+  steps: ['Check your connection and try again.'],
+  vendors: [],
+};
+
+/** Signed out, the answer is already worked out in a small file. */
+function useHowTo(hash: number) {
+  const full = useD2Definitions();
+  const [lite, setLite] = useState<HowTo>();
+  useEffect(() => {
+    if (!full) {
+      loadHowTo(hash)
+        .then((how) => setLite(how ?? unknown))
+        .catch(() => setLite(unknown));
+    }
+  }, [full, hash]);
+  return useMemo(() => (full ? howToGet(full, hash) : lite), [full, hash, lite]);
+}
 
 /** Tap an item, see where to go farm it. */
 export default function HowToGet({
@@ -32,21 +54,22 @@ export default function HowToGet({
   from?: { id: string; title: string };
   onClose: () => void;
 }) {
-  const defs = useD2Definitions()!;
+  const defs = useItemDefs();
+  const full = useD2Definitions();
   const store = useSelector(currentStoreSelector);
   const allItems = useSelector(allItemsSelector);
   useLoadVendors(account, store?.id);
   const vendorItems = useSelector((s: RootState) => characterVendorItemsSelector(s, store?.id));
   const [wishlist, setWishlist] = useWishlist();
   const def = defs.InventoryItem.get(hash);
-  const how = howToGet(defs, hash);
+  const how = useHowTo(hash);
   const perkName = (h: number) => defs.InventoryItem.getOptional(h)?.displayProperties.name ?? '';
   const own = ownState(hash, roll, allItems, perkName);
   const today = [
     ...new Set(
       vendorItems
         .filter((i) => i.hash === hash && i.vendor)
-        .map((i) => vendorName(defs.Vendor.get(i.vendor!.vendorHash)?.displayProperties.name))
+        .map((i) => vendorName(full?.Vendor.get(i.vendor!.vendorHash)?.displayProperties.name))
         // Bungie keeps sending Xûr's old stock after he leaves
         .filter((name) => name && (name !== 'Xûr' || weekend(Date.now()).open)),
     ),
@@ -79,8 +102,8 @@ export default function HowToGet({
           </p>
         )}
         <RollText roll={roll} />
-        <h2>{how.title}</h2>
-        {how.steps.length > 0 && (
+        <h2>{how?.title ?? 'Looking it up…'}</h2>
+        {how && how.steps.length > 0 && (
           <ol>
             {how.steps.map((s) => (
               <li key={s}>{s}</li>
@@ -92,12 +115,12 @@ export default function HowToGet({
             <b>On sale now:</b> {today.join(', ')}. Check the roll before you buy.
           </p>
         )}
-        {how.vendors.length > 0 && (
+        {how && how.vendors.length > 0 && (
           <p>
             <b>Vendors that can carry it:</b> {how.vendors.join(', ')}
           </p>
         )}
-        {how.gameText && <p className={styles.dim}>In game it says: {how.gameText}</p>}
+        {how?.gameText && <p className={styles.dim}>In game it says: {how.gameText}</p>}
         {account && (
           <div className={styles.row}>
             <button
