@@ -1,0 +1,117 @@
+# Builds Maker
+
+A Destiny 2 site for making, ranking, sharing and equipping loadouts. It is a fork of Destiny Item
+Manager (DIM, MIT license) with community builds added on top: people post builds, vote, comment,
+and see how each build does in real matches. Setup steps and the live link are in `README.md`.
+
+This repo is public. Never commit names, account or membership IDs, gamer tags, paths from anyone's
+computer, inventory data, keys or tokens.
+
+## Goals
+
+- A better DIM with a build site inside it, in the spirit of MOBAFire and Reddit.
+- Fast and good on a phone: feels like an app, installable, with a TikTok-style way to scroll builds.
+- Useful before signing in, so new people and search engines can find builds.
+- Later: the owner's own domain, hosted on Netlify. Search Console waits until then.
+- Later: a way to support the site (see Limits).
+
+## Layout
+
+- `src/app/`: the site. React 19, TypeScript, Redux, CSS modules, built with Rspack. Most folders are
+  DIM's. Ours:
+  - Builds: `community`, `post`, `results` (real match stats), `challenge`, `share-card`, `scroll`,
+    `wishlist-tab`, `build-finder`
+  - Gear and play: `guns`, `goals`, `drops`, `today`, `armor-picker`, `matches`, `tiers`, `setups`,
+    `inventory-page`
+  - Site: `sign-in`, `sync`, `notify`, `owner`, `sounds`
+- `src/app/shell/`: header, bottom bar, privacy page, and `Destiny.tsx`, which has the signed-in routes.
+- `server/`: the community server, a Cloudflare Worker with a D1 database.
+  - `src/worker.js` routes the API. The other files in `src/` each handle one feature.
+  - `src/public/` makes the plain pages for search engines. See `server/SEARCH.md`.
+  - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
+- `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one.
+- `.github/workflows/deploy.yml`: publishes everything.
+
+## Test
+
+Nothing runs the tests for you. The publish workflow only builds, so run these before pushing:
+
+```sh
+pnpm install
+pnpm typecheck
+NODE_OPTIONS=--experimental-vm-modules npx jest src/app/results   # the folders you changed
+npx eslint src/app/results
+npx prettier --check src/app/results server
+cd server && npm ci && npm test
+```
+
+Then do a release build. It needs these set, and stand-in values are fine for a test:
+
+```sh
+VERSION=0.0.1 WEB_API_KEY=x WEB_OAUTH_CLIENT_ID=1 WEB_OAUTH_CLIENT_SECRET=x \
+  PUBLIC_PATH=/builds-maker/ PR_BUILD=1 BUILDS_API_URL=https://localhost:8445 pnpm build:release
+```
+
+`node dev.mjs`, run inside `server/`, starts the community server on port 8445 with a fake Bungie
+sign-in. Tokens `a` (admin) and `b` are the two test people. Set `SITE_ORIGIN` to the address the site
+runs on.
+
+Look at changed pages in a browser at desktop and phone width (390px), signed in and signed out.
+
+## Publish
+
+Pushing to `main` publishes the site and the server. There is no staging copy. Watch the "Publish site"
+run until it passes, then check the live page. The first load after a publish can show the old copy.
+Load it a second time.
+
+The same workflow runs daily to pick up new items from Bungie.
+
+## Things that will trip you up
+
+- `*.m.scss.d.ts` files are generated and committed. After adding a class, the first build fails with
+  type errors and the second passes.
+- `schema.sql` only has `CREATE ... IF NOT EXISTS`, and it runs against the live database on every
+  publish. Changing a table there does nothing. Add a new table instead.
+- A new file in `server/src/` must be added to the list in `server/deploy.mjs`. Files in
+  `server/src/public/` are picked up by themselves.
+- The server runs on Cloudflare's free plan: about 10 ms of CPU and 50 outside requests per call. Keep
+  batches small.
+- New per-person data has to be removed when someone deletes everything they posted, and listed on the
+  privacy page.
+- Links between pages are relative (`../builds`), so they work signed in and signed out.
+
+## The owner's rules
+
+Site:
+
+- Signed-out people can look at everything public. They can't post, comment, vote or equip.
+- Only the person who posted a build can edit it.
+- No starter or made-up builds. Every build on the site comes from a real person.
+- Only YouTube videos play on a build's page, and only creators can add a video.
+- Loadouts keep working with DIM.
+
+Builds made for the owner:
+
+- Hunter only.
+- Read the owner's current inventory again before every new build or change. Don't reuse an old copy.
+- Each build has a main version, named with a number ("Name 1.0"), that works with gear they own now.
+- Each build also has a dream version, and only that one is labeled "Wishlist".
+- Skip Wishlist loadouts when checking their loadouts, unless testing shows a problem with the build.
+- PvE builds are about a playstyle, not only a weapon type.
+
+Working together:
+
+- After every change, add it to the owner's change log in Google Docs, so any assistant can pick up
+  from there. Ask for the link if you don't have it.
+- Keep replies short and in plain words.
+
+## Limits
+
+These come from Bungie's terms, licenses and safety, not from taste:
+
+- No charging, ads, tips or donations until Bungie agrees in writing. The support page stays hidden
+  while `SUPPORT_URL` is unset.
+- Don't copy code from D2ArmorPicker. Its AGPL license doesn't fit this repo. Ideas are fine.
+- Keys and tokens go in GitHub secrets. Never ask for them in chat.
+- Don't post, vote or comment as the owner, or change gear in their game, unless they ask for that
+  exact thing.

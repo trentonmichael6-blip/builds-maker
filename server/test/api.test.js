@@ -249,7 +249,12 @@ test('sync refuses bad input and starts over after an erase', async () => {
 test('creator pages and follows', async () => {
   assert.equal((await call('PUT', '/me', { bio: 'hi' }, 4)).status, 403);
   assert.equal((await call('PUT', '/me', { youtube: 'https://evil.test' }, 1)).status, 400);
-  await call('PUT', '/me', { bio: 'Random builds', youtube: 'https://youtube.com/@GhostGrip' }, 1);
+  await call(
+    'PUT',
+    '/me',
+    { bio: 'Random builds', youtube: 'https://youtube.com/@SomeChannel' },
+    1,
+  );
   await call('POST', '/builds', build({ title: 'Owner build' }), 1);
   assert.deepEqual(
     await call('POST', '/users/1/follow', { on: true }, 4).then((r) => r.followers),

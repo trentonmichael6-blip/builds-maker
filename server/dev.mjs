@@ -3,7 +3,7 @@ import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import http from 'node:http';
 const port = Number(process.env.PORT ?? 8445);
-const people = { a: ['1', 'GhostGrip#6315'], b: ['2', 'Tester#0002'] };
+const people = { a: ['1', 'Admin#0001'], b: ['2', 'Tester#0002'] };
 // Optional: a JSON file of item definitions by hash, to try challenge twists
 const items = process.env.ITEM_DEFS
   ? JSON.parse(fs.readFileSync(process.env.ITEM_DEFS, 'utf8'))
@@ -25,7 +25,7 @@ const bungie = http
       return;
     }
     if (q.url.includes('GetMembershipsById')) {
-      const destinyMemberships = [{ membershipId: '4611686018558528323' }];
+      const destinyMemberships = [{ membershipId: '4611686018000000001' }];
       r.end(JSON.stringify({ ErrorCode: 1, Response: { destinyMemberships } }));
       return;
     }
