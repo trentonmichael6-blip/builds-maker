@@ -12,6 +12,8 @@ computer, inventory data, keys or tokens.
 - A better DIM with a build site inside it, in the spirit of MOBAFire and Reddit.
 - Fast and good on a phone: feels like an app, installable, with a TikTok-style way to scroll builds.
 - Useful before signing in, so new people and search engines can find builds.
+- Send people to the owner's YouTube channel and give him things to film: spin an exotic, people post
+  builds around it, votes pick a top 5, he tests them in a video. Other creators come second.
 - Later: the owner's own domain, hosted on Netlify. Search Console waits until then.
 - Later: a way to support the site (see Limits).
 
@@ -19,17 +21,21 @@ computer, inventory data, keys or tokens.
 
 - `src/app/`: the site. React 19, TypeScript, Redux, CSS modules, built with Rspack. Most folders are
   DIM's. Ours:
-  - Builds: `community`, `post`, `results` (real match stats), `challenge`, `share-card`, `scroll`,
+  - Builds: `community`, `post`, `results` (real match stats), `challenge` (weekly, picks a top 5), `tested`
+    (its results pages), `share-card`, `scroll`,
     `wishlist-tab`, `build-finder`
   - Gear and play: `guns`, `goals`, `drops`, `today`, `armor-picker`, `matches`, `tiers`, `setups`,
     `inventory-page`
+  - Channel: `wheel` (the Exotic Wheel), `traffic` (the owner's videos on the home pages, short links,
+    totals)
   - Site: `sign-in`, `sync`, `notify`, `owner`, `sounds`
 - `src/app/shell/`: header, bottom bar, privacy page, and `Destiny.tsx`, which has the signed-in routes.
 - `server/`: the community server, a Cloudflare Worker with a D1 database.
   - `src/worker.js` routes the API. The other files in `src/` each handle one feature.
   - `src/public/` makes the plain pages for search engines. See `server/SEARCH.md`.
   - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
-- `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one.
+- `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one,
+  and the wheel's list of exotics.
 - `.github/workflows/deploy.yml`: publishes everything.
 
 ## Test
@@ -83,6 +89,9 @@ use Bungie's live item list, so new items can make one fail without any change h
   batches small.
 - New per-person data has to be removed when someone deletes everything they posted, and listed on the
   privacy page.
+- Addresses that end in a number, like `/ep12`, are short links. Don't give a page such a name.
+- Jest's stand-in for `crypto.getRandomValues` only gives 0 to 255. Tests of random picks need Node's
+  `webcrypto`.
 - Links between pages are relative (`../builds`), so they work signed in and signed out.
 
 ## The owner's rules
@@ -90,6 +99,10 @@ use Bungie's live item list, so new items can make one fail without any change h
 Site:
 
 - Signed-out people can look at everything public. They can't post, comment, vote or equip.
+- The wheel's pick is fair and made before it moves. Only the owner's spin can become a challenge.
+- The owner can enter a challenge but never places. Ties: more upvotes, then who entered first.
+- Visits and clicks are counted as totals only. Never store anything about one visitor.
+- The owner's name and channel come from the database, never from the code.
 - Only the person who posted a build can edit it.
 - No starter or made-up builds. Every build on the site comes from a real person.
 - Only YouTube videos play on a build's page, and only creators can add a video.
