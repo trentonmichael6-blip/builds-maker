@@ -34,6 +34,8 @@ export function sentence(n: Note) {
       return `${build} was featured on the Builds page`;
     case 'won':
       return `You placed ${ordinal(n.n)} in ${challenge} with ${build}`;
+    case 'tested':
+      return `${build} was tested in the video for ${challenge}`;
     case 'challenge':
       return {
         start: `New weekly challenge: ${challenge}`,
@@ -45,8 +47,8 @@ export function sentence(n: Note) {
 
 /** Where a notification leads, from inside the signed-in pages. */
 export function target(n: Note) {
-  if (n.kind === 'challenge' || n.kind === 'won') {
-    const done = n.kind === 'won' || n.what === 'results';
+  if (n.kind === 'challenge' || n.kind === 'won' || n.kind === 'tested') {
+    const done = n.kind !== 'challenge' || n.what === 'results';
     return done && n.challenge ? `../challenge/${n.challenge.id}` : '../challenge';
   }
   if (n.kind === 'follow') {

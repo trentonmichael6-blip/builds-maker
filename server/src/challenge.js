@@ -267,23 +267,35 @@ export async function checkEdit(ctx, build, equipped) {
   }
 }
 
-/** Adds "won a challenge" and "featured" to builds. One small query per page. */
+/** Adds top 5 places, "tested in a video" and "featured" to builds. One small query per page. */
 export async function mark({ q }, builds) {
   if (!builds.length) {
     return builds;
   }
   const rows = await q(
-    `SELECT e.build, c.title FROM json_each(?1) j JOIN challenge_entries e ON e.build = j.value
-       JOIN challenges c ON c.id = e.challenge WHERE e.place = 1
-     UNION ALL SELECT f.build, NULL FROM json_each(?1) j JOIN featured f ON f.build = j.value`,
+    `SELECT e.build, e.place, c.id, c.title, c.starts, COALESCE(p.video, '') <> '' AS filmed
+       FROM json_each(?1) j JOIN challenge_entries e ON e.build = j.value AND e.place <= ${TOP}
+       JOIN challenges c ON c.id = e.challenge LEFT JOIN episodes p ON p.challenge = c.id
+     UNION ALL SELECT t.build, NULL, c.id, c.title, c.starts, 1 FROM json_each(?1) j
+       JOIN tested t ON t.build = j.value AND t.pick = 1
+       JOIN episodes p ON p.challenge = t.challenge AND p.video <> ''
+       JOIN challenges c ON c.id = t.challenge
+     UNION ALL SELECT f.build, NULL, NULL, NULL, 0, 0
+       FROM json_each(?1) j JOIN featured f ON f.build = j.value`,
     JSON.stringify(builds.map((b) => b.id)),
   ).all();
   return builds.map((b) => {
     const mine = rows.results.filter((r) => r.build === b.id);
+    const top = mine
+      .filter((r) => r.place !== null)
+      .sort((x, y) => x.place - y.place || y.starts - x.starts);
+    const film = mine.filter((r) => r.filmed).sort((x, y) => y.starts - x.starts)[0];
     return {
       ...b,
-      wins: mine.filter((r) => r.title !== null).map((r) => r.title),
-      featured: mine.some((r) => r.title === null),
+      wins: top.filter((r) => r.place === 1).map((r) => r.title),
+      top: top.map((r) => ({ place: r.place, challenge: r.id, title: r.title })),
+      tested: film && { challenge: film.id, title: film.title },
+      featured: mine.some((r) => r.id === null),
     };
   });
 }

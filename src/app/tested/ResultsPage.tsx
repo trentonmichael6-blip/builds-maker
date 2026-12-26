@@ -2,24 +2,31 @@
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import Entries from 'app/challenge/Entries';
 import { Challenge, Entry, forgetHub, getPast } from 'app/challenge/client';
-import { day, ordinal, plural, split, standing, ties, total } from 'app/challenge/places';
+import { day, ordinal, plural, points, split, standing, ties, total } from 'app/challenge/places';
 import { countdown, twistText } from 'app/challenge/rules';
 import { useNow } from 'app/challenge/useNow';
+import VideoEmbed from 'app/community/VideoEmbed';
 import { communityOnline, useSession } from 'app/community/client';
+import { youtube } from 'app/community/video';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { usePageReady } from 'app/sign-in/page-ready';
+import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import BuildRow from './BuildRow';
+import { Finding, Score } from './Finding';
 import * as styles from './Tested.m.scss';
-import { topFive } from './client';
-import { headline } from './words';
+import { TestedWeek, Tester, getWeek, topFive } from './client';
+import { headline, shortName } from './words';
+
+// Only the owner needs this
+const Editor = lazy(() => import(/* webpackChunkName: "test-editor" */ './Editor'));
 
 type Results = Challenge & { entries: Entry[] };
 
@@ -30,11 +37,12 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
   const admin = Boolean(account && session?.user.admin);
   const now = useNow();
   const [data, setData] = useState<Results>();
+  const [week, setWeek] = useState<TestedWeek & { by?: Tester }>();
   const [error, setError] = useState('');
   usePageTitle(data?.title ?? 'Results');
   const defs = usePageReady(account, 'cards', [
     ...(data?.items ?? []).flatMap((i) => i.hashes),
-    ...(data?.entries ?? []).flatMap((e) => e.look?.equipped ?? []),
+    ...[...(data?.entries ?? []), ...(week?.builds ?? [])].flatMap((e) => e.look?.equipped ?? []),
   ]);
 
   const load = useCallback(async () => {
@@ -43,7 +51,10 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
       return;
     }
     try {
-      setData(await getPast(challengeId));
+      const r = await getPast(challengeId);
+      // The results are worth reading without the test
+      setWeek(r.over ? await getWeek(challengeId).catch(() => undefined) : undefined);
+      setData(r);
       setError('');
     } catch (e) {
       setError(errorMessage(e));
@@ -71,7 +82,9 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
   }
 
   const top = data.over ? topFive(data.entries) : standing(data.entries).slice(0, 5);
-  const shown = new Set(top.map((e) => e.build.id));
+  const picks = week?.builds.filter((b) => b.pick) ?? [];
+  const shown = new Set([...top, ...picks].map((e) => e.build.id));
+  const film = youtube(week?.video);
   const rest = data.entries.filter((e) => !shown.has(e.build.id) && !e.out && !e.hidden);
   return (
     <div className={clsx('dim-page', styles.page)}>
@@ -91,9 +104,11 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
       </header>
       {data.rules && <p className={styles.rules}>{data.rules}</p>}
 
+      {film && <VideoEmbed video={film} title={data.title} />}
+
       <section>
         <div className={styles.titleRow}>
-          <h2>{headline(data, top.length)}</h2>
+          <h2>{headline(data, top.length, Boolean(film))}</h2>
           {!data.over && (
             <Link className="dim-button" to="../challenge">
               Enter or vote
@@ -105,33 +120,71 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
             className={styles.top}
             style={{ '--beside': Math.max(top.length - 1, 1) } as React.CSSProperties}
           >
-            {top.map((e, i) => (
-              <BuildRow
-                key={e.build.id}
-                build={e.build}
-                author={e.author}
-                look={e.look}
-                lead={i === 0}
-                label={ordinal(e.place ?? i + 1)}
-                corner={
-                  <>
-                    <span>
-                      <b>{total(e)}</b> {total(e) === 1 ? 'point' : 'points'}
-                    </span>
-                    <small>{split(e)}</small>
-                  </>
-                }
-              />
-            ))}
+            {top.map((e, i) => {
+              const tested = week?.builds.find((b) => b.build.id === e.build.id);
+              return (
+                <BuildRow
+                  key={e.build.id}
+                  build={e.build}
+                  author={e.author}
+                  look={e.look}
+                  lead={i === 0}
+                  verdict={Boolean(tested?.verdict)}
+                  label={ordinal(e.place ?? i + 1)}
+                  corner={
+                    <>
+                      {typeof tested?.score === 'number' ? (
+                        <Score score={tested.score} />
+                      ) : (
+                        <span>
+                          <b>{total(e)}</b> {total(e) === 1 ? 'point' : 'points'}
+                        </span>
+                      )}
+                      <small>{typeof tested?.score === 'number' ? points(e) : split(e)}</small>
+                    </>
+                  }
+                >
+                  {tested && <Finding tested={tested} video={week!.video} />}
+                </BuildRow>
+              );
+            })}
           </ol>
         )}
         {data.over && ties(data.entries).map((line) => <p key={line}>{line}</p>)}
       </section>
 
+      {picks.length > 0 && (
+        <section>
+          <h2>Picked by {week?.by ? shortName(week.by.name) : 'the site owner'}</h2>
+          <p>These didn&apos;t place in the votes, but they get tested too.</p>
+          <ol className={styles.list}>
+            {picks.map((b) => (
+              <BuildRow
+                key={b.build.id}
+                build={b.build}
+                author={b.author}
+                look={b.look}
+                label="Pick"
+                corner={b.score !== null && <Score score={b.score} />}
+                flat
+              >
+                <Finding tested={b} video={week!.video} />
+              </BuildRow>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {admin && week && (
+        <Suspense fallback={null}>
+          <Editor key={challengeId} week={week} onSaved={setWeek} />
+        </Suspense>
+      )}
+
       {rest.length > 0 && (
-        <details className={styles.more} open={!top.length}>
+        <details className={styles.more} open={!shown.size}>
           <summary>
-            {top.length
+            {shown.size
               ? plural(rest.length, 'more entry', 'more entries')
               : plural(rest.length, 'entry', 'entries')}
           </summary>

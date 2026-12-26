@@ -208,7 +208,10 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
       )}
       {info && info.past.length > 0 && (
         <section>
-          <h2>Past challenges</h2>
+          <div className={styles.head}>
+            <h2>Past challenges</h2>
+            <Link to="../tested">Tested builds and season points</Link>
+          </div>
           <div className={styles.past}>
             {info.past.map((p) => (
               <Past key={p.id} challenge={p} />

@@ -1,4 +1,4 @@
-import { Entry } from 'app/challenge/client';
+import { Entry, Look } from 'app/challenge/client';
 import { act, read } from 'app/community/client';
 
 /** One build the owner tested, or will test. Numbers are null until they are filled in. */
@@ -19,7 +19,13 @@ export interface TestedBuild {
   k: number | null;
   d: number | null;
   a: number | null;
+  look?: Look;
+  /** The owner's own matches with it, sent to the owner only */
+  mine?: Record<Count, number>;
 }
+export type Count = 'matches' | 'wins' | 'k' | 'd' | 'a';
+/** The person who tests. Their name only ever comes from the server. */
+export type Tester = { id: string; name: string } | null;
 /** One finished week. */
 export interface TestedWeek {
   challenge: {
@@ -53,10 +59,14 @@ export interface SeasonRow {
   /** Times in the top 5 */
   tops: number;
   wins: number;
+  /** Weeks with a video that tested their build */
+  videos: number;
 }
 export interface Season {
   /** 1, 2, 3... */
   number: number;
+  /** The season that is running now */
+  latest: number;
   starts: number;
   ends: number;
   rows: SeasonRow[];
@@ -64,11 +74,12 @@ export interface Season {
 
 /** Finished weeks, newest first. */
 export const getWeeks = (page = 0) =>
-  read<{ weeks: TestedWeek[]; more: boolean }>(`/tested?page=${page}`);
-export const getWeek = (challenge: string) => read<TestedWeek>(`/tested/${challenge}`);
+  read<{ by: Tester; weeks: TestedWeek[]; more: boolean }>(`/tested?page=${page}`);
+export const getWeek = (challenge: string) =>
+  read<TestedWeek & { by: Tester }>(`/tested/${challenge}`);
 /** Owner only */
 export const saveWeek = (challenge: string, change: TestedChange) =>
-  act<TestedWeek>('PUT', `/tested/${challenge}`, change);
+  act<TestedWeek & { by: Tester }>('PUT', `/tested/${challenge}`, change);
 export const getSeason = (number?: number) =>
   read<Season>(`/season${number === undefined ? '' : `/${number}`}`);
 

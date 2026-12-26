@@ -17,6 +17,7 @@ interface CssExports {
   'lead': string;
   'left': string;
   'linkButton': string;
+  'mark': string;
   'mine': string;
   'needs': string;
   'notice': string;

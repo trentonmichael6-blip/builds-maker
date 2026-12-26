@@ -8,6 +8,7 @@ export const kinds = {
   votes: 'Upvote milestones',
   featured: 'Your build was featured',
   challenge: 'The weekly challenge',
+  tested: 'Your build was tested in a video',
 } as const;
 export type Kind = keyof typeof kinds;
 
