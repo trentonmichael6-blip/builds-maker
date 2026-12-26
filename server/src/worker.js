@@ -25,6 +25,7 @@ import { banIdeas, forgetIdeaBuild, forgetIdeas, ideas } from './ideas.js';
 import {
   forgetBuild,
   forgetComment,
+  forgetIdea,
   forgetPerson,
   notes,
   onComment,
@@ -1035,8 +1036,9 @@ async function handle(req, env) {
       n.n,
       target.id,
     ).run();
-    if (n.n >= HIDE_AT && (table === 'comments' || table === 'builds')) {
-      await db.batch((table === 'comments' ? forgetComment : forgetBuild)(ctx, target.id));
+    const forgetIt = { comments: forgetComment, builds: forgetBuild, ideas: forgetIdea }[table];
+    if (n.n >= HIDE_AT && forgetIt) {
+      await db.batch(forgetIt(ctx, target.id));
       if (table === 'builds') {
         await placeAgain(ctx, await weeksOf(ctx, { build: target.id }));
       }
