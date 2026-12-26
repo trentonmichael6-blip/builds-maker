@@ -1,6 +1,7 @@
 import { Picks } from 'app/build-finder/engine';
 import { SharedLoadout } from 'app/community/types';
-import { Challenge } from './client';
+import { nextWeeklyReset } from 'app/today/today';
+import { Challenge, ChallengeInfo } from './client';
 
 export const WEEK = 7 * 86_400_000;
 
@@ -58,6 +59,25 @@ export const fairTwists = (c: Choice) =>
 
 export const hasItems = (c: Pick<Challenge, 'items'>, loadout: SharedLoadout) =>
   c.items.every((i) => loadout.equipped.some((e) => i.hashes.includes(e.hash)));
+
+export const thisWeek = (now: number) => nextWeeklyReset(now) - WEEK;
+
+/** The weeks from this one on that have no challenge yet. `editing` keeps its own week. */
+export function openWeeks(
+  info: Pick<ChallengeInfo, 'now' | 'current' | 'planned'>,
+  editing?: string,
+) {
+  const taken = new Set(
+    [...(info.current ? [info.current] : []), ...(info.planned ?? [])]
+      .filter((c) => c.id !== editing)
+      .map((c) => c.starts),
+  );
+  return Array.from({ length: 13 }, (_, i) => thisWeek(info.now) + i * WEEK).filter(
+    (w) => !taken.has(w),
+  );
+}
+export const weekName = (at: number) =>
+  new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** "3d 4h", "4h 12m", "12m" and "1m" for the last seconds. */
 export function countdown(ms: number) {

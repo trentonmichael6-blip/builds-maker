@@ -18,6 +18,7 @@
  *   how/<hash % 64>.json   hash -> { title, steps, gameText?, vendors, unsure? }. Where a weapon or
  *                          armor piece drops, worked out by src/app/wishlist-tab/sources.ts.
  *   guns.json and guns/<hash % 128>.json: every gun's page. scripts/lite-guns.mjs describes them.
+ *   exotics.json           every exotic, for the Exotic Wheel. scripts/lite-exotics.mjs describes it.
  *
  * item = {
  *   name, desc,
@@ -39,6 +40,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { makeExotics } from './lite-exotics.mjs';
 import { makeGuns, readPicks } from './lite-guns.mjs';
 
 // src/app/sign-in/lite-defs.ts has the same numbers
@@ -234,6 +236,8 @@ async function make() {
   };
   const { guns, index } = makeGuns(all, await read('PlugSet'), await loadPicks());
   write('guns.json', index);
+  const exotics = makeExotics(all);
+  write('exotics.json', exotics);
   for (const [kind, data] of Object.entries({ cards, items, how, guns })) {
     const parts = Array.from({ length: shards[kind] }, () => ({}));
     for (const [hash, value] of Object.entries(data)) {
@@ -257,7 +261,7 @@ async function make() {
     stats,
   });
   console.log(
-    `Lite item database: ${Object.keys(items).length} items, ${index.list.length} guns, manifest ${manifest}`,
+    `Lite item database: ${Object.keys(items).length} items, ${index.list.length} guns, ${exotics.list.length} exotics, manifest ${manifest}`,
   );
 }
 
@@ -281,6 +285,13 @@ async function copyLive(from) {
         fs.writeFileSync(f, JSON.stringify(data));
       }),
     );
+  }
+  // Newer than the rest, so the live site may not have it yet
+  try {
+    const exotics = await getJson(new URL('exotics.json', from));
+    fs.writeFileSync(path.join(files, 'exotics.json'), JSON.stringify(exotics));
+  } catch (e) {
+    console.log(`::warning::The live site has no list of exotics. ${e.message ?? e}`);
   }
 }
 
