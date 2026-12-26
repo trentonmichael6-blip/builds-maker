@@ -65,6 +65,13 @@ export default function Privacy() {
         Reports aren&apos;t linked to anyone. That is why &quot;Delete everything I posted&quot;
         can&apos;t find and remove yours, so leave personal details out.
       </p>
+      <h2>Stream overlay</h2>
+      <p>
+        If you turn on the stream overlay, the server keeps the build you&apos;re testing, when you
+        started and stopped, matches you took out, your overlay options, and your Destiny account
+        and character IDs. Anyone with your overlay link can see these. Turning the overlay off
+        deletes them.
+      </p>
       <h2>Visits and videos</h2>
       <p>
         When someone opens a short link like /ep12, or presses a button that goes to YouTube, the
