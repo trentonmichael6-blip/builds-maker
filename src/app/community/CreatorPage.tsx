@@ -3,8 +3,18 @@ import { DestinyAccount } from 'app/accounts/destiny-account';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
-import { showNotification } from 'app/notifications/notifications';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
+import PageForm from 'app/traffic/PageForm';
+import VideoRow from 'app/traffic/VideoRow';
+import {
+  PageVideos,
+  counted,
+  forgetHome,
+  getVideos,
+  subscribeUrl,
+  watchUrl,
+} from 'app/traffic/client';
+import { shortName } from 'app/traffic/links';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -12,18 +22,13 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { BuildCard } from './BuildsPage';
 import * as styles from './Community.m.scss';
+import * as own from './Creator.m.scss';
+import VideoEmbed from './VideoEmbed';
 import { complain } from './VoteBox';
-import {
-  Person,
-  communityOnline,
-  followPerson,
-  getPerson,
-  listBuilds,
-  saveMyPage,
-  useSession,
-} from './client';
+import { Person, communityOnline, followPerson, getPerson, listBuilds, useSession } from './client';
 import { Build } from './types';
 
+const noVideos: PageVideos = { channel: null, videos: [], links: [], owner: false };
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Someone's builds and videos in one place, with a follow button. */
@@ -37,11 +42,14 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState<{ bio: string; youtube: string }>();
+  const [videos, setVideos] = useState(noVideos);
+  const [editing, setEditing] = useState(false);
   usePageTitle(person?.name ?? 'Creator');
 
   useEffect(() => {
     setPerson(undefined);
+    setVideos(noVideos);
+    setEditing(false);
     setBuilds([]);
     setPage(0);
     setError('');
@@ -49,9 +57,19 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
       setError("Creator pages aren't on yet.");
       return;
     }
-    getPerson(personId)
-      .then(setPerson)
-      .catch((e) => setError(errorMessage(e)));
+    let canceled = false;
+    // Together, so the page doesn't move when the videos arrive. It works without them too.
+    Promise.all([getPerson(personId), getVideos(personId).catch(() => noVideos)])
+      .then(([p, v]) => {
+        if (!canceled) {
+          setVideos(v);
+          setPerson(p);
+        }
+      })
+      .catch((e) => !canceled && setError(errorMessage(e)));
+    return () => {
+      canceled = true;
+    };
   }, [personId]);
 
   useEffect(() => {
@@ -98,28 +116,75 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
     }
   };
 
+  const { channel, links, owner } = videos;
+  const shown = videos.videos.filter((v) => !v.hidden);
+  // The owner's page opens with his latest video
+  const latest = owner ? shown[0] : undefined;
+  const rest = latest ? shown.slice(1) : shown;
+  const reload = async () => {
+    const [p, v] = await Promise.all([getPerson(personId), getVideos(personId)]);
+    setPerson(p);
+    setVideos(v);
+    forgetHome();
+  };
+
   return (
     <div className={clsx('dim-page', styles.page)}>
       <Link to="../builds">All builds</Link>
-      <div className={styles.creatorHead}>
-        <div>
-          <h1>{person.name}</h1>
+      <div className={latest ? own.lead : styles.creatorHead}>
+        {latest && (
+          <div className={clsx(own.video, latest.tall && own.tall)}>
+            <VideoEmbed key={latest.id} video={latest} title={latest.title} />
+          </div>
+        )}
+        <div className={own.words}>
+          <h1>{latest ? shortName(person.name) : person.name}</h1>
           <p className={styles.dim}>
-            {person.creator && 'Creator, '}
+            {owner ? 'Runs this site, ' : person.creator && 'Creator, '}
             {count(person.builds, 'build')}, {count(person.up, 'upvote')},{' '}
             {count(person.followers, 'follower')}
             {Boolean(person.wins) && `, ${count(person.wins!, 'challenge win')}`}
           </p>
           {person.bio && <p className={styles.prose}>{person.bio}</p>}
+          {latest && (
+            <p>
+              <span className={styles.dim}>{latest.pinned ? 'Video' : 'Latest video'}</span>
+              <b className={own.title}>{latest.title}</b>
+            </p>
+          )}
         </div>
-        <div className={styles.row}>
+        <div className={clsx(styles.row, own.buttons)}>
+          {latest && (
+            <ExternalLink
+              className={clsx('dim-button', styles.primary)}
+              href={watchUrl(latest.id)}
+              {...counted(latest.id)}
+            >
+              Watch on YouTube
+            </ExternalLink>
+          )}
+          {owner && channel ? (
+            <ExternalLink
+              className={clsx('dim-button', !latest && styles.primary)}
+              href={subscribeUrl(channel)}
+              {...counted('subscribe')}
+            >
+              Subscribe
+            </ExternalLink>
+          ) : (
+            person.youtube && (
+              <ExternalLink className="dim-button" href={person.youtube}>
+                YouTube channel
+              </ExternalLink>
+            )
+          )}
           {!mine && (
             <button
               type="button"
               disabled={busy}
               aria-pressed={person.following}
               data-sound="vote"
-              className={clsx('dim-button', !person.following && styles.primary)}
+              className={clsx('dim-button', !person.following && !owner && styles.primary)}
               onClick={() =>
                 run(async () => {
                   const r = await followPerson(person.id, !person.following);
@@ -130,63 +195,36 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
               {person.following ? 'Following' : 'Follow'}
             </button>
           )}
-          {person.youtube && (
-            <ExternalLink className="dim-button" href={person.youtube}>
-              YouTube channel
-            </ExternalLink>
-          )}
-          {mine && person.creator && !draft && (
-            <button
-              type="button"
+          {links.map((l) => (
+            <ExternalLink
+              key={l.url}
               className="dim-button"
-              onClick={() => setDraft({ bio: person.bio, youtube: person.youtube })}
+              href={l.url}
+              rel="noopener nofollow ugc"
             >
+              {l.label}
+            </ExternalLink>
+          ))}
+          {mine && person.creator && !editing && (
+            <button type="button" className="dim-button" onClick={() => setEditing(true)}>
               Edit my page
             </button>
           )}
         </div>
       </div>
-      {draft && (
-        <form
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(async () => {
-              await saveMyPage(draft);
-              setPerson({ ...person, bio: draft.bio.trim(), youtube: draft.youtube.trim() });
-              setDraft(undefined);
-              showNotification({ type: 'success', title: 'Your page is saved' });
-            });
-          }}
-        >
-          <label>
-            <span>About you</span>
-            <textarea
-              rows={3}
-              maxLength={300}
-              value={draft.bio}
-              onChange={(e) => setDraft({ ...draft, bio: e.target.value })}
-            />
-          </label>
-          <label>
-            <span>YouTube channel link</span>
-            <input
-              type="url"
-              maxLength={120}
-              placeholder="https://youtube.com/@name"
-              value={draft.youtube}
-              onChange={(e) => setDraft({ ...draft, youtube: e.target.value })}
-            />
-          </label>
-          <div className={styles.row}>
-            <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
-              Save
-            </button>
-            <button type="button" className="dim-button" onClick={() => setDraft(undefined)}>
-              Cancel
-            </button>
-          </div>
-        </form>
+      {editing && (
+        <PageForm
+          person={person}
+          page={videos}
+          onSaved={reload}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {rest.length > 0 && !editing && (
+        <section>
+          <h2>{latest ? 'More videos' : 'Videos'}</h2>
+          <VideoRow videos={rest} count={owner} />
+        </section>
       )}
       {error && <p className={styles.notice}>{error}</p>}
       <section>

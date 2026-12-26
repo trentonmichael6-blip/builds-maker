@@ -59,6 +59,10 @@ export default function Privacy() {
         YouTube&apos;s privacy-enhanced player. YouTube&apos;s own rules apply once a video plays or
         you go to its site.
       </p>
+      <p>
+        If you are a creator and add your channel or links to your page, the server keeps them, with
+        the names and dates of your channel&apos;s public videos.
+      </p>
       <h2>Other services</h2>
       <p>
         The site talks directly to Bungie.net for your Destiny data. It also downloads fonts from
@@ -82,7 +86,7 @@ function EraseButton() {
   const erase = async () => {
     if (
       await confirm(
-        "Delete all your builds, comments, votes, matches, follows, challenge entries, notifications and synced data? This can't be undone.",
+        "Delete all your builds, comments, votes, matches, follows, challenge entries, notifications, synced data, and the videos and links on your page? This can't be undone.",
       )
     ) {
       try {

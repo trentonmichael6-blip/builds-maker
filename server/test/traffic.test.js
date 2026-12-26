@@ -503,20 +503,66 @@ test('one address or one bad day cannot run the numbers up', async () => {
   }
 });
 
+test('creators get a few links to known places', async () => {
+  const put = (links, who = 'b') => call('PUT', '/videos/links', { links }, who);
+  const twitch = { label: 'Twitch', url: 'https://www.twitch.tv/name' };
+  assert.equal((await put([twitch], null)).status, 401);
+  assert.equal((await put([twitch])).status, 403);
+  await call('POST', '/creators/2', { on: true }, 'a');
+  const four = [
+    twitch,
+    { label: 'Discord', url: 'https://discord.gg/abc' },
+    { label: 'X', url: 'https://x.com/name' },
+    { label: 'Bluesky', url: 'https://bsky.app/profile/name' },
+  ];
+  assert.deepEqual((await put(four)).links, four);
+  const seen = await call('GET', '/videos/2');
+  assert.deepEqual(seen.links, four);
+  assert.equal(seen.owner, false);
+  assert.equal((await call('GET', '/videos/1')).owner, true);
+  for (const bad of [
+    [...four, twitch],
+    'x',
+    [null],
+    [{ label: '', url: twitch.url }],
+    [{ label: 'x'.repeat(31), url: twitch.url }],
+    ...[
+      'http://twitch.tv/name',
+      'https://example.com',
+      'https://twitch.tv.example.com',
+      'https://twitch.tv@example.com',
+      'https://user@twitch.tv/x',
+      'https://twitch.tv:8080/x',
+      'javascript:alert(1)',
+      'twitch.tv/name',
+      '',
+      5,
+    ].map((url) => [{ label: 'Me', url }]),
+  ]) {
+    assert.equal((await put(bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.deepEqual((await call('GET', '/videos/2')).links, four, 'a bad try changes nothing');
+  assert.deepEqual((await put([])).links, []);
+  assert.deepEqual(await sql('SELECT * FROM page_links'), []);
+});
+
 test('someone who stops being a creator keeps nothing public', async () => {
   await call('POST', '/creators/2', { on: true }, 'a');
   await call('PUT', '/videos', { url: '@name' }, 'b');
+  const links = [{ label: 'Twitch', url: 'https://twitch.tv/name' }];
+  await call('PUT', '/videos/links', { links }, 'b');
   assert.equal((await call('GET', '/videos/2')).videos.length, 3);
   assert.equal((await call('GET', '/home')).latest, null, "the home page is only the owner's");
   await call('POST', '/creators/2', { on: false }, 'a');
   await stale();
   asked = [];
   const r = await call('GET', '/videos/2');
-  assert.deepEqual([r.channel, r.videos], [null, []]);
+  assert.deepEqual([r.channel, r.videos, r.links], [null, [], []]);
   assert.deepEqual(asked, [], 'and YouTube is not asked for them');
 
   await call('POST', '/creators/2', { on: true }, 'a');
   await call('DELETE', '/me', undefined, 'b');
   assert.deepEqual(await sql('SELECT * FROM videos'), []);
   assert.deepEqual(await sql('SELECT * FROM channels'), []);
+  assert.deepEqual(await sql('SELECT * FROM page_links'), []);
 });

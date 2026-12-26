@@ -38,6 +38,8 @@ export default function LinkForm({
   const past = challenges?.past ?? [];
   const known = [
     'builds',
+    'tested',
+    'wheel',
     ...(current ? [`challenge/${current.id}`] : []),
     ...past.map((c) => `challenge/${c.id}`),
     ...builds.map((b) => `builds/${b.id}`),
@@ -114,6 +116,8 @@ export default function LinkForm({
               <option value={`challenge/${current.id}`}>This week: {current.title}</option>
             )}
             <option value="builds">All builds</option>
+            <option value="tested">Tested builds</option>
+            <option value="wheel">Exotic Wheel</option>
             {past.length > 0 && (
               <optgroup label="Past challenges">
                 {past.map((c) => (
