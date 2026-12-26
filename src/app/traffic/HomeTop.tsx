@@ -20,9 +20,15 @@ const shapeOf = (h: Home, small: boolean): Shape | undefined => {
 };
 
 /** The owner's latest video and builds, on top of Builds and Today. Nothing until there is one. */
-export default function HomeTop() {
+export default function HomeTop({
+  only,
+}: {
+  /** For someone new, who gets the top builds right below it */
+  only?: 'video';
+}) {
   // Today has a lot of its own to show, so it only gets the video
-  const small = useLocation().pathname.endsWith('/today');
+  const today = useLocation().pathname.endsWith('/today');
+  const small = today || only === 'video';
   const [home, setHome] = useState<Home>();
   const [failed, setFailed] = useState(false);
   const [last] = useLocalSetting<Shape | undefined>(lastKey, undefined);
@@ -33,7 +39,11 @@ export default function HomeTop() {
       getHome().then(
         (h) => {
           setHome(h);
-          writeLocalSetting(lastKey, shapeOf(h, false));
+          try {
+            writeLocalSetting(lastKey, shapeOf(h, false));
+          } catch {
+            // This browser doesn't save anything, so there is no space to keep next time
+          }
         },
         // The page works fine without this
         () => setFailed(true),
@@ -42,9 +52,9 @@ export default function HomeTop() {
   }, []);
 
   if (!home) {
-    const shape = small ? (last === 'both' ? 'video' : last) : last;
+    const shape = only ?? (small && last === 'both' ? 'video' : last);
     return !communityOnline || failed || !shape || (small && shape === 'builds') ? null : (
-      <div className={clsx(styles.top, small && styles.small)} aria-hidden="true">
+      <div className={clsx(styles.top, today && styles.small)} aria-hidden="true">
         {shape !== 'builds' && (
           <div className={styles.latest}>
             <span className={styles.thumb} />
@@ -98,7 +108,7 @@ export default function HomeTop() {
   );
 
   return (
-    <div className={clsx(styles.top, small && styles.small, styles[shape])}>
+    <div className={clsx(styles.top, today && styles.small, styles[shape])}>
       {playing && (
         <div className={styles.player}>
           <div className={clsx(styles.frame, playing.video.tall && styles.tall)}>
