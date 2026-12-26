@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Frame, SLICES, Slice, painter, picture } from './draw';
 import { LOCK, Path, pegs, position, speed } from './motion';
 import { pick, shuffle } from './pick';
+import { endlessly, stopFor } from './strip';
 import * as styles from './Wheel.m.scss';
 
 const FLASH = 900;
@@ -52,7 +53,13 @@ export default function Wheel({
   useEffect(() => {
     live.current = { idle, onLand, drift };
   });
-  const wheel = useRef({ at: 0, strip: new Map<number, Slice>(), bag: [] as Slice[] });
+  const wheel = useRef({
+    at: 0,
+    strip: new Map<number, Slice>(),
+    bag: [] as Slice[],
+    /** A short list goes around in one fixed order, so nothing shows up more than the rest */
+    order: undefined as Slice[] | undefined,
+  });
   const wake = useRef<() => void>(undefined);
 
   // New items, new strip
@@ -60,6 +67,7 @@ export default function Wheel({
     const w = wheel.current;
     w.strip.clear();
     w.bag = [];
+    w.order = slices.length < SLICES * 2 ? shuffle(slices) : undefined;
     wake.current?.();
   }, [slices]);
 
@@ -78,6 +86,9 @@ export default function Wheel({
     let shown: { at: number; slice?: Slice } = { at: 0 };
 
     const slice = (k: number) => {
+      if (w.order) {
+        return endlessly(w.order, k);
+      }
       let s = w.strip.get(k);
       if (!s && slices.length) {
         if (!w.bag.length) {
@@ -98,14 +109,22 @@ export default function Wheel({
     let path: Path | undefined;
     if (spin) {
       const from = w.at;
-      const stop = Math.round(from) + spin.slices + (pick(9) ?? 0);
-      if (slices.length > 1) {
+      let stop = Math.round(from) + spin.slices + (pick(9) ?? 0);
+      if (w.order) {
+        stop = stopFor(
+          w.order.map((s) => s.key),
+          spin.winner.key,
+          stop,
+        );
+      } else if (slices.length > 1) {
         // Its neighbors shouldn't be the winner too
         for (const k of [stop - 1, stop + 1]) {
           w.strip.delete(k);
         }
       }
-      w.strip.set(stop, spin.winner);
+      if (!w.order) {
+        w.strip.set(stop, spin.winner);
+      }
       for (let k = Math.round(from) - SLICES / 2; k <= stop + SLICES / 2; k++) {
         const s = slice(k);
         if (s?.icon) {

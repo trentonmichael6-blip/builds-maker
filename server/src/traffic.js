@@ -523,7 +523,7 @@ async function askTitle({ env }, id) {
 const add = `ON CONFLICT (kind, key, day) DO UPDATE SET n = n + 1 WHERE n < ${DAY_MAX}`;
 
 /** GET /links/:slug opens one. Everything else is for the owner. */
-export async function links(ctx, slug, sub, m) {
+export async function links(ctx, slug, sub, m, ip = '') {
   const { db, q, me, now, need, body, text, fail } = ctx;
   if (sub) {
     fail(404, 'Nothing here.');
@@ -535,7 +535,8 @@ export async function links(ctx, slug, sub, m) {
     if (!row) {
       fail(404, "That link doesn't go anywhere.");
     }
-    if (!me?.admin) {
+    // Too many from one place still open, they just don't add to the total
+    if (!me?.admin && !tooMany(`visit ${ip}`, now)) {
       await q(
         `INSERT INTO counts (kind, key, day, n) VALUES ('visit', ?, ?, 1) ${add}`,
         slug,

@@ -14,7 +14,9 @@ import {
   hub,
   mark,
   overview,
+  placeAgain,
   settleDue,
+  weeksOf,
 } from './challenge.js';
 import { dimLink } from './dimlink.js';
 import {
@@ -293,7 +295,7 @@ async function handle(req, env) {
     return videos(ctx, key, sub, m);
   }
   if (root === 'links') {
-    return links(ctx, key, sub, m);
+    return links(ctx, key, sub, m, req.headers.get('CF-Connecting-IP') ?? '');
   }
   if (root === 'count' && !key && m === 'POST') {
     return count(ctx, req.headers.get('CF-Connecting-IP') ?? '');
@@ -519,6 +521,7 @@ async function handle(req, env) {
     const mine = await q('SELECT build AS b FROM votes WHERE user = ?', me.id).all();
     const cb = await q('SELECT DISTINCT build AS b FROM comments WHERE author = ?', me.id).all();
     const played = await buildsOf(ctx, me.id);
+    const weeks = await weeksOf(ctx, { user: me.id });
     const touched = [...new Set([...mine.results, ...cb.results].map((r) => r.b))];
     await db.batch([
       ...forgetPerson(ctx, me.id),
@@ -548,6 +551,7 @@ async function handle(req, env) {
       q('DELETE FROM users WHERE id = ? AND banned = 0', me.id),
     ]);
     await tally(ctx, played);
+    await placeAgain(ctx, weeks);
     for (const b of touched.slice(0, 15)) {
       await recount(b);
     }
@@ -703,6 +707,7 @@ async function handle(req, env) {
         throw new Fail(403, 'Only the author can delete a build.');
       }
       await settleDue(ctx);
+      const weeks = await weeksOf(ctx, { build: key });
       await db.batch([
         ...forgetBuild(ctx, key),
         q('DELETE FROM challenge_entries WHERE build = ?', key),
@@ -718,6 +723,7 @@ async function handle(req, env) {
         q('DELETE FROM reports WHERE target = ?', key),
         q('DELETE FROM builds WHERE id = ?', key),
       ]);
+      await placeAgain(ctx, weeks);
       return { ok: true };
     }
     if (!sub && m === 'PATCH') {
@@ -731,6 +737,8 @@ async function handle(req, env) {
         ...(hidden ? forgetBuild(ctx, key) : []),
         q('DELETE FROM reports WHERE target = ?', key),
       ]);
+      // Someone else can move up, or this one comes back to its place
+      await placeAgain(ctx, await weeksOf(ctx, { build: key }));
       return { ok: true };
     }
     if (sub === 'vote' && m === 'POST') {
@@ -992,6 +1000,9 @@ async function handle(req, env) {
     ).run();
     if (n.n >= HIDE_AT && table !== 'setups') {
       await db.batch((table === 'comments' ? forgetComment : forgetBuild)(ctx, target.id));
+      if (table === 'builds') {
+        await placeAgain(ctx, await weeksOf(ctx, { build: target.id }));
+      }
     }
     return { ok: true };
   }

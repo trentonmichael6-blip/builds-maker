@@ -60,7 +60,7 @@ export default function App() {
   const charColMobile = useSelector(settingSelector('charColMobile'));
   const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
   // Short links like /ep12. They always end in a number, and no page does.
-  const slug = /^\/([a-z][a-z-]{0,18}\d{1,4})\/?$/.exec(useLocation().pathname)?.[1];
+  const slug = /^\/([a-z][a-z-]{0,18}\d{1,4})\/?$/i.exec(useLocation().pathname)?.[1].toLowerCase();
   const needsDeveloper = useSelector((state: RootState) => state.accounts.needsDeveloper);
 
   return (
