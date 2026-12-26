@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import BeatScore from 'app/beat/BeatScore';
 import { Marks } from 'app/challenge/Marks';
 import { featureBuild } from 'app/challenge/client';
 import BungieImage from 'app/dim-ui/BungieImage';
@@ -17,6 +18,7 @@ import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
+import VersionHistory from 'app/versions/VersionHistory';
 import { mergeWishlist, ownState, useWishlist } from 'app/wishlist-tab/wishlist';
 import clsx from 'clsx';
 import { Suspense, useEffect, useState } from 'react';
@@ -284,6 +286,9 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         <Link className="dim-button" to={`../show/${build.id}${wish ? '?wishlist=1' : ''}`}>
           Recording view
         </Link>
+        <Link className="dim-button" to={`../thumbnail/${build.id}${wish ? '?wishlist=1' : ''}`}>
+          Make a thumbnail
+        </Link>
         {account && (
           <Link className="dim-button" to={`../matches?build=${build.id}`}>
             Test it
@@ -395,7 +400,11 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         </section>
       )}
       {remote && communityOnline && !build.draft && (
-        <BuildResults key={build.id} build={build} account={account} />
+        <>
+          <BeatScore key={`beat-${build.id}`} build={build} account={account} />
+          <BuildResults key={build.id} build={build} account={account} />
+          <VersionHistory key={`versions-${build.id}`} build={build} />
+        </>
       )}
       <div className={styles.guide}>
         {section('How to play it', build.howTo)}

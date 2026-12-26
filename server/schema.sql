@@ -293,3 +293,84 @@ CREATE TABLE IF NOT EXISTS counts (
   n INTEGER NOT NULL,
   PRIMARY KEY (kind, key, day)
 ) WITHOUT ROWID;
+-- The page OBS shows (src/overlay.js). One per person. `key` is the only way in, and can be changed.
+CREATE TABLE IF NOT EXISTS overlays (
+  user TEXT PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  data TEXT NOT NULL,
+  updated INTEGER NOT NULL
+);
+-- What a build looked like before each new version (src/versions.js). The newest is in builds.
+CREATE TABLE IF NOT EXISTS build_versions (
+  build TEXT NOT NULL,
+  version TEXT NOT NULL,
+  body TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL,
+  PRIMARY KEY (build, version)
+) WITHOUT ROWID;
+-- Builds people want the owner to play (src/ideas.js). status: 'open', 'picked', 'filmed' or 'no'.
+CREATE TABLE IF NOT EXISTS ideas (
+  id TEXT PRIMARY KEY,
+  author TEXT NOT NULL,
+  title TEXT NOT NULL,
+  text TEXT NOT NULL DEFAULT '',
+  build TEXT,
+  status TEXT NOT NULL DEFAULT 'open',
+  video TEXT NOT NULL DEFAULT '',
+  created INTEGER NOT NULL,
+  changed INTEGER NOT NULL,
+  votes INTEGER NOT NULL DEFAULT 0,
+  reports INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ideas_votes ON ideas (status, hidden, votes DESC, created);
+CREATE INDEX IF NOT EXISTS ideas_new ON ideas (status, hidden, created DESC);
+CREATE INDEX IF NOT EXISTS ideas_author ON ideas (author, created);
+CREATE TABLE IF NOT EXISTS idea_votes (
+  idea TEXT NOT NULL,
+  user TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (idea, user)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idea_votes_user ON idea_votes (user);
+-- "Beat my score" (src/beat.js). One per build, set from a real match, and each person's best try.
+CREATE TABLE IF NOT EXISTS beat_targets (
+  build TEXT PRIMARY KEY,
+  user TEXT NOT NULL,
+  match TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  mode INTEGER NOT NULL,
+  version TEXT NOT NULL,
+  score REAL NOT NULL,
+  k INTEGER NOT NULL,
+  d INTEGER NOT NULL,
+  a INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS beat_targets_created ON beat_targets (created DESC);
+CREATE TABLE IF NOT EXISTS beat_scores (
+  build TEXT NOT NULL,
+  user TEXT NOT NULL,
+  match TEXT NOT NULL,
+  score REAL NOT NULL,
+  k INTEGER NOT NULL,
+  d INTEGER NOT NULL,
+  a INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (build, user)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS beat_scores_top ON beat_scores (build, score DESC, at);
+CREATE INDEX IF NOT EXISTS beat_scores_user ON beat_scores (user);
+-- Bug reports (src/bugs.js). Nothing about who sent them.
+CREATE TABLE IF NOT EXISTS bugs (
+  id TEXT PRIMARY KEY,
+  page TEXT NOT NULL,
+  device TEXT NOT NULL,
+  site TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS bugs_created ON bugs (created DESC);

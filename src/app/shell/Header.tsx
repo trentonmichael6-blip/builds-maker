@@ -157,6 +157,11 @@ export default function Header() {
       <NavLink to="/about" className={navLinkClassName}>
         {t('Header.About')}
       </NavLink>
+      {communityOnline && (
+        <NavLink to="/bug" state={{ from: pathname }} className={navLinkClassName}>
+          Report a bug
+        </NavLink>
+      )}
       {$SUPPORT_URL && (
         <NavLink to="/support" className={navLinkClassName}>
           Support the site
@@ -215,6 +220,7 @@ export default function Header() {
           link('challenge', 'Weekly Challenge'),
           link('wheel', 'Exotic Wheel'),
           link('tested', 'Tested Builds'),
+          link('ideas', 'Build Ideas'),
           link('finder', 'Build Finder'),
           link('loadouts', t('Loadouts.Loadouts')),
           link('armor', 'Armor Picker'),
@@ -245,6 +251,7 @@ export default function Header() {
           { to: '/challenge', text: 'Weekly Challenge' },
           { to: '/wheel', text: 'Exotic Wheel' },
           { to: '/tested', text: 'Tested Builds' },
+          { to: '/ideas', text: 'Build Ideas' },
           { to: '/setups', text: 'Setups' },
         ],
       },

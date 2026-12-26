@@ -102,6 +102,10 @@ const ResultsPage = lazy(
 const TestedPage = lazy(() => import(/* webpackChunkName: "tested" */ 'app/tested/TestedPage'));
 const WheelPage = lazy(() => import(/* webpackChunkName: "wheel" */ 'app/wheel/WheelPage'));
 const EpisodePage = lazy(() => import(/* webpackChunkName: "episode" */ 'app/episode/EpisodePage'));
+const IdeasPage = lazy(() => import(/* webpackChunkName: "ideas" */ 'app/ideas/IdeasPage'));
+const ThumbnailPage = lazy(
+  () => import(/* webpackChunkName: "thumbnail" */ 'app/thumbnail/ThumbnailPage'),
+);
 const ShowPage = lazy(() => import(/* webpackChunkName: "show" */ 'app/show/ShowPage'));
 const OwnerPage = lazy(() => import(/* webpackChunkName: "owner" */ 'app/owner/OwnerPage'));
 const SetupsPage = lazy(() => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage'));
@@ -432,6 +436,26 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="show" key="show">
                     <ShowPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="ideas"
+                element={
+                  <ErrorBoundary name="ideas" key="ideas">
+                    <IdeasPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="thumbnail/:buildId"
+                element={
+                  <ErrorBoundary name="thumbnail" key="thumbnail">
+                    <ThumbnailPage account={account} />
                   </ErrorBoundary>
                 }
               />

@@ -178,8 +178,11 @@ export const saveSetup = (s: unknown) => act('PUT', '/setups', s);
 export const deleteSetup = (id: string) => act('DELETE', `/setups/${id}`);
 export const helpfulSetup = (id: string, on: boolean) =>
   act<{ helpful: number; myHelpful: boolean }>('POST', `/setups/${id}/helpful`, { on });
-export const report = (kind: 'build' | 'comment' | 'setup', target: string, reason: string) =>
-  act('POST', '/reports', { kind, target, reason });
+export const report = (
+  kind: 'build' | 'comment' | 'setup' | 'idea',
+  target: string,
+  reason: string,
+) => act('POST', '/reports', { kind, target, reason });
 export const banUser = (id: string) => act('POST', `/ban/${id}`, {});
 export const eraseMyPosts = async () => {
   await act('DELETE', '/me');

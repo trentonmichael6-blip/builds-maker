@@ -74,6 +74,11 @@ const modules = [
   'wheel.js',
   'tested.js',
   'traffic.js',
+  'overlay.js',
+  'versions.js',
+  'ideas.js',
+  'beat.js',
+  'bugs.js',
   'challenge.js',
   'dimlink.js',
   // Every file in here is part of the server, so a new one can't be forgotten

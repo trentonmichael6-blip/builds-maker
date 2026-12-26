@@ -17,6 +17,7 @@ import HotkeysCheatSheet from './hotkeys/HotkeysCheatSheet';
 import { t } from './i18next-t';
 import Login from './login/Login';
 import NotificationsContainer from './notifications/NotificationsContainer';
+import { useNoChrome } from './shell/chrome';
 import DefaultAccount from './shell/DefaultAccount';
 import GATracker from './shell/GATracker';
 import Header from './shell/Header';
@@ -47,6 +48,8 @@ const Privacy = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Privacy'),
 );
 const ShortLink = lazy(() => import(/* webpackChunkName: "short-link" */ 'app/traffic/ShortLink'));
+const OverlayPage = lazy(() => import(/* webpackChunkName: "overlay" */ 'app/overlay/OverlayPage'));
+const BugPage = lazy(() => import(/* webpackChunkName: "bug" */ 'app/bugs/BugPage'));
 const Support = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Support'),
 );
@@ -60,8 +63,22 @@ export default function App() {
   const charColMobile = useSelector(settingSelector('charColMobile'));
   const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
   // Short links like /ep12. They always end in a number, and no page does.
-  const slug = /^\/([a-z][a-z-]{0,18}\d{1,4})\/?$/i.exec(useLocation().pathname)?.[1].toLowerCase();
+  const { pathname } = useLocation();
+  const slug = /^\/([a-z][a-z-]{0,18}\d{1,4})\/?$/i.exec(pathname)?.[1].toLowerCase();
+  const overlay = pathname.startsWith('/overlay/');
+  useNoChrome(overlay, overlay);
   const needsDeveloper = useSelector((state: RootState) => state.accounts.needsDeveloper);
+
+  // OBS shows this over a game, so there is nothing else on it, not even while it loads
+  if (overlay) {
+    return (
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="overlay/:overlayKey" element={<OverlayPage />} />
+        </Routes>
+      </Suspense>
+    );
+  }
 
   return (
     <div
@@ -87,6 +104,14 @@ export default function App() {
                   element={
                     <ErrorBoundary name="about" key="about">
                       <About />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="bug"
+                  element={
+                    <ErrorBoundary name="bug" key="bug">
+                      <BugPage />
                     </ErrorBoundary>
                   }
                 />

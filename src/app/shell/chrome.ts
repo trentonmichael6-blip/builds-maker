@@ -1,11 +1,15 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
-/** Hides the menus, notices and phone tabs while a page is on screen, for recording. */
-export function useNoChrome(on = true) {
-  useEffect(() => {
+/**
+ * Hides the menus, notices and phone tabs while a page is on screen, for recording.
+ * See-through also takes the background away, for OBS.
+ */
+export function useNoChrome(on = true, seeThrough = false) {
+  useLayoutEffect(() => {
     if (on) {
-      document.documentElement.classList.add('no-chrome');
-      return () => document.documentElement.classList.remove('no-chrome');
+      const names = seeThrough ? ['no-chrome', 'see-through'] : ['no-chrome'];
+      document.documentElement.classList.add(...names);
+      return () => document.documentElement.classList.remove(...names);
     }
-  }, [on]);
+  }, [on, seeThrough]);
 }

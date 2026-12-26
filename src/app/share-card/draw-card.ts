@@ -29,19 +29,19 @@ export interface CardContent {
 export const cardSize = (tall: boolean) =>
   tall ? { width: 1080, height: 1920 } : { width: 1200, height: 675 };
 
-const head = "'Archivo Narrow', Archivo, 'Arial Narrow', Arial, sans-serif";
-const body = "'Open Sans', Arial, sans-serif";
-const teal = '#73d5ca';
-const gold = '#ecd06a';
-const text = '#f1f4f6';
-const dim = '#b4bfc8';
+export const head = "'Archivo Narrow', Archivo, 'Arial Narrow', Arial, sans-serif";
+export const body = "'Open Sans', Arial, sans-serif";
+export const teal = '#73d5ca';
+export const gold = '#ecd06a';
+export const text = '#f1f4f6';
+export const dim = '#b4bfc8';
 
 /**
  * Load an icon in a way that leaves the canvas readable. The extra query keeps
  * the browser from reusing a copy it saved for a normal image tag, which would
  * be refused here. A blocked or slow icon is simply left out.
  */
-function loadIcon(path?: string): Promise<HTMLImageElement | undefined> {
+export function loadIcon(path?: string): Promise<HTMLImageElement | undefined> {
   if (!path) {
     return Promise.resolve(undefined);
   }
@@ -95,7 +95,7 @@ export function wrap(measure: (s: string) => number, s: string, max: number, lin
 type Icon = HTMLImageElement | undefined;
 
 /** Drawing helpers shared by both shapes. */
-function tools(g: CanvasRenderingContext2D) {
+export function tools(g: CanvasRenderingContext2D) {
   const measure = (s: string) => g.measureText(s).width;
   const box = (color: string, x: number, y: number, w: number, h: number) => {
     g.fillStyle = color;

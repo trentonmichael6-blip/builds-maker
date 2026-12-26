@@ -327,6 +327,12 @@
     }
   }
 
+  // Nothing behind the page, so OBS can lay it over a game
+  :root.see-through,
+  :root.see-through body {
+    background: transparent !important;
+  }
+
   // Room for the phone tab bar
   :root {
     --bottom-bar: 0px;

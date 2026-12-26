@@ -19,7 +19,7 @@ const PVP = 5;
 const PVE = 7;
 const GAMBIT = [63, 64, 75];
 
-const bungie = async ({ env }, path, origin) => {
+export const bungie = async ({ env }, path, origin) => {
   const r = await fetch(`${env.BUNGIE_ORIGIN ?? origin}${path}`, {
     headers: { 'X-API-Key': env.WEB_API_KEY },
     signal: AbortSignal.timeout(8000),
@@ -89,7 +89,7 @@ export function judge(report, ids, build) {
 }
 
 /** The Destiny accounts behind a Bungie.net one. Public, and they almost never change. */
-async function accounts(ctx) {
+export async function accounts(ctx) {
   const { q, me, now } = ctx;
   const saved = await q('SELECT ids, checked FROM players WHERE user = ?', me.id).first();
   if (saved && saved.checked > now - 30 * DAY) {

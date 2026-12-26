@@ -6,6 +6,8 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged.
  */
+import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
+import { bugs } from './bugs.js';
 import {
   banEntries,
   challenge,
@@ -19,6 +21,7 @@ import {
   weeksOf,
 } from './challenge.js';
 import { dimLink } from './dimlink.js';
+import { banIdeas, forgetIdeaBuild, forgetIdeas, ideas } from './ideas.js';
 import {
   forgetBuild,
   forgetComment,
@@ -29,6 +32,7 @@ import {
   onPost,
   onVotes,
 } from './notify.js';
+import { forgetOverlay, overlay } from './overlay.js';
 import { changesPages, publicChanged } from './public/data.js';
 import { publicPage } from './public/index.js';
 import { best, hot } from './rank.js';
@@ -37,6 +41,7 @@ import { parseSetup, setupOut } from './setups.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
 import { forgetTested, forgetTestedPerson, honors, season, tested } from './tested.js';
 import { count, forgetTraffic, home, links, videos } from './traffic.js';
+import { forgetVersions, forgetVersionsPerson, keepVersion, versions } from './versions.js';
 import { wheel } from './wheel.js';
 
 const DAY = 86_400_000;
@@ -306,6 +311,21 @@ async function handle(req, env) {
   if (root === 'results' && key && !sub) {
     return results(ctx, key, m);
   }
+  if (root === 'overlay') {
+    return overlay(ctx, key, sub, m);
+  }
+  if (root === 'versions' && key) {
+    return versions(ctx, key, sub && decodeURIComponent(sub), m);
+  }
+  if (root === 'ideas') {
+    return ideas({ ...ctx, params: url.searchParams }, key, sub, m);
+  }
+  if (root === 'beat') {
+    return beat(ctx, key, sub, m);
+  }
+  if (root === 'bugs') {
+    return bugs(ctx, key, m, req.headers.get('CF-Connecting-IP') ?? '');
+  }
   if (root === 'dimlink' && m === 'GET') {
     return dimLink(url.searchParams.get('url'), req.headers.get('CF-Connecting-IP') ?? '', Fail);
   }
@@ -534,6 +554,10 @@ async function handle(req, env) {
       ...forgetMatches(ctx, me.id),
       ...forgetTestedPerson(ctx, me.id),
       ...forgetTraffic(ctx, me.id),
+      ...forgetOverlay(ctx, me.id),
+      ...forgetIdeas(ctx, me.id),
+      ...forgetBeatPerson(ctx, me.id),
+      ...forgetVersionsPerson(ctx, me.id),
       q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM challenge_entries WHERE user = ?', me.id),
@@ -691,20 +715,24 @@ async function handle(req, env) {
       if (row.author !== me.id) {
         throw new Fail(403, 'Only the author can edit a build.');
       }
-      const b = parseBuild(await body(), me.creator);
+      const sent = await body();
+      const b = parseBuild(sent, me.creator);
       await checkEdit(ctx, key, JSON.parse(b.json).loadout.equipped);
-      await q(
-        'UPDATE builds SET title = ?, mode = ?, class = ?, tags = ?, version = ?, body = ?, search = ?, updated = ? WHERE id = ?',
-        b.title,
-        b.mode,
-        b.cls,
-        JSON.stringify(b.tags),
-        b.version,
-        b.json,
-        b.search,
-        now,
-        key,
-      ).run();
+      await db.batch([
+        ...keepVersion(ctx, row, b, sent),
+        q(
+          'UPDATE builds SET title = ?, mode = ?, class = ?, tags = ?, version = ?, body = ?, search = ?, updated = ? WHERE id = ?',
+          b.title,
+          b.mode,
+          b.cls,
+          JSON.stringify(b.tags),
+          b.version,
+          b.json,
+          b.search,
+          now,
+          key,
+        ),
+      ]);
       return { id: key };
     }
     if (!sub && m === 'DELETE') {
@@ -720,6 +748,9 @@ async function handle(req, env) {
         q('DELETE FROM featured WHERE build = ?', key),
         ...forgetResults(ctx, key),
         ...forgetTested(ctx, key),
+        ...forgetVersions(ctx, key),
+        ...forgetBeat(ctx, key),
+        ...forgetIdeaBuild(ctx, key),
         q(
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,
@@ -984,7 +1015,7 @@ async function handle(req, env) {
   if (root === 'reports' && m === 'POST') {
     need();
     const r = await body();
-    const table = { comment: 'comments', setup: 'setups' }[r.kind] ?? 'builds';
+    const table = { comment: 'comments', setup: 'setups', idea: 'ideas' }[r.kind] ?? 'builds';
     const target = await q(`SELECT id FROM ${table} WHERE id = ?`, String(r.target)).first();
     if (!target) {
       throw new Fail(404, 'That is already gone.');
@@ -1004,7 +1035,7 @@ async function handle(req, env) {
       n.n,
       target.id,
     ).run();
-    if (n.n >= HIDE_AT && table !== 'setups') {
+    if (n.n >= HIDE_AT && (table === 'comments' || table === 'builds')) {
       await db.batch((table === 'comments' ? forgetComment : forgetBuild)(ctx, target.id));
       if (table === 'builds') {
         await placeAgain(ctx, await weeksOf(ctx, { build: target.id }));
@@ -1019,12 +1050,13 @@ async function handle(req, env) {
       throw new Fail(403, 'Only the site owner can see reports.');
     }
     const rows = await q(
-      `SELECT r.target, r.kind, r.reason, r.created, b.title, c.text, s.platform, s.body AS setup,
-         COALESCE(c.build, b.id) AS build, COALESCE(b.hidden, c.hidden, s.hidden) AS hidden,
+      `SELECT r.target, r.kind, r.reason, r.created, b.title, COALESCE(c.text, i.title || char(10) || i.text) AS text,
+         s.platform, s.body AS setup, COALESCE(c.build, b.id) AS build,
+         COALESCE(b.hidden, c.hidden, s.hidden, i.hidden) AS hidden,
          u.id AS author, u.name, EXISTS (SELECT 1 FROM creators WHERE id = u.id) AS creator
        FROM reports r LEFT JOIN builds b ON b.id = r.target LEFT JOIN comments c ON c.id = r.target
-       LEFT JOIN setups s ON s.id = r.target
-       LEFT JOIN users u ON u.id = COALESCE(b.author, c.author, s.author)
+       LEFT JOIN setups s ON s.id = r.target LEFT JOIN ideas i ON i.id = r.target
+       LEFT JOIN users u ON u.id = COALESCE(b.author, c.author, s.author, i.author)
        ORDER BY r.created DESC LIMIT 100`,
     ).all();
     return { reports: rows.results };
@@ -1045,6 +1077,9 @@ async function handle(req, env) {
     await db.batch([
       q('UPDATE users SET banned = 1 WHERE id = ?', key),
       ...forgetMatches(ctx, key),
+      ...forgetOverlay(ctx, key),
+      ...forgetBeatPerson(ctx, key),
+      ...banIdeas(ctx, key),
       ...forgetPerson(ctx, key),
       q('UPDATE builds SET hidden = 1 WHERE author = ?', key),
       q('UPDATE comments SET hidden = 1 WHERE author = ?', key),
