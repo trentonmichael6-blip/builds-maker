@@ -3,7 +3,8 @@
  * Nothing runs on a timer. The first request after the end settles it, inside one
  * transaction that only works while it is still open, so it happens exactly once.
  */
-import { forget, tell } from './notify.js';
+import { forget, onPlaces, tell } from './notify.js';
+import { best, hot } from './rank.js';
 
 const DAY = 86_400_000;
 export const WEEK = 7 * DAY;
@@ -132,40 +133,32 @@ const funs = (build, user) => `
   (SELECT b.fun - EXISTS (SELECT 1 FROM votes WHERE build = b.id AND user = ${user} AND fun = 1)
    FROM builds b WHERE b.id = ${build})`;
 
-/**
- * Places from the final counts. One point per upvote and one per Fun vote since
- * entering. Ties go to more upvotes, then to whoever entered first. No points, no
- * place. The site owner can enter but never places, since they judge.
- */
-const rank = ({ q, env }, challenge, when) => [
-  q(
-    `UPDATE challenge_entries AS e SET place = (
-       SELECT r.place FROM (
-         SELECT x.user, ROW_NUMBER() OVER (ORDER BY x.up + x.fun DESC, x.up DESC, x.created, x.user) AS place
-         FROM challenge_entries x JOIN builds b ON b.id = x.build AND b.hidden = 0
-         WHERE x.challenge = ?1 AND x.out = 0 AND x.up + x.fun > 0 AND x.user <> ?2
-       ) r WHERE r.user = e.user)
-     WHERE e.challenge = ?1 AND EXISTS (SELECT 1 FROM challenges WHERE id = ?1 AND ${when})`,
-    challenge,
-    env.ADMIN_ID ?? '',
-  ),
-  ...forget(
-    { q },
-    `kind = 'won' AND ref = ?1 AND user NOT IN
-       (SELECT e.user FROM challenge_entries e WHERE e.challenge = ?1 AND e.place = 1)`,
-    challenge,
-  ),
-];
+/** How many get tested, and are told their place */
+export const TOP = 5;
 
-/** The winner's own notification, worked out after ranking. */
-async function congratulate(ctx, challenge) {
-  const w = await ctx
-    .q('SELECT user, build FROM challenge_entries WHERE challenge = ? AND place = 1', challenge)
-    .first();
-  if (w) {
-    await ctx.db.batch(tell(ctx, w.user, 'won', challenge, { build: w.build }));
-  }
-}
+/**
+ * Places from the final counts, for one or more challenges. One point per upvote and one per Fun
+ * vote since entering. Ties go to more upvotes, then to whoever entered first. No points, no place.
+ * Hidden builds, banned people and anyone taken out are skipped, so places never have gaps. The
+ * site owner can enter but never places, since they judge.
+ */
+const rank = ({ q, env }, ids, when) =>
+  q(
+    `UPDATE challenge_entries AS e SET place = r.place FROM (
+       SELECT challenge, user, CASE WHEN fits THEN ROW_NUMBER() OVER (
+         PARTITION BY challenge, fits ORDER BY up + fun DESC, up DESC, created, user) END AS place
+       FROM (
+         SELECT x.challenge, x.user, x.up, x.fun, x.created,
+           x.out = 0 AND x.up + x.fun > 0 AND x.user <> ?2 AND b.hidden = 0 AND u.banned = 0 AS fits
+         FROM challenge_entries x JOIN builds b ON b.id = x.build JOIN users u ON u.id = x.user
+         WHERE x.challenge IN (SELECT value FROM json_each(?1))
+       )
+     ) r
+     WHERE e.challenge = r.challenge AND e.user = r.user AND e.place IS NOT r.place
+       AND EXISTS (SELECT 1 FROM challenges WHERE id = e.challenge AND ${when})`,
+    JSON.stringify(ids),
+    env.ADMIN_ID ?? '',
+  );
 
 /** Finish every challenge whose time is up. Safe to call from many requests at once. */
 export async function settleDue(ctx) {
@@ -180,7 +173,8 @@ export async function settleDue(ctx) {
          WHERE challenge = ?1 AND EXISTS (SELECT 1 FROM challenges WHERE id = ?1 AND settled = 0)`,
         id,
       ),
-      ...rank(ctx, id, 'settled = 0'),
+      rank(ctx, [id], 'settled = 0'),
+      ...onPlaces(ctx, [id]),
       q(
         `UPDATE challenges SET settled = ?2,
            won = EXISTS (SELECT 1 FROM challenge_entries WHERE challenge = ?1 AND place = 1)
@@ -189,33 +183,70 @@ export async function settleDue(ctx) {
         now,
       ),
     ]);
-    await congratulate(ctx, id);
   }
 }
 
-/** Places again after someone is taken out of a finished challenge. */
-async function rerank(ctx, id) {
-  const { db, q } = ctx;
-  await db.batch([
-    ...rank(ctx, id, 'settled > 0'),
-    q(
-      `UPDATE challenges SET won = EXISTS (SELECT 1 FROM challenge_entries WHERE challenge = ?1 AND place = 1)
-       WHERE id = ?1 AND settled > 0`,
-      id,
-    ),
-  ]);
-  await congratulate(ctx, id);
+/** Finished challenges with an entry by this person or with this build. */
+export const weeksOf = async ({ q }, { user = null, build = null }) =>
+  (
+    await q(
+      `SELECT DISTINCT e.challenge FROM challenge_entries e JOIN challenges c ON c.id = e.challenge
+       WHERE ${build ? 'e.build' : 'e.user'} = ? AND c.settled > 0`,
+      build ?? user,
+    ).all()
+  ).results.map((r) => r.challenge);
+
+/** Places again after an entry left a finished challenge or came back. The votes stay frozen. */
+export async function placeAgain(ctx, ids) {
+  if (ids.length) {
+    await ctx.db.batch([rank(ctx, ids, 'settled > 0'), ...onPlaces(ctx, ids)]);
+  }
 }
 
-/** A banned person loses their entries and wins. */
-export async function banEntries(ctx, user) {
-  const mine = await ctx.q('SELECT challenge FROM challenge_entries WHERE user = ?', user).all();
+/** The same after the owner's decision, which can also leave nobody in the top 5. */
+async function judge(ctx, ids) {
+  await placeAgain(ctx, ids);
   await ctx
-    .q("UPDATE challenge_entries SET out = 1, why = 'Banned', place = NULL WHERE user = ?", user)
+    .q(
+      `UPDATE challenges SET won = EXISTS
+         (SELECT 1 FROM challenge_entries WHERE challenge = challenges.id AND place = 1)
+       WHERE id IN (SELECT value FROM json_each(?)) AND settled > 0`,
+      JSON.stringify(ids),
+    )
     .run();
-  for (const { challenge } of mine.results.slice(-5)) {
-    await rerank(ctx, challenge);
-  }
+}
+
+/**
+ * A banned person loses their entries and places. Their votes come off every build in the running
+ * challenge. Finished ones keep their final counts: votes have no date, so there is no telling
+ * which of them were cast in time.
+ */
+export async function banEntries(ctx, user) {
+  const { db, q, now } = ctx;
+  const cast = await q(
+    `SELECT b.id, b.up - (v.v = 1) AS up, b.down - (v.v = -1) AS down, b.fun - v.fun AS fun, b.created
+     FROM challenges c JOIN challenge_entries e ON e.challenge = c.id AND e.user <> ?1
+     JOIN votes v ON v.build = e.build AND v.user = ?1 JOIN builds b ON b.id = e.build
+     WHERE c.settled = 0 AND c.ends > ?2`,
+    user,
+    now,
+  ).all();
+  await db.batch([
+    ...cast.results.flatMap((b) => [
+      q(
+        'UPDATE builds SET up = ?, down = ?, fun = ?, hot = ?, best = ? WHERE id = ?',
+        b.up,
+        b.down,
+        b.fun,
+        hot(b.up, b.down, b.created),
+        best(b.up, b.down),
+        b.id,
+      ),
+      q('DELETE FROM votes WHERE build = ? AND user = ?', b.id, user),
+    ]),
+    q("UPDATE challenge_entries SET out = 1, why = 'Banned', place = NULL WHERE user = ?", user),
+  ]);
+  await judge(ctx, await weeksOf(ctx, { user }));
 }
 
 /** Editing a build that is in a running challenge can't take the required gear out. */
@@ -257,6 +288,15 @@ export async function mark({ q }, builds) {
   });
 }
 
+/** Points from accounts made after the challenge started. Only the owner sees these. */
+const NEW_VOTES = `,
+  (SELECT COALESCE(SUM((v.v = 1) + v.fun), 0) FROM votes v JOIN users n ON n.id = v.user
+   WHERE v.build = e.build AND v.user <> e.user
+     AND n.created > (SELECT starts FROM challenges WHERE id = ?1)) AS new_points`;
+
+/** Most entries one page lists */
+const MOST = 100;
+
 /** Entries in order. Running counts are live, finished ones are frozen. */
 async function entries({ q, me, env }, c, max) {
   const count = (live, frozen, base) =>
@@ -265,6 +305,7 @@ async function entries({ q, me, env }, c, max) {
     `SELECT e.user, e.build, e.created, e.place, e.out, e.why, b.title, b.version, b.class, b.mode,
        u.name, b.hidden, ${count(votes('e.build', 'e.user'), 'up', 'base_up')} AS got_up,
        ${count(funs('e.build', 'e.user'), 'fun', 'base_fun')} AS got_fun
+       ${me?.admin ? NEW_VOTES : ''}
      FROM challenge_entries e JOIN builds b ON b.id = e.build JOIN users u ON u.id = e.user
      WHERE e.challenge = ?1 AND (?2 = 1 OR (e.out = 0 AND b.hidden = 0))
      ORDER BY e.out, e.place IS NULL, e.place, got_up + got_fun DESC, got_up DESC, e.created LIMIT ?3`,
@@ -283,14 +324,66 @@ async function entries({ q, me, env }, c, max) {
     out: Boolean(r.out),
     hidden: Boolean(r.hidden),
     why: r.why,
+    newPoints:
+      r.new_points === undefined ? undefined : Math.min(r.new_points, r.got_up + r.got_fun),
   }));
+}
+
+/** What a small card of a build shows, by build ID. */
+export async function looks({ q }, builds) {
+  if (!builds.length) {
+    return new Map();
+  }
+  const rows = await q(
+    `SELECT b.id, b.tags, json_extract(b.body, '$.summary') AS summary,
+       json_extract(b.body, '$.preview') AS preview,
+       (SELECT json_group_array(json_extract(i.value, '$.hash'))
+        FROM json_each(b.body, '$.loadout.equipped') i) AS equipped
+     FROM json_each(?) j JOIN builds b ON b.id = j.value`,
+    JSON.stringify(builds),
+  ).all();
+  return new Map(
+    rows.results.map((r) => [
+      r.id,
+      {
+        summary: r.summary ?? '',
+        preview: r.preview ?? undefined,
+        tags: JSON.parse(r.tags),
+        equipped: JSON.parse(r.equipped),
+      },
+    ]),
+  );
+}
+
+/** One challenge with its entries. Puts places right first if a build was hidden or shown again. */
+async function whole(ctx, c) {
+  let list = await entries(ctx, c, MOST);
+  if (c.settled && list.length < MOST) {
+    const fits = list.filter((e) => !e.out && !e.hidden && !e.judge && e.up + e.fun > 0);
+    if (
+      fits.some((e, i) => e.place !== i + 1) ||
+      list.some((e) => e.place !== null && !fits.includes(e))
+    ) {
+      await placeAgain(ctx, [c.id]);
+      list = await entries(ctx, c, MOST);
+    }
+  }
+  const shown = list.filter((e) => !e.out && !e.hidden && !e.judge).slice(0, TOP);
+  const cards = await looks(
+    ctx,
+    shown.map((e) => e.build.id),
+  );
+  return {
+    ...open(c),
+    entries: list.map((e) => ({ ...e, look: cards.get(e.build.id) })),
+  };
 }
 
 /** What the Builds page shows on top: the running challenge and featured builds. */
 export async function hub(ctx) {
   await settleDue(ctx);
   const { q, now } = ctx;
-  const [c, f] = await Promise.all([
+  const [c, f, last] = await Promise.all([
     q(
       `SELECT c.*, (SELECT COUNT(*) FROM challenge_entries e JOIN builds b ON b.id = e.build
          WHERE e.challenge = c.id AND e.out = 0 AND b.hidden = 0) AS entries
@@ -301,11 +394,21 @@ export async function hub(ctx) {
       `SELECT b.id, b.title, u.name FROM featured f JOIN builds b ON b.id = f.build AND b.hidden = 0
        JOIN users u ON u.id = b.author ORDER BY f.created DESC LIMIT 3`,
     ).all(),
+    // Last week's top 5, for a few days or until its video is up
+    q(
+      `SELECT c.id, c.title, (SELECT COUNT(*) FROM challenge_entries e JOIN builds b ON b.id = e.build
+         WHERE e.challenge = c.id AND e.place <= ${TOP} AND b.hidden = 0) AS placed,
+         COALESCE((SELECT video FROM episodes WHERE challenge = c.id), '') AS video
+       FROM challenges c WHERE c.settled > 0 AND c.ends > ? ORDER BY c.ends DESC LIMIT 1`,
+      now - 5 * DAY,
+    ).first(),
   ]);
   return {
     now,
     challenge: c ? { ...open(read(c)), entries: c.entries } : null,
     featured: f.results,
+    last:
+      last?.placed && !last.video ? { id: last.id, title: last.title, placed: last.placed } : null,
   };
 }
 
@@ -356,7 +459,8 @@ export async function challenge(ctx, key, sub, m) {
       q('SELECT * FROM challenges WHERE starts > ? ORDER BY starts LIMIT 26', now).all(),
       q(
         `SELECT c.*, b.id AS build, b.title AS build_title, u.id AS winner, u.name, e.up, e.fun,
-           (SELECT COUNT(*) FROM challenge_entries WHERE challenge = c.id AND out = 0) AS entries
+           (SELECT COUNT(*) FROM challenge_entries WHERE challenge = c.id AND out = 0) AS entries,
+           (SELECT COUNT(*) FROM challenge_entries WHERE challenge = c.id AND place <= ${TOP}) AS placed
          FROM challenges c LEFT JOIN challenge_entries e ON e.challenge = c.id AND e.place = 1
          LEFT JOIN builds b ON b.id = e.build AND b.hidden = 0 LEFT JOIN users u ON u.id = b.author
          WHERE c.settled > 0 ORDER BY c.starts DESC LIMIT 20`,
@@ -373,7 +477,7 @@ export async function challenge(ctx, key, sub, m) {
         : undefined;
     return {
       now,
-      current: current ? { ...open(current), entries: await entries(ctx, current, 100) } : null,
+      current: current ? { ...open(current), entries: await entries(ctx, current, MOST) } : null,
       mine: mine ? { ...mine, out: Boolean(mine.out) } : null,
       next: next.results[0]?.starts ?? null,
       // What is coming stays a surprise for everyone else
@@ -381,6 +485,7 @@ export async function challenge(ctx, key, sub, m) {
       past: past.results.map((r) => ({
         ...open(read(r)),
         entries: r.entries,
+        placed: r.placed,
         winner: r.build
           ? {
               build: { id: r.build, title: r.build_title },
@@ -420,7 +525,7 @@ export async function challenge(ctx, key, sub, m) {
   }
 
   if (!sub && m === 'GET') {
-    return { ...open(c), entries: await entries(ctx, c, 100) };
+    return whole(ctx, c);
   }
   if (!sub && m === 'PUT') {
     owner();
@@ -527,7 +632,7 @@ export async function challenge(ctx, key, sub, m) {
       fail(404, "That entry isn't here anymore.");
     }
     if (c.settled) {
-      await rerank(ctx, key);
+      await judge(ctx, [key]);
     }
     return { ok: true };
   }

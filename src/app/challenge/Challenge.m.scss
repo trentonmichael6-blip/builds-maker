@@ -236,7 +236,15 @@ $line: #46535f;
   color: #ecd06a;
 }
 
+.warn {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 13px;
+  color: #ff8f86;
+}
+
 .why {
+  order: 2;
   display: flex;
   flex-basis: 100%;
   flex-wrap: wrap;
@@ -325,6 +333,14 @@ $line: #46535f;
   &:hover {
     color: #fff;
     background: #463d22;
+  }
+}
+
+.lastBanner {
+  background: $panel;
+
+  &:hover {
+    background: #283440;
   }
 }
 

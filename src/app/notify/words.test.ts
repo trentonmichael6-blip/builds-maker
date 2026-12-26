@@ -31,6 +31,19 @@ test('upvotes never name anyone, even if a name slipped through', () => {
   expect(sentence(note({ kind: 'votes', n: 1000 }))).toBe('Sunline reached 1,000 upvotes');
 });
 
+test('challenge news leads to the right page', () => {
+  const challenge = { id: 'c', title: 'Gun week' };
+  const won = note({ kind: 'won', n: 2, challenge });
+  expect(sentence(won)).toBe('You placed 2nd in Gun week with Sunline');
+  // Everyone who won before there was a top 5 has a 1 here
+  expect(sentence(note({ kind: 'won', challenge }))).toBe(
+    'You placed 1st in Gun week with Sunline',
+  );
+  expect(target(won)).toBe('../challenge/c');
+  expect(target(note({ kind: 'challenge', what: 'results', challenge }))).toBe('../challenge/c');
+  expect(target(note({ kind: 'challenge', what: 'start', challenge }))).toBe('../challenge');
+});
+
 test('links and times', () => {
   expect(target(note({ kind: 'votes' }))).toBe('../builds/b');
   expect(target(note({ kind: 'won' }))).toBe('../challenge');

@@ -1,3 +1,4 @@
+import { ordinal } from 'app/challenge/places';
 import { Note } from './client';
 
 const names = (n: Note) => {
@@ -32,12 +33,12 @@ export function sentence(n: Note) {
     case 'featured':
       return `${build} was featured on the Builds page`;
     case 'won':
-      return `You won ${challenge} with ${build}`;
+      return `You placed ${ordinal(n.n)} in ${challenge} with ${build}`;
     case 'challenge':
       return {
         start: `New weekly challenge: ${challenge}`,
         ending: `Last day to enter ${challenge}`,
-        results: `${challenge} is over. See who won.`,
+        results: `${challenge} is over. See the top 5.`,
       }[n.what ?? 'start'];
   }
 }
@@ -45,7 +46,8 @@ export function sentence(n: Note) {
 /** Where a notification leads, from inside the signed-in pages. */
 export function target(n: Note) {
   if (n.kind === 'challenge' || n.kind === 'won') {
-    return '../challenge';
+    const done = n.kind === 'won' || n.what === 'results';
+    return done && n.challenge ? `../challenge/${n.challenge.id}` : '../challenge';
   }
   if (n.kind === 'follow') {
     return `../creators/${n.people[0]?.id ?? ''}`;

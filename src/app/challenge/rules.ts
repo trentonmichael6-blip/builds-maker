@@ -67,4 +67,4 @@ export function countdown(ms: number) {
 }
 
 export const howItWorks =
-  'One point for each upvote and one for each Fun vote your build gets after you enter. Your own votes never count. Most points wins. On a tie, more upvotes wins, then whoever entered first. With no points there is no winner.';
+  "One point for each upvote and one for each Fun vote your build gets after you enter. Your own votes never count. The 5 builds with the most points place. On a tie, more upvotes goes first, then whoever entered first. Builds with no points don't place.";

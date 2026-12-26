@@ -478,7 +478,7 @@ test('settling: once, with ties, a frozen count and a won mark', async () => {
     ],
   );
   const won = await db.prepare("SELECT COUNT(*) AS n FROM notes WHERE kind = 'won'").first();
-  assert.equal(won.n, 1);
+  assert.equal(won.n, 2, 'everyone who placed hears about it');
   assert.deepEqual((await ok('GET', `/builds/${b[3]}`)).wins, ['Gun week']);
   assert.deepEqual((await ok('GET', '/builds?author=2')).builds[0].wins, []);
   assert.equal((await ok('GET', '/users/3')).wins, 1);
@@ -494,7 +494,7 @@ test('settling: once, with ties, a frozen count and a won mark', async () => {
   assert.equal((await out('3', true, '')).status, 400, 'needs a reason');
   assert.equal((await out('3', true)).status, 200);
   assert.equal((await ok('GET', '/challenge')).past[0].winner.author.id, '2');
-  assert.ok((await notes(2)).some((n) => n.kind === 'won'));
+  assert.equal((await notes(2)).find((n) => n.kind === 'won').n, 1);
   assert.ok(!(await notes(3)).some((n) => n.kind === 'won'));
   await out('3', false);
   assert.equal((await ok('GET', '/challenge')).past[0].winner.author.id, '3');
