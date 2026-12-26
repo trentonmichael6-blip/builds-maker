@@ -316,7 +316,13 @@ async function handle(req, env) {
     return overlay(ctx, key, sub, m);
   }
   if (root === 'versions' && key) {
-    return versions(ctx, key, sub && decodeURIComponent(sub), m);
+    let version = sub;
+    try {
+      version = sub && decodeURIComponent(sub);
+    } catch {
+      fail(400, 'That address is not readable.');
+    }
+    return versions(ctx, key, version, m);
   }
   if (root === 'ideas') {
     return ideas({ ...ctx, params: url.searchParams }, key, sub, m);

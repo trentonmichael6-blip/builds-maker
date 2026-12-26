@@ -65,6 +65,15 @@ export default function Privacy() {
         Reports aren&apos;t linked to anyone. That is why &quot;Delete everything I posted&quot;
         can&apos;t find and remove yours, so leave personal details out.
       </p>
+      <h2>Versions and thumbnails</h2>
+      <p>
+        When you post a new version of a build, the server keeps what the older ones looked like and
+        your note about what changed. Anyone who can see the build can see them. You can remove old
+        versions on the build&apos;s page, and they go away when you delete the build.
+      </p>
+      <p>
+        A picture you add in the thumbnail maker stays in your browser and is never sent anywhere.
+      </p>
       <h2>Stream overlay</h2>
       <p>
         If you turn on the stream overlay, the server keeps the build you&apos;re testing, when you
