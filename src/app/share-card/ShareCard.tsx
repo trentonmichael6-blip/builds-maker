@@ -1,71 +1,15 @@
-import { bucketOf, weaponBuckets } from 'app/community/share-loadout';
 import { Build, SharedLoadout } from 'app/community/types';
 import Sheet from 'app/dim-ui/Sheet';
 import { showNotification } from 'app/notifications/notifications';
-import { PublicDefs, useItemDefs } from 'app/sign-in/lite-defs';
+import { useItemDefs } from 'app/sign-in/lite-defs';
 import { errorMessage } from 'app/utils/errors';
-import { TierType } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
-import { BucketHashes } from 'data/d2/generated-enums';
 import { useEffect, useState } from 'react';
 import * as styles from './ShareCard.m.scss';
-import { CardContent, CardItem, drawCard } from './draw-card';
+import { cardFor } from './card';
+import { cardSize, drawCard } from './draw-card';
 
 const siteUrl = () => window.location.origin + $PUBLIC_PATH;
-
-// Stat and tuning mods fill the list without saying anything about how a build plays
-const dullMod =
-  /^(?:[+-]|(?:Minor |Major )?(?:Weapons|Health|Class|Grenade|Super|Melee) Mod|.* Tuning$)/;
-
-export function cardFor(
-  defs: PublicDefs,
-  build: Build,
-  shared: SharedLoadout,
-  wishlist: boolean,
-): CardContent {
-  const item = (hash: number): CardItem => {
-    const d = defs.InventoryItem.get(hash);
-    return {
-      name: d.displayProperties.name,
-      detail: d.itemTypeDisplayName ?? '',
-      icon: d.displayProperties.icon,
-      exotic: d.inventory?.tierType === TierType.Exotic,
-    };
-  };
-  const owned = shared.equipped.filter((i) => defs.InventoryItem.getOptional(i.hash));
-  const armor = owned.find(
-    (i) =>
-      defs.InventoryItem.get(i.hash).itemType === 2 &&
-      defs.InventoryItem.get(i.hash).inventory?.tierType === TierType.Exotic,
-  )?.hash;
-  const sub = owned.find((i) => bucketOf(defs, i.hash) === (BucketHashes.Subclass as number));
-  const superName = Object.values(sub?.socketOverrides ?? {})
-    .map((h) => defs.InventoryItem.getOptional(h))
-    .find((d) => d?.plug?.plugCategoryIdentifier.endsWith('.supers'))?.displayProperties.name;
-
-  const counts = new Map<string, number>();
-  for (const h of shared.mods) {
-    const name = defs.InventoryItem.getOptional(h)?.displayProperties.name;
-    if (name && !dullMod.test(name)) {
-      counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-  }
-  return {
-    title: build.title,
-    version: wishlist ? 'Wishlist' : build.version,
-    summary: build.summary,
-    tags: [build.mode, ...build.tags],
-    weapons: weaponBuckets
-      .map((b) => owned.find((i) => bucketOf(defs, i.hash) === b)?.hash)
-      .filter((h) => h !== undefined)
-      .map(item),
-    exotic: armor === undefined ? undefined : item(armor),
-    subclass: sub && { ...item(sub.hash), detail: superName ?? 'Subclass' },
-    mods: [...counts].map(([name, n]) => (n > 1 ? `${name} x${n}` : name)),
-    author: build.author.name,
-    site: siteUrl().replace(/^https?:\/\/|\/$/g, ''),
-  };
-}
 
 /** Make a picture of a build to post anywhere. */
 export default function ShareCard({
@@ -82,7 +26,9 @@ export default function ShareCard({
   const defs = useItemDefs();
   const [card, setCard] = useState<{ blob: Blob; url: string }>();
   const [error, setError] = useState('');
-  const fileName = `${build.title} ${wishlist ? 'Wishlist' : build.version}`
+  const [tall, setTall] = useState(false);
+  const { width, height } = cardSize(tall);
+  const fileName = `${build.title} ${wishlist ? 'Wishlist' : build.version}${tall ? ' tall' : ''}`
     .replace(/[^\w .-]+/g, '')
     .trim();
 
@@ -91,7 +37,7 @@ export default function ShareCard({
     let canceled = false;
     // Inside a promise so anything thrown lands in the catch
     Promise.resolve()
-      .then(() => drawCard(cardFor(defs, build, shared, wishlist)))
+      .then(() => drawCard(cardFor(defs, build, shared, wishlist), tall))
       .then((blob) => {
         if (!canceled) {
           url = URL.createObjectURL(blob);
@@ -105,8 +51,24 @@ export default function ShareCard({
     };
     // Votes change the build object, but not the picture
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [defs, build.id, build.updated, shared, wishlist]);
+  }, [defs, build.id, build.updated, shared, wishlist, tall]);
 
+  const shape = (label: string, on: boolean) => (
+    <button
+      type="button"
+      aria-pressed={tall === on}
+      className={clsx('dim-button', { selected: tall === on })}
+      onClick={() => {
+        if (tall !== on) {
+          setTall(on);
+          setCard(undefined);
+          setError('');
+        }
+      }}
+    >
+      {label}
+    </button>
+  );
   const copy = async (what: string, run: () => Promise<void>, instead: string) => {
     try {
       await run();
@@ -127,12 +89,22 @@ export default function ShareCard({
   return (
     <Sheet onClose={onClose} header={<h1 className={styles.title}>Share {build.title}</h1>}>
       <div className={styles.body}>
+        <div className={styles.row} role="group" aria-label="Shape">
+          {shape('Wide', false)}
+          {shape('Tall, for Shorts and stories', true)}
+        </div>
         {error ? (
           <p>Couldn&apos;t make the image. {error}</p>
         ) : card ? (
-          <img src={card.url} alt={`Card for ${build.title}`} width={1200} height={675} />
+          <img
+            className={clsx(tall && styles.tall)}
+            src={card.url}
+            alt={`Card for ${build.title}`}
+            width={width}
+            height={height}
+          />
         ) : (
-          <p>Making the image…</p>
+          <p className={styles.waiting}>Making the image…</p>
         )}
         <div className={styles.row}>
           {card && (

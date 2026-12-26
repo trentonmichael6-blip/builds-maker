@@ -4,7 +4,9 @@ interface CssExports {
   'body': string;
   'primary': string;
   'row': string;
+  'tall': string;
   'title': string;
+  'waiting': string;
 }
 export const cssExports: CssExports;
 export = cssExports;

@@ -1,0 +1,870 @@
+/* stylelint-disable order/order -- the tall layout comes last so it wins */
+$head: 'Archivo Narrow', Archivo, sans-serif;
+$panel: #161d25e0;
+$gold: #ecd06a;
+$dim: #b9c4cd;
+
+/*
+ * Everything is drawn for a 1920x1080 picture (or 1080x1920), and this turns those pixels into ones
+ * that fit the window. A scene with too much in it also shrinks. See useFit in Scenes.tsx.
+ */
+@function dim-u($n) {
+  @return calc(#{$n} * var(--x));
+}
+
+.room {
+  --u: min(100vw / 1920, 100dvh / 1080);
+
+  position: fixed;
+  z-index: 100000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #f1f4f6;
+  background: #0a0e12;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-family: $head;
+    font-weight: 700;
+    line-height: 1.02;
+    text-transform: none;
+    letter-spacing: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.still {
+  cursor: none;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, calc(2600 * var(--u)));
+  height: calc(1080 * var(--u));
+  overflow: hidden;
+  background: #12181f;
+}
+
+.art {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 80% 50%;
+  opacity: 0;
+}
+
+.artOn {
+  opacity: 1;
+}
+
+.artBack {
+  opacity: 0.22;
+}
+
+// Darkens the side the words are on
+.shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(75deg, #0b0f14f2 12%, #0b0f14b0 45%, #0b0f1400 75%);
+}
+
+.shadeBack {
+  opacity: 0;
+}
+
+.waiting {
+  position: absolute;
+  inset: auto 0 45%;
+  font-size: calc(36 * var(--u));
+  text-align: center;
+  color: $dim;
+  animation: late 0.4s 1.2s both;
+}
+
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+
+.scenes {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.ready {
+  opacity: 1;
+}
+
+.scene {
+  --x: calc(var(--u) * var(--fit, 1));
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: calc(64 * var(--u)) calc(84 * var(--u));
+  overflow: hidden;
+  font-family: 'Open Sans', sans-serif;
+  font-size: dim-u(38);
+  line-height: 1.3;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(calc(40 * var(--u)));
+}
+
+.past {
+  transform: translateX(calc(-40 * var(--u)));
+}
+
+.on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scenes,
+  .art,
+  .shade {
+    transition: opacity 0.5s ease;
+  }
+
+  .scene {
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease-out,
+      visibility 0s 0.35s;
+  }
+
+  .on {
+    transition:
+      opacity 0.35s 0.12s ease,
+      transform 0.45s 0.12s ease-out,
+      visibility 0s;
+  }
+}
+
+.version {
+  color: var(--build);
+}
+
+.wish {
+  color: $gold;
+}
+
+.kind,
+.small {
+  color: $dim;
+}
+
+.small {
+  font-size: dim-u(32);
+}
+
+.top {
+  display: flex;
+  gap: dim-u(40);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: dim-u(34) !important;
+  padding-bottom: dim-u(20);
+  border-bottom: dim-u(4) solid var(--build);
+
+  // Keeps a short word like Armor in one piece next to a long build name
+  h2 {
+    font-size: dim-u(78);
+    overflow-wrap: break-word;
+  }
+
+  > p {
+    font: 700 #{dim-u(46)} / 1.1 $head;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.honors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: dim-u(16);
+
+  > span {
+    display: flex;
+    gap: dim-u(12);
+    align-items: baseline;
+    padding: dim-u(8) dim-u(24) dim-u(12);
+    font-size: dim-u(36);
+    font-weight: 700;
+  }
+
+  b {
+    font: 700 #{dim-u(60)} / 1 $head;
+  }
+}
+
+.place {
+  color: #0b0f14;
+  background: $gold;
+}
+
+.score {
+  background: #0b0f14;
+  box-shadow: inset 0 0 0 dim-u(3) $gold;
+
+  b {
+    color: $gold;
+  }
+}
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+.parts {
+  display: grid;
+  gap: dim-u(12);
+
+  li {
+    display: flex;
+    gap: dim-u(18);
+    align-items: center;
+    min-width: 0;
+    line-height: 1.15;
+  }
+
+  li > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  img {
+    flex: none;
+    width: dim-u(64);
+    height: dim-u(64);
+  }
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: dim-u(4) dim-u(28);
+  font-size: dim-u(32);
+  color: $dim;
+
+  b {
+    font: 700 #{dim-u(40)} / 1 $head;
+    color: #f1f4f6;
+  }
+}
+
+/* 1. Title */
+.title {
+  padding-bottom: calc(76 * var(--u));
+
+  .words {
+    display: grid;
+    gap: dim-u(26);
+    justify-items: start;
+    // Not shrunk with the words, so a long name gets more room per line
+    max-width: calc(1350 * var(--u));
+    margin-top: auto;
+  }
+
+  h1 {
+    font-size: dim-u(176);
+    line-height: 0.95;
+  }
+
+  .summary {
+    font-size: dim-u(52);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+}
+
+.by {
+  font-size: dim-u(44);
+  font-weight: 700;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: dim-u(12);
+  font-size: dim-u(34);
+
+  span {
+    padding: dim-u(4) dim-u(20) dim-u(6);
+    background: #0b0f14c0;
+    border-left: dim-u(5) solid var(--build);
+  }
+}
+
+/* 2. Weapons */
+.guns {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0 dim-u(28);
+
+  // The pictures end at the same height, whatever is written under them
+  article {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    background: $panel;
+    border-top: dim-u(6) solid var(--build);
+  }
+
+  .about {
+    display: grid;
+    gap: dim-u(16);
+    align-content: start;
+    padding: dim-u(26) dim-u(32) dim-u(30);
+  }
+
+  h3 {
+    font-size: dim-u(64);
+  }
+
+  .kind {
+    margin-top: dim-u(-10);
+  }
+
+  .parts {
+    margin-top: dim-u(8);
+    font-size: dim-u(44);
+    font-weight: 700;
+  }
+}
+
+.shot {
+  --item-size: #{dim-u(132)};
+
+  position: relative;
+  min-height: dim-u(230);
+  background: #0b0f14;
+
+  > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 72% 50%;
+  }
+
+  .icon {
+    position: absolute;
+    bottom: dim-u(20);
+    left: dim-u(32);
+  }
+}
+
+article.exotic {
+  border-color: $gold;
+
+  h3 {
+    color: $gold;
+  }
+}
+
+/* 3. Armor */
+.gear {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  // As many rows as there are other pieces, all beside the exotic
+  grid-auto-rows: minmax(0, auto);
+  gap: dim-u(20);
+  align-content: stretch;
+
+  article {
+    --item-size: #{dim-u(128)};
+
+    display: flex;
+    gap: dim-u(28);
+    align-items: center;
+    padding: dim-u(18) dim-u(28);
+    background: $panel;
+    border-left: dim-u(6) solid var(--build);
+  }
+
+  .about {
+    display: grid;
+    gap: dim-u(8);
+  }
+
+  h3 {
+    font-size: dim-u(50);
+  }
+
+  .kind {
+    font-size: dim-u(32);
+  }
+
+  &:not(.plain) > :not(.exotic) {
+    grid-column: 2;
+  }
+
+  .exotic {
+    --item-size: #{dim-u(190)};
+
+    position: relative;
+    isolation: isolate;
+    flex-direction: column;
+    grid-row: 1 / span 4;
+    grid-column: 1;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: dim-u(40);
+    border-top: dim-u(6) solid $gold;
+    border-left: 0;
+
+    h3 {
+      font-size: dim-u(88);
+    }
+
+    .kind,
+    .stats {
+      font-size: dim-u(38);
+    }
+
+    .stats b {
+      font-size: dim-u(56);
+    }
+  }
+}
+
+.worn {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  // Fades out under the words
+  mask-image: linear-gradient(#000 30%, #0002 75%);
+}
+
+/* 4. Subclass and mods */
+.halves {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: dim-u(28);
+
+  > div {
+    padding: dim-u(32) dim-u(36);
+    background: $panel;
+    border-top: dim-u(6) solid var(--build);
+  }
+
+  h4 {
+    margin: dim-u(26) 0 dim-u(14);
+    font-size: dim-u(38);
+    color: $dim;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .large {
+    grid-template-columns: 1fr 1fr;
+    font-size: dim-u(44);
+    font-weight: 700;
+
+    img {
+      width: dim-u(88);
+      height: dim-u(88);
+    }
+  }
+
+  .two {
+    grid-template-columns: 1fr 1fr;
+    font-size: dim-u(34);
+
+    img {
+      width: dim-u(54);
+      height: dim-u(54);
+    }
+  }
+
+  .mods {
+    gap: dim-u(16);
+    grid-template-columns: 1fr 1fr;
+    font-size: dim-u(40);
+  }
+}
+
+.super {
+  display: flex;
+  gap: dim-u(32);
+  align-items: center;
+
+  img {
+    flex: none;
+    width: dim-u(160);
+    height: dim-u(160);
+  }
+
+  h3 {
+    font-size: dim-u(76);
+    color: var(--build);
+  }
+}
+
+/* 5. Everything */
+.all {
+  .top {
+    margin-bottom: dim-u(18) !important;
+
+    > p {
+      flex: none;
+      max-width: 45%;
+    }
+  }
+
+  .summary {
+    margin-bottom: dim-u(22);
+    font-size: dim-u(40);
+  }
+
+  article {
+    display: flex;
+    gap: dim-u(20);
+    align-items: center;
+    min-width: 0;
+    padding: dim-u(16) dim-u(20);
+    background: $panel;
+    border-top: dim-u(5) solid var(--build);
+  }
+
+  .honors {
+    > span {
+      padding: dim-u(4) dim-u(18) dim-u(8);
+      font-size: dim-u(28);
+    }
+
+    b {
+      font-size: dim-u(44);
+    }
+  }
+}
+
+.row3,
+.row5,
+.lists {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: dim-u(16);
+  margin-bottom: dim-u(16);
+}
+
+.row3 {
+  --item-size: #{dim-u(132)};
+
+  h3 {
+    margin-bottom: dim-u(6);
+    font-size: dim-u(48);
+  }
+}
+
+.row5 {
+  --item-size: #{dim-u(80)};
+
+  h3 {
+    font-size: dim-u(32);
+  }
+}
+
+.lists {
+  flex: 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  margin-bottom: 0;
+
+  // Without a subclass or mods, the other one gets the whole row
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  > div + div .parts {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  > div {
+    padding: dim-u(20) dim-u(24);
+    background: $panel;
+    border-top: dim-u(5) solid var(--build);
+  }
+
+  h4 {
+    margin-bottom: dim-u(14);
+    font-size: dim-u(38);
+  }
+
+  .parts {
+    grid-template-columns: 1fr 1fr;
+    font-size: dim-u(32);
+
+    img {
+      width: dim-u(50);
+      height: dim-u(50);
+    }
+  }
+}
+
+/* The buttons, which hide by themselves */
+.hint {
+  position: absolute;
+  z-index: 1;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  max-width: calc(100% - 24px);
+  padding: 6px;
+  font-size: 14px;
+  background: #0b0f14e8;
+  visibility: hidden;
+  opacity: 0;
+
+  &:focus-within {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  button {
+    min-height: 40px;
+    padding: 4px 12px;
+    font: inherit;
+    color: #f1f4f6;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+      background: #ffffff1c;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--theme-accent-primary);
+    }
+  }
+
+  kbd {
+    font: inherit;
+    color: $gold;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.3s,
+      visibility 0s 0.3s;
+  }
+
+  // Touch screens have no keys to press
+  @media (hover: none) {
+    kbd {
+      display: none;
+    }
+  }
+}
+
+.hintOn {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* Tall, for Shorts */
+.tall {
+  --u: min(100vw / 1080, 100dvh / 1920);
+
+  .stage {
+    width: calc(1080 * var(--u));
+    height: 100%;
+  }
+
+  .shade {
+    background: linear-gradient(#0b0f1430, #0b0f14b0 50%, #0b0f14f2 80%);
+  }
+
+  .scene {
+    padding: calc(90 * var(--u)) calc(56 * var(--u)) calc(110 * var(--u));
+    font-size: dim-u(42);
+  }
+
+  // Phones and apps put their own buttons at the bottom
+  .title {
+    padding-bottom: calc(280 * var(--u));
+  }
+
+  .small {
+    font-size: dim-u(36);
+  }
+
+  .stats {
+    font-size: dim-u(36);
+
+    b {
+      font-size: dim-u(46);
+    }
+  }
+
+  .title h1 {
+    font-size: dim-u(168);
+  }
+
+  .title .summary {
+    font-size: dim-u(54);
+  }
+
+  .guns {
+    grid-template-rows: none;
+    grid-auto-rows: minmax(0, auto);
+    grid-auto-flow: row;
+    gap: dim-u(28);
+
+    article {
+      display: flex;
+      grid-row: auto;
+      border-top: 0;
+      border-left: dim-u(8) solid var(--build);
+    }
+
+    article.exotic {
+      border-color: $gold;
+    }
+
+    .about {
+      flex: 1;
+      align-content: center;
+      min-width: 0;
+      padding: dim-u(28) dim-u(32);
+    }
+
+    h3 {
+      font-size: dim-u(66);
+    }
+
+    .parts {
+      font-size: dim-u(46);
+    }
+  }
+
+  .shot {
+    flex: 0 0 #{dim-u(360)};
+  }
+
+  .gear {
+    grid-template-columns: minmax(0, 1fr);
+
+    > :not(.exotic) {
+      grid-column: 1 !important;
+    }
+
+    h3 {
+      font-size: dim-u(54);
+    }
+
+    .kind {
+      font-size: dim-u(36);
+    }
+
+    .exotic {
+      grid-row: auto;
+      min-height: dim-u(620);
+    }
+  }
+
+  .halves {
+    grid-auto-rows: auto;
+    grid-auto-flow: row;
+
+    h4 {
+      font-size: dim-u(42);
+    }
+
+    .two {
+      font-size: dim-u(38);
+    }
+
+    .mods {
+      font-size: dim-u(40);
+    }
+  }
+
+  .all {
+    .top {
+      flex-wrap: wrap;
+      gap: dim-u(10) dim-u(30);
+    }
+
+    .summary {
+      font-size: dim-u(44);
+    }
+  }
+
+  .row3 {
+    grid-auto-flow: row;
+
+    h3 {
+      font-size: dim-u(56);
+    }
+  }
+
+  .row5 {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
+
+    h3 {
+      font-size: dim-u(40);
+    }
+  }
+
+  .lists {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+
+    .parts,
+    > div + div .parts {
+      grid-template-columns: 1fr 1fr;
+      font-size: dim-u(38);
+    }
+  }
+}
