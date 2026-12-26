@@ -315,6 +315,9 @@
   :root.no-chrome {
     --header-height: 0px !important;
 
+    // An empty scrollbar would be in the recording
+    overflow: hidden;
+
     [data-chrome] {
       display: none !important;
     }

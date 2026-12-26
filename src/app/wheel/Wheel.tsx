@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Frame, SLICES, Slice, painter, picture } from './draw';
 import { LOCK, Path, pegs, position, speed } from './motion';
 import { pick, shuffle } from './pick';
+import { Sharpness } from './sharpness';
 import { endlessly, stopFor } from './strip';
 import * as styles from './Wheel.m.scss';
 
@@ -12,8 +13,8 @@ const FLASH = 900;
 const AHEAD = 110;
 /** More pixels than this only costs frames */
 const MAX_PIXELS = 4_200_000;
-/** Goes down when a device can't keep up, so it stays smooth and gets a little softer instead */
-let sharpness = 1;
+/** One for the whole visit, so the next spin starts with what worked */
+const sharpness = new Sharpness();
 
 export interface Spin {
   /** A new number starts a new spin */
@@ -82,7 +83,6 @@ export default function Wheel({
     let ticked = 0;
     let landed = false;
     let told = false;
-    let slow = 0;
     let shown: { at: number; slice?: Slice } = { at: 0 };
 
     const slice = (k: number) => {
@@ -144,7 +144,7 @@ export default function Wheel({
         return;
       }
       const dpr =
-        sharpness *
+        sharpness.value *
         Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (box.width * box.height)));
       const [cw, ch] = [Math.round(box.width * dpr), Math.round(box.height * dpr)];
       if (!paint || el.width !== cw || el.height !== ch) {
@@ -158,11 +158,7 @@ export default function Wheel({
       frame = 0;
       const since = before ? Math.min(100, time - before) : 0;
       before = time;
-      // Mostly long frames for a while, not one hiccup
-      slow = path && !landed ? Math.max(0, slow + (since > 27 ? 1 : -1)) : 0;
-      if (slow > 24 && sharpness > 0.5) {
-        sharpness *= 0.72;
-        slow = 0;
+      if (path && !landed && sharpness.frame(since)) {
         resize();
       }
       let fast = 0;
