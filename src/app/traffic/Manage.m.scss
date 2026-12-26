@@ -1,0 +1,175 @@
+/* stylelint-disable order/order -- phone rules come last so they win */
+$head: 'Archivo Narrow', Archivo, sans-serif;
+$panel: #1e2730;
+
+.section {
+  h3 {
+    margin: 22px 0 6px;
+    font: 700 18px/1.2 $head;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+
+.row,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.form,
+.channel {
+  input,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--theme-text);
+    background: #0b0f14;
+    border: 1px solid #46535f;
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}
+
+.channel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  input {
+    flex: 1 1 240px;
+    max-width: 460px;
+  }
+}
+
+.form {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 14px;
+  max-width: 860px;
+  margin: 10px 0;
+
+  label {
+    display: grid;
+    gap: 5px;
+    align-content: start;
+    min-width: 0;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+
+.primary {
+  font-weight: 700;
+  color: #0b0f14 !important;
+  background-color: var(--theme-accent-primary) !important;
+  text-shadow: none;
+}
+
+.list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 10px;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 10px 14px;
+    background: $panel;
+  }
+
+  img {
+    display: block;
+    width: 96px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: #000;
+  }
+}
+
+.off img {
+  opacity: 0.35;
+}
+
+.what {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.slug {
+  font: 700 22px/1.2 $head;
+}
+
+.dim {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.on {
+  color: var(--theme-accent-primary);
+}
+
+.gold {
+  color: #ecd06a;
+}
+
+.numbers {
+  display: flex;
+  gap: 8px 28px;
+  margin: 0;
+
+  > div {
+    display: grid;
+    align-content: center;
+    min-width: 96px;
+  }
+
+  dt {
+    order: 2;
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    font: 700 24px/1.1 $head;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    order: 3;
+    font-size: 13px;
+    color: var(--theme-text-secondary);
+  }
+}
+
+.subscribe {
+  margin: 18px 0 34px;
+}
+
+@media (max-width: 700px) {
+  .list .what {
+    flex-basis: 160px;
+  }
+
+  .list > li > .actions,
+  .list > li > .numbers {
+    flex-basis: 100%;
+  }
+}

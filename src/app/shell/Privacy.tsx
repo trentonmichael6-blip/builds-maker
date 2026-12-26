@@ -14,7 +14,7 @@ export default function Privacy() {
       <p>You sign in on Bungie.net. Builds Maker never sees your password.</p>
       <p>
         Your sign-in token, loadouts, tags, scores, wishlist, match log and settings are stored in
-        this browser. There are no analytics and no ads.
+        this browser. There are no ads, and nothing keeps track of what you look at.
       </p>
       <h2>Sync</h2>
       <p>
@@ -47,6 +47,18 @@ export default function Privacy() {
         any build or comment you posted.
       </p>
       {communityOnline && <EraseButton />}
+      <h2>Visits and videos</h2>
+      <p>
+        When someone opens a short link like /ep12, or presses a button that goes to YouTube, the
+        server adds one to a total for that day. It saves nothing about who it was: no name, no
+        address and no link to your account.
+      </p>
+      <p>
+        Video pictures come from YouTube, so YouTube sees a normal web request for them. Its player
+        loads when you press play, or when you reach a build with a video in Scroll Builds. It is
+        YouTube&apos;s privacy-enhanced player. YouTube&apos;s own rules apply once a video plays or
+        you go to its site.
+      </p>
       <h2>Other services</h2>
       <p>
         The site talks directly to Bungie.net for your Destiny data. It also downloads fonts from

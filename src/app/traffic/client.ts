@@ -78,13 +78,37 @@ export function countClick(key: string) {
   }
 }
 
-/** Opens a short link: counts the visit and says where it goes. Undefined when there isn't one. */
+/** For a link that leaves for YouTube. The wheel button opens links too. */
+export const counted = (key: string) => ({
+  onClick: () => countClick(key),
+  onAuxClick: (e: { button: number }) => {
+    if (e.button === 1) {
+      countClick(key);
+    }
+  },
+});
+
+/**
+ * Opens a short link: counts the visit and says where it goes. Undefined when there isn't one, and
+ * an error when the server can't be reached.
+ */
 export const openLink = (slug: string) =>
   read<{ target: string }>(`/links/${encodeURIComponent(slug)}`).then(
     (r) => r.target,
-    () => undefined,
+    (e) => {
+      if ((e as { status?: number }).status === 404) {
+        return undefined;
+      }
+      throw e;
+    },
   );
-export const listLinks = () => act<{ links: ShortLink[] }>('GET', '/links').then((r) => r.links);
+export interface LinkTotals {
+  links: ShortLink[];
+  /** Clicks on the subscribe buttons */
+  subscribe: { clicks: number; clicksWeek: number };
+}
+export const getTotals = () => act<LinkTotals>('GET', '/links');
+export const listLinks = () => getTotals().then((r) => r.links);
 export const saveLink = (l: Pick<ShortLink, 'slug' | 'target' | 'video' | 'label'>) =>
   act('PUT', `/links/${encodeURIComponent(l.slug)}`, l);
 export const deleteLink = (slug: string) => act('DELETE', `/links/${encodeURIComponent(slug)}`);
@@ -97,3 +121,5 @@ export const saveChannel = (url: string) =>
 export const addVideo = (url: string, title: string) => act('POST', '/videos', { url, title });
 export const changeVideo = (id: string, change: { hidden?: boolean; pinned?: boolean }) =>
   act('PATCH', `/videos/${id}`, change);
+/** Only for ones added by hand. The channel's own videos can be hidden. */
+export const removeVideo = (id: string) => act('DELETE', `/videos/${id}`);

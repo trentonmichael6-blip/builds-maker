@@ -1,0 +1,308 @@
+/* stylelint-disable order/order -- phone rules come last so they win */
+$head: 'Archivo Narrow', Archivo, sans-serif;
+$panel: #0b0f14b8;
+
+.top {
+  display: grid;
+  gap: 14px 32px;
+  margin: 0 0 14px;
+  padding: 14px;
+  background: $panel;
+
+  @media (min-width: 1000px) {
+    &.both {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  h2 {
+    margin: 0;
+    font: 700 19px/1.2 $head;
+  }
+}
+
+.both,
+.video,
+.builds {
+  min-width: 0;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  border: 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 40px;
+    height: 40px;
+    margin: auto;
+    padding: 11px;
+    box-sizing: border-box;
+    fill: #0b0f14;
+    background: var(--theme-accent-primary);
+    border-radius: 50%;
+  }
+}
+
+button.thumb {
+  cursor: pointer;
+
+  &:hover img {
+    opacity: 0.8;
+  }
+}
+
+.latest {
+  display: grid;
+  grid-template:
+    'thumb words' 1fr
+    'thumb buttons' auto / 288px minmax(0, 1fr);
+  gap: 8px 18px;
+
+  > .thumb {
+    grid-area: thumb;
+  }
+
+  > .buttons {
+    grid-area: buttons;
+  }
+}
+
+.words {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.kicker {
+  font-size: 14px;
+  color: var(--theme-text-secondary);
+}
+
+.top .title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 24px;
+  line-height: 1.12;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.primary {
+  font-weight: 700;
+  color: #0b0f14 !important;
+  background-color: var(--theme-accent-primary) !important;
+  text-shadow: none;
+}
+
+.top :global(.dim-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.buildsHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+
+  a {
+    color: var(--theme-text);
+    text-decoration: none;
+
+    &:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+  }
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0 0 4px;
+  overflow: auto hidden;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.build {
+  flex: none;
+  width: 156px;
+  scroll-snap-align: start;
+
+  > a {
+    display: grid;
+    padding-top: 5px;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--theme-text-secondary);
+    text-decoration: none;
+
+    b {
+      overflow: hidden;
+      font-size: 15px;
+      color: var(--theme-text);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover b {
+      color: #fff;
+      text-decoration: underline;
+    }
+  }
+
+  svg {
+    width: 30px;
+    height: 30px;
+    padding: 8px;
+  }
+}
+
+.player {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 10px;
+}
+
+.frame {
+  width: 100%;
+  max-width: 860px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+
+  iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+.tall {
+  max-width: 300px;
+  aspect-ratio: 9 / 16;
+}
+
+.small {
+  margin-top: 14px;
+}
+
+.small .latest {
+  grid-template: 'thumb words buttons' auto / 128px minmax(0, 1fr) auto;
+  align-items: center;
+
+  .title {
+    font-size: 19px;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.lost {
+  max-width: 700px;
+  padding: 24px clamp(12px, 2.5vw, 28px) !important;
+  font-size: 15px;
+  line-height: 1.5;
+
+  h1 {
+    margin: 0 0 8px;
+    font: 700 36px/1.1 $head;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  :global(.dim-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 700px) {
+  .top {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .latest,
+  .small .latest {
+    grid-template:
+      'thumb words' auto
+      'buttons buttons' auto / 136px minmax(0, 1fr);
+    gap: 10px 12px;
+    align-items: start;
+  }
+
+  .top .title,
+  .small .latest .title {
+    font-size: 18px;
+    -webkit-line-clamp: 3;
+  }
+
+  .kicker {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .latest > .buttons > * {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  // One line per build, so the list below stays close
+  .build {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 224px;
+
+    > .thumb {
+      flex: none;
+      width: 92px;
+    }
+
+    > a {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 0;
+    }
+  }
+}
+
+.top .latest.open {
+  grid-template:
+    'words' auto
+    'buttons' auto / minmax(0, 1fr);
+}
