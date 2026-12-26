@@ -9,6 +9,7 @@ export const kinds = {
   featured: 'Your build was featured',
   challenge: 'The weekly challenge',
   tested: 'Your build was tested in a video',
+  idea: 'Your idea was picked or filmed',
 } as const;
 export type Kind = keyof typeof kinds;
 
@@ -16,9 +17,11 @@ export interface Note {
   /** Rows in this group. Challenge news has none. */
   ids: number[];
   kind: Kind | 'won';
-  what?: 'start' | 'ending' | 'results';
+  what?: 'start' | 'ending' | 'results' | 'picked' | 'filmed';
   build?: { id: string; title: string };
   challenge?: { id: string; title: string };
+  /** The build idea this is about */
+  idea?: { id: string; title: string };
   /** Up to three of the people involved */
   people: { id: string; name: string }[];
   /** How many different people */

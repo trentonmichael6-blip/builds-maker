@@ -129,3 +129,30 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   font-size: 13px;
   color: #ecd06a;
 }
+
+.bugs {
+  display: grid;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    gap: 12px;
+    align-items: start;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid #ffffff1a;
+  }
+
+  p {
+    max-width: 76ch;
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  button {
+    flex: none;
+  }
+}

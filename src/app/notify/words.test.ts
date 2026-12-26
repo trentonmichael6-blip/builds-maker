@@ -47,6 +47,14 @@ test('challenge news leads to the right page', () => {
   expect(target(note({ kind: 'challenge', what: 'start', challenge }))).toBe('../challenge');
 });
 
+test('an idea that was picked or filmed', () => {
+  const idea = { id: 'i', title: 'Only swords' };
+  const picked = note({ kind: 'idea', build: undefined, what: 'picked', idea });
+  expect(sentence(picked)).toBe('Ana picked your idea: Only swords');
+  expect(sentence({ ...picked, what: 'filmed' })).toBe('Ana filmed your idea: Only swords');
+  expect(target(picked)).toBe('../ideas?idea=i');
+});
+
 test('links and times', () => {
   expect(target(note({ kind: 'votes' }))).toBe('../builds/b');
   expect(target(note({ kind: 'won' }))).toBe('../challenge');

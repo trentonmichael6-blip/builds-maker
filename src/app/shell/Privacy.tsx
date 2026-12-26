@@ -38,6 +38,11 @@ export default function Privacy() {
         build. Notifications about upvotes never say who voted.
       </p>
       <p>
+        If you post a build idea, the server keeps it with your name, and which ideas you voted for.
+        An idea shows how many votes it has, not who voted. If your idea is picked or filmed, that
+        shows on it and you get a notification. You can delete an idea while it is open.
+      </p>
+      <p>
         If you add your matches to a build, the server keeps which matches they were, whether you
         won, and your kills, deaths and assists. The build shows the totals for everyone, how many
         players there are, and the author&apos;s own totals. You can take yours off on the
@@ -48,6 +53,18 @@ export default function Privacy() {
         any build or comment you posted.
       </p>
       {communityOnline && <EraseButton />}
+      <h2>Bug reports</h2>
+      <p>
+        When you send a bug report, the server saves what you wrote, the page it was about, your
+        browser and system, your screen size, the site version and the time. It doesn&apos;t save
+        your name, your account or your internet address, even if you are signed in. Account
+        numbers, emails and phone numbers are taken out of the text. Only the site owner can read
+        reports, and he deletes them when he is done.
+      </p>
+      <p>
+        Reports aren&apos;t linked to anyone. That is why &quot;Delete everything I posted&quot;
+        can&apos;t find and remove yours, so leave personal details out.
+      </p>
       <h2>Visits and videos</h2>
       <p>
         When someone opens a short link like /ep12, or presses a button that goes to YouTube, the
@@ -87,7 +104,7 @@ function EraseButton() {
   const erase = async () => {
     if (
       await confirm(
-        "Delete all your builds, comments, votes, matches, follows, challenge entries, notifications, synced data, and the videos and links on your page? This can't be undone.",
+        "Delete all your builds, ideas, comments, votes, matches, follows, challenge entries, notifications, synced data, and the videos and links on your page? This can't be undone.",
       )
     ) {
       try {

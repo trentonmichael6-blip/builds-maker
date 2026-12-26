@@ -2,6 +2,7 @@
 // Please do not change this file!
 interface CssExports {
   'actions': string;
+  'bugs': string;
   'counts': string;
   'dim': string;
   'error': string;

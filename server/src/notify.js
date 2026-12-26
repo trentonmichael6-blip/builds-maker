@@ -16,6 +16,7 @@ export const KINDS = [
   'featured',
   'challenge',
   'tested',
+  'idea',
 ];
 export const KEEP = 100;
 const KEEP_FOR = 60 * DAY;
@@ -80,6 +81,9 @@ export const forget = ({ q }, where, ...args) => [
 export const forgetBuild = (ctx, build) => forget(ctx, 'build = ?1', build);
 export const forgetComment = (ctx, comment) =>
   forget(ctx, "ref = ?1 AND kind IN ('comment', 'reply')", comment);
+/** An idea has one row for being picked and one for being filmed. */
+const ideaRefs = "kind = 'idea' AND ref IN (?1 || ':picked', ?1 || ':filmed')";
+export const forgetIdea = (ctx, idea) => forget(ctx, ideaRefs, idea);
 /** Everything someone caused, and everything about their builds. */
 export const forgetPerson = (ctx, user) => [
   ...forget(
@@ -125,6 +129,24 @@ export const onFollow = (ctx, target, on) =>
         ),
         recount(ctx, target),
       ];
+
+/**
+ * Someone's idea was picked or filmed. Changing it back hides the news and keeps its row, so
+ * picking it again is not news twice.
+ */
+export const onIdea = (ctx, idea, status) => [
+  ctx.q(
+    `UPDATE notes SET n = 0, read = 1 WHERE ${ideaRefs} AND ref <> ?2`,
+    idea.id,
+    `${idea.id}:${status}`,
+  ),
+  ...(status === 'picked' || status === 'filmed'
+    ? [
+        ctx.q("UPDATE notes SET n = 1 WHERE kind = 'idea' AND ref = ?", `${idea.id}:${status}`),
+        ...tell(ctx, idea.author, 'idea', `${idea.id}:${status}`, { actor: ctx.me.id }),
+      ]
+    : [recount(ctx, idea.author)]),
+];
 
 export const onPost = ({ q, me, now }, build) => [
   q(
@@ -247,6 +269,10 @@ export function group(rows) {
         count: 1,
         text: r.text ?? undefined,
         challenge: r.challenge ? { id: r.challenge_id, title: r.challenge } : undefined,
+        ...(r.idea && {
+          idea: { id: r.idea_id, title: r.idea },
+          what: r.ref.endsWith(':filmed') ? 'filmed' : 'picked',
+        }),
         at: r.created,
         read: Boolean(r.read),
       });
@@ -276,13 +302,15 @@ export async function notes(ctx, key, m) {
       state(ctx),
       q(
         `SELECT n.*, b.title, u.name, substr(c.text, 1, 140) AS text, h.title AS challenge,
-           h.id AS challenge_id
+           h.id AS challenge_id, i.id AS idea_id, i.title AS idea
          FROM notes n LEFT JOIN builds b ON b.id = n.build LEFT JOIN users u ON u.id = n.actor
          LEFT JOIN comments c ON n.kind IN ('comment', 'reply') AND c.id = n.ref
          LEFT JOIN challenges h ON h.id = CASE n.kind WHEN 'won' THEN n.ref
            -- "challenge:build", since one person can have two builds in a week
            WHEN 'tested' THEN substr(n.ref, 1, instr(n.ref, ':') - 1) END
+         LEFT JOIN ideas i ON n.kind = 'idea' AND i.id = substr(n.ref, 1, instr(n.ref, ':') - 1)
          WHERE n.user = ? AND n.n > 0 AND (n.build IS NULL OR b.hidden = 0)
+           AND (n.kind <> 'idea' OR i.hidden = 0)
          ORDER BY n.id DESC LIMIT ${KEEP}`,
         me.id,
       ).all(),

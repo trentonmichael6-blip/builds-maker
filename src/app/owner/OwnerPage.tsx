@@ -1,3 +1,4 @@
+/* eslint css-modules/no-unused-class: off -- the owner page's parts share one stylesheet */
 import { featureBuild, forgetHub } from 'app/challenge/client';
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, listBuilds, setCreator, useSession } from 'app/community/client';
@@ -10,6 +11,8 @@ import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import BugList from './BugList';
+import IdeasToFilm from './IdeasToFilm';
 import * as styles from './Owner.m.scss';
 import { Overview, Report, ban, getOverview, getReports, hide } from './client';
 
@@ -20,7 +23,7 @@ const countNames: [keyof Overview['counts'], string, (keyof Overview['counts'])?
   ['setups', 'setups'],
   ['hidden', 'hidden builds'],
 ];
-const kindNames = { builds: 'Build', comments: 'Comment', setups: 'Setup' };
+const kindNames = { builds: 'Build', comments: 'Comment', setups: 'Setup', ideas: 'Idea' };
 
 /** Reports for the same thing belong together. */
 const queue = (reports: Report[]) =>
@@ -133,6 +136,7 @@ export default function OwnerPage() {
       <h1>Owner Page</h1>
       {error && <p className={styles.error}>{error}</p>}
       <VideosAndLinks me={session!.user.id} />
+      <IdeasToFilm />
       {!overview && !error && <p>Loading…</p>}
       {overview && (
         <>
@@ -177,6 +181,11 @@ export default function OwnerPage() {
                           Open
                         </Link>
                       )}
+                      {r.kind === 'ideas' && (
+                        <Link className="dim-button" to={`../ideas?idea=${r.target}`}>
+                          Open
+                        </Link>
+                      )}
                       {button('Keep it up', () => hide(r.kind, r.target, false))}
                       {button('Hide it', () => hide(r.kind, r.target, true))}
                       {banButton(r.author, r.name)}
@@ -186,6 +195,7 @@ export default function OwnerPage() {
               })}
             </ul>
           </section>
+          <BugList />
           <section>
             <h2>Newest builds</h2>
             {!builds.length && <p>No builds yet.</p>}

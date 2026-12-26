@@ -2,7 +2,7 @@ import { act, read } from 'app/community/client';
 
 export interface Report {
   target: string;
-  kind: 'builds' | 'comments' | 'setups';
+  kind: 'builds' | 'comments' | 'setups' | 'ideas';
   reason: string;
   created: number;
   title: string | null;
@@ -53,4 +53,14 @@ export const getReports = () => read<{ reports: Report[] }>('/reports').then((r)
 /** Hiding or showing something also clears its reports. */
 export const hide = (kind: Report['kind'], id: string, hidden: boolean) =>
   act('PATCH', `/${kind}/${id}`, { hidden });
+export interface Bug {
+  id: string;
+  page: string;
+  device: string;
+  site: string;
+  message: string;
+  created: number;
+}
+export const getBugs = () => act<{ bugs: Bug[] }>('GET', '/bugs').then((r) => r.bugs);
+export const dropBug = (id: string) => act('DELETE', `/bugs/${id}`);
 export const ban = (id: string, on: boolean) => act('POST', `/ban/${id}`, { on });

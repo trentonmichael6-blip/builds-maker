@@ -1,3 +1,4 @@
+import { cleanPage } from 'app/bugs/clean';
 import { BungieError, HttpStatusError } from 'app/bungie-api/http-client';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import { t } from 'app/i18next-t';
@@ -24,6 +25,14 @@ function Socials() {
       ))}
     </div>
   );
+}
+
+/** The bug form, with the page that broke filled in and the account left out. */
+function bugLink() {
+  const base = $PUBLIC_PATH.replace(/\/$/, '');
+  const { pathname } = window.location;
+  const page = cleanPage(pathname.startsWith(base) ? pathname.slice(base.length) : pathname);
+  return `${base}/bug?page=${encodeURIComponent(page)}`;
 }
 
 export default function ErrorPanel({
@@ -105,6 +114,12 @@ export default function ErrorPanel({
           <ExternalLink href={troubleshootingLink} className="dim-button">
             <AppIcon icon={helpIcon} /> {t('ErrorPanel.Troubleshooting')}
           </ExternalLink>
+          {/* A plain link: this panel can show outside the router, and a fresh start helps */}
+          {ourFault && $BUILDS_API_URL && (
+            <a href={bugLink()} className="dim-button">
+              Report this
+            </a>
+          )}
           {showReload && (
             <div className="dim-button" onClick={() => window.location.reload()}>
               <AppIcon icon={refreshIcon} /> Reload
