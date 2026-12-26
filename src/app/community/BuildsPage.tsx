@@ -1,5 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import Highlights from 'app/challenge/Highlights';
+import { Marks } from 'app/challenge/Marks';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
@@ -128,6 +130,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
           equip it on your character. <SignInLink>Sign in with Bungie</SignInLink>
         </p>
       )}
+      <Highlights />
       {account && (
         <div className={styles.row} role="group" aria-label="Whose builds">
           <Toggle on={tab === 'all'} onClick={() => change(setTab)('all')}>
@@ -255,6 +258,7 @@ export function BuildCard({ build: b, onVote }: { build: Build; onVote: (v: Vote
           {[b.mode, classNames[b.classType], ...b.tags].map((x) => (
             <span key={x}>{x}</span>
           ))}
+          <Marks build={b} />
           {youtube(b.video) && <span className={styles.wishTag}>Video</span>}
           {b.wishlist && <span className={styles.wishTag}>Has a wishlist version</span>}
         </span>

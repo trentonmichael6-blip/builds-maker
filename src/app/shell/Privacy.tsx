@@ -32,6 +32,11 @@ export default function Privacy() {
         your name.
       </p>
       <p>
+        It also keeps your notifications for up to 60 days, which kinds you turned off, and your
+        weekly challenge entries with the votes they got. Notifications about upvotes never say who
+        voted.
+      </p>
+      <p>
         Builds only include the items, perks, stats and mods in the loadout you pick. You can delete
         any build or comment you posted.
       </p>
@@ -59,7 +64,7 @@ function EraseButton() {
   const erase = async () => {
     if (
       await confirm(
-        "Delete all your builds, comments, votes, follows and synced data? This can't be undone.",
+        "Delete all your builds, comments, votes, follows, challenge entries, notifications and synced data? This can't be undone.",
       )
     ) {
       try {

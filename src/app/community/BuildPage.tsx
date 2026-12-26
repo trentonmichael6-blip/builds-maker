@@ -1,5 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import { Marks } from 'app/challenge/Marks';
+import { featureBuild } from 'app/challenge/client';
 import BungieImage from 'app/dim-ui/BungieImage';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
@@ -213,6 +215,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             {[build.mode, classNames[build.classType], ...build.tags].map((x) => (
               <span key={x}>{x}</span>
             ))}
+            <Marks build={build} />
           </span>
           <p className={styles.dim}>
             by <AuthorLink build={build} />
@@ -292,6 +295,19 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             >
               {build.hidden ? 'Unhide' : 'Hide'}
             </button>
+            {!build.hidden && (
+              <button
+                type="button"
+                className="dim-button"
+                onClick={() =>
+                  admin(build.featured ? 'Stop featuring this build?' : 'Feature this build?', () =>
+                    featureBuild(build.id, !build.featured),
+                  )
+                }
+              >
+                {build.featured ? 'Stop featuring' : 'Feature'}
+              </button>
+            )}
             {!mine && (
               <button
                 type="button"

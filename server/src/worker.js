@@ -6,6 +6,26 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged.
  */
+import {
+  banEntries,
+  challenge,
+  checkEdit,
+  feature,
+  hub,
+  mark,
+  overview,
+  settleDue,
+} from './challenge.js';
+import {
+  forgetBuild,
+  forgetComment,
+  forgetPerson,
+  notes,
+  onComment,
+  onFollow,
+  onPost,
+  onVotes,
+} from './notify.js';
 import { buildPage, missingPage } from './page.js';
 import { best, hot } from './rank.js';
 import { parseSetup, setupOut } from './setups.js';
@@ -232,6 +252,26 @@ async function handle(req, env) {
   const [root, key, sub] = path;
   const m = req.method;
 
+  const fail = (status, message) => {
+    throw new Fail(status, message);
+  };
+  const ctx = { db, q, env, me, now, need, body, text, fail, id };
+  if (root === 'notes') {
+    return notes(ctx, key, m);
+  }
+  if (root === 'challenge') {
+    return challenge(ctx, key, sub, m);
+  }
+  if (root === 'hub' && m === 'GET') {
+    return hub(ctx);
+  }
+  if (root === 'feature' && key && m === 'POST') {
+    return feature(ctx, key);
+  }
+  if (root === 'owner' && m === 'GET') {
+    return overview(ctx);
+  }
+
   if (root === 'auth' && m === 'POST') {
     const { token } = await body();
     if (typeof token !== 'string' || token.length > 4000) {
@@ -375,7 +415,8 @@ async function handle(req, env) {
          (SELECT COUNT(*) FROM follows WHERE creator = u.id) AS followers,
          EXISTS (SELECT 1 FROM follows WHERE creator = u.id AND user = ?3) AS following,
          (SELECT COUNT(*) FROM builds WHERE author = u.id AND hidden = 0) AS builds,
-         (SELECT COALESCE(SUM(up), 0) FROM builds WHERE author = u.id AND hidden = 0) AS up
+         (SELECT COALESCE(SUM(up), 0) FROM builds WHERE author = u.id AND hidden = 0) AS up,
+         (SELECT COUNT(*) FROM challenge_entries WHERE user = u.id AND place = 1) AS wins
        FROM users u LEFT JOIN profiles p ON p.id = u.id WHERE u.id = ?1 AND u.banned = 0`,
       key,
       env.ADMIN_ID ?? '',
@@ -418,6 +459,7 @@ async function handle(req, env) {
     } else {
       await q('DELETE FROM follows WHERE user = ? AND creator = ?', me.id, key).run();
     }
+    await db.batch(onFollow(ctx, key, Boolean(on)));
     const n = await q('SELECT COUNT(*) AS n FROM follows WHERE creator = ?', key).first();
     return { following: Boolean(on), followers: n.n };
   }
@@ -440,10 +482,14 @@ async function handle(req, env) {
   if (root === 'me' && m === 'DELETE') {
     // Erase everything this person posted
     need();
+    await settleDue(ctx);
     const mine = await q('SELECT build AS b FROM votes WHERE user = ?', me.id).all();
     const cb = await q('SELECT DISTINCT build AS b FROM comments WHERE author = ?', me.id).all();
     const touched = [...new Set([...mine.results, ...cb.results].map((r) => r.b))];
     await db.batch([
+      ...forgetPerson(ctx, me.id),
+      q('DELETE FROM challenge_entries WHERE user = ?', me.id),
+      q('DELETE FROM featured WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM comments WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM votes WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM builds WHERE author = ?', me.id),
@@ -535,7 +581,10 @@ async function handle(req, env) {
       PAGE + 1,
       page * PAGE,
     ).all();
-    return { builds: rows.results.slice(0, PAGE).map(card), more: rows.results.length > PAGE };
+    return {
+      builds: await mark(ctx, rows.results.slice(0, PAGE).map(card)),
+      more: rows.results.length > PAGE,
+    };
   }
 
   if (root === 'builds' && !key && m === 'POST') {
@@ -561,6 +610,7 @@ async function handle(req, env) {
         hot(1, 0, now),
       ),
       q('INSERT INTO votes (build, user, v) VALUES (?, ?, 1)', newId, me.id),
+      ...onPost(ctx, newId),
     ]);
     await recount(newId);
     return { id: newId };
@@ -582,7 +632,7 @@ async function handle(req, env) {
     }
 
     if (!sub && m === 'GET') {
-      return card(row);
+      return (await mark(ctx, [card(row)]))[0];
     }
     if (!sub && m === 'PUT') {
       need();
@@ -590,6 +640,7 @@ async function handle(req, env) {
         throw new Fail(403, 'Only the author can edit a build.');
       }
       const b = parseBuild(await body(), me.creator);
+      await checkEdit(ctx, key, JSON.parse(b.json).loadout.equipped);
       await q(
         'UPDATE builds SET title = ?, mode = ?, class = ?, tags = ?, version = ?, body = ?, search = ?, updated = ? WHERE id = ?',
         b.title,
@@ -609,7 +660,11 @@ async function handle(req, env) {
       if (!mine) {
         throw new Fail(403, 'Only the author can delete a build.');
       }
+      await settleDue(ctx);
       await db.batch([
+        ...forgetBuild(ctx, key),
+        q('DELETE FROM challenge_entries WHERE build = ?', key),
+        q('DELETE FROM featured WHERE build = ?', key),
         q(
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,
@@ -629,6 +684,7 @@ async function handle(req, env) {
       const { hidden } = await body();
       await db.batch([
         q('UPDATE builds SET hidden = ?, reports = 0 WHERE id = ?', hidden ? 1 : 0, key),
+        ...(hidden ? forgetBuild(ctx, key) : []),
         q('DELETE FROM reports WHERE target = ?', key),
       ]);
       return { ok: true };
@@ -641,6 +697,8 @@ async function handle(req, env) {
         throw new Fail(400, 'That vote was not readable.');
       }
       const isFun = fun === undefined ? (row.my_fun ?? 0) : fun ? 1 : 0;
+      // A vote after the end must not count toward a challenge nobody has looked at yet
+      await settleDue(ctx);
       await q(
         'INSERT INTO votes (build, user, v, fun) VALUES (?, ?, ?, ?) ON CONFLICT (build, user) DO UPDATE SET v = excluded.v, fun = excluded.fun',
         key,
@@ -648,7 +706,12 @@ async function handle(req, env) {
         vote,
         isFun,
       ).run();
-      return { ...(await recount(key)), myVote: vote, myFun: Boolean(isFun) };
+      const counts = await recount(key);
+      const news = onVotes(ctx, key, row.author, row.up, counts?.up ?? 0);
+      if (news.length) {
+        await db.batch(news);
+      }
+      return { ...counts, myVote: vote, myFun: Boolean(isFun) };
     }
     if (sub === 'comments' && m === 'GET') {
       const rows = await q(
@@ -682,15 +745,17 @@ async function handle(req, env) {
       await limit('comments', 60, DAY, 'That is the comment limit for today.');
       const c = await body();
       const t = text(c.text, 1500, 'The comment', true);
+      let repliedTo;
       if (c.parent) {
         const parent = await q(
-          'SELECT parent FROM comments WHERE id = ? AND build = ? AND deleted = 0',
+          'SELECT parent, author FROM comments WHERE id = ? AND build = ? AND deleted = 0',
           String(c.parent),
           key,
         ).first();
         if (!parent) {
           throw new Fail(404, 'The comment you replied to is gone.');
         }
+        repliedTo = parent.author;
         c.parent = parent.parent ?? String(c.parent); // one level of replies
       }
       const newId = id();
@@ -704,6 +769,10 @@ async function handle(req, env) {
         now,
       ).run();
       await recount(key);
+      const news = onComment(ctx, newId, key, row.author, repliedTo);
+      if (news.length) {
+        await db.batch(news);
+      }
       return { id: newId };
     }
   }
@@ -817,7 +886,10 @@ async function handle(req, env) {
       if (c.author !== me.id && !me.admin) {
         throw new Fail(403, 'You can only delete your own comments.');
       }
-      await q("UPDATE comments SET deleted = 1, text = '' WHERE id = ?", key).run();
+      await db.batch([
+        q("UPDATE comments SET deleted = 1, text = '' WHERE id = ?", key),
+        ...forgetComment(ctx, key),
+      ]);
       await recount(c.build);
       return { ok: true };
     }
@@ -825,6 +897,7 @@ async function handle(req, env) {
       const { hidden } = await body();
       await db.batch([
         q('UPDATE comments SET hidden = ?, reports = 0 WHERE id = ?', hidden ? 1 : 0, key),
+        ...(hidden ? forgetComment(ctx, key) : []),
         q('DELETE FROM reports WHERE target = ?', key),
       ]);
       await recount(c.build);
@@ -873,6 +946,9 @@ async function handle(req, env) {
       n.n,
       target.id,
     ).run();
+    if (n.n >= HIDE_AT && table !== 'setups') {
+      await db.batch((table === 'comments' ? forgetComment : forgetBuild)(ctx, target.id));
+    }
     return { ok: true };
   }
 
@@ -882,8 +958,12 @@ async function handle(req, env) {
       throw new Fail(403, 'Only the site owner can see reports.');
     }
     const rows = await q(
-      `SELECT r.target, r.kind, r.reason, r.created, b.title, c.text, COALESCE(c.build, b.id) AS build
+      `SELECT r.target, r.kind, r.reason, r.created, b.title, c.text, s.platform, s.body AS setup,
+         COALESCE(c.build, b.id) AS build, COALESCE(b.hidden, c.hidden, s.hidden) AS hidden,
+         u.id AS author, u.name, EXISTS (SELECT 1 FROM creators WHERE id = u.id) AS creator
        FROM reports r LEFT JOIN builds b ON b.id = r.target LEFT JOIN comments c ON c.id = r.target
+       LEFT JOIN setups s ON s.id = r.target
+       LEFT JOIN users u ON u.id = COALESCE(b.author, c.author, s.author)
        ORDER BY r.created DESC LIMIT 100`,
     ).all();
     return { reports: rows.results };
@@ -894,13 +974,21 @@ async function handle(req, env) {
     if (!me.admin || key === me.id) {
       throw new Fail(403, 'Only the site owner can do that.');
     }
+    if ((await body()).on === false) {
+      // What they posted stays hidden until it is shown again one by one
+      await q('UPDATE users SET banned = 0 WHERE id = ?', key).run();
+      return { ok: true };
+    }
+    await settleDue(ctx);
     await db.batch([
       q('UPDATE users SET banned = 1 WHERE id = ?', key),
+      ...forgetPerson(ctx, key),
       q('UPDATE builds SET hidden = 1 WHERE author = ?', key),
       q('UPDATE comments SET hidden = 1 WHERE author = ?', key),
       q('UPDATE setups SET hidden = 1 WHERE author = ?', key),
       q('DELETE FROM sessions WHERE user = ?', key),
     ]);
+    await banEntries(ctx, key);
     return { ok: true };
   }
 

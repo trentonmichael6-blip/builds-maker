@@ -122,3 +122,61 @@ CREATE TABLE IF NOT EXISTS setup_votes (
   user TEXT NOT NULL,
   PRIMARY KEY (setup, user)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  actor TEXT,
+  build TEXT,
+  n INTEGER NOT NULL DEFAULT 1,
+  read INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL,
+  UNIQUE (user, kind, ref)
+);
+CREATE INDEX IF NOT EXISTS notes_build ON notes (build);
+CREATE INDEX IF NOT EXISTS notes_actor ON notes (actor);
+CREATE INDEX IF NOT EXISTS notes_ref ON notes (ref);
+CREATE TABLE IF NOT EXISTS note_state (
+  user TEXT PRIMARY KEY,
+  unread INTEGER NOT NULL DEFAULT 0,
+  seen INTEGER NOT NULL DEFAULT 0,
+  off TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS challenges (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  rules TEXT NOT NULL,
+  items TEXT NOT NULL,
+  twists TEXT NOT NULL,
+  starts INTEGER NOT NULL UNIQUE,
+  ends INTEGER NOT NULL,
+  created INTEGER NOT NULL,
+  settled INTEGER NOT NULL DEFAULT 0,
+  won INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS challenges_due ON challenges (settled, ends);
+CREATE TABLE IF NOT EXISTS challenge_entries (
+  challenge TEXT NOT NULL,
+  user TEXT NOT NULL,
+  build TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  base_up INTEGER NOT NULL DEFAULT 0,
+  base_fun INTEGER NOT NULL DEFAULT 0,
+  up INTEGER NOT NULL DEFAULT 0,
+  fun INTEGER NOT NULL DEFAULT 0,
+  place INTEGER,
+  out INTEGER NOT NULL DEFAULT 0,
+  why TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (challenge, user)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS challenge_entries_build ON challenge_entries (build);
+CREATE INDEX IF NOT EXISTS challenge_entries_user ON challenge_entries (user);
+CREATE TABLE IF NOT EXISTS item_facts (
+  hash INTEGER PRIMARY KEY,
+  facts TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS featured (
+  build TEXT PRIMARY KEY,
+  created INTEGER NOT NULL
+);

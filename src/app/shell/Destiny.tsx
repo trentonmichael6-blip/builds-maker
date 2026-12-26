@@ -86,6 +86,13 @@ const ScrollPage = lazy(() => import(/* webpackChunkName: "scroll" */ 'app/scrol
 const CreatorPage = lazy(
   () => import(/* webpackChunkName: "builds" */ 'app/community/CreatorPage'),
 );
+const ChallengePage = lazy(
+  () => import(/* webpackChunkName: "challenge" */ 'app/challenge/ChallengePage'),
+);
+const NotificationsPage = lazy(
+  () => import(/* webpackChunkName: "notifications" */ 'app/notify/NotificationsPage'),
+);
+const OwnerPage = lazy(() => import(/* webpackChunkName: "owner" */ 'app/owner/OwnerPage'));
 const SetupsPage = lazy(() => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage'));
 const TodayPage = lazy(() => import(/* webpackChunkName: "today" */ 'app/today/TodayPage'));
 const FinderPage = lazy(
@@ -323,6 +330,36 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="creator" key="creator">
                     <CreatorPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="challenge"
+                element={
+                  <ErrorBoundary name="challenge" key="challenge">
+                    <ChallengePage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="notifications"
+                element={
+                  <ErrorBoundary name="notifications" key="notifications">
+                    <NotificationsPage />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="owner"
+                element={
+                  <ErrorBoundary name="owner" key="owner">
+                    <OwnerPage />
                   </ErrorBoundary>
                 }
               />

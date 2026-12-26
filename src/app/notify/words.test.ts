@@ -1,0 +1,42 @@
+import { Note } from './client';
+import { ago, sentence, target } from './words';
+
+const note = (o: Partial<Note>): Note => ({
+  ids: [1],
+  kind: 'comment',
+  build: { id: 'b', title: 'Sunline' },
+  people: [{ id: '1', name: 'Ana' }],
+  names: 1,
+  n: 1,
+  count: 1,
+  at: 0,
+  read: false,
+  ...o,
+});
+const people = ['Ana', 'Bo', 'Cy'].map((name) => ({ id: name, name }));
+
+test('grouped names read naturally', () => {
+  expect(sentence(note({}))).toBe('Ana left a comment on Sunline');
+  expect(sentence(note({ count: 3 }))).toBe('Ana left 3 comments on Sunline');
+  expect(sentence(note({ kind: 'follow', people, names: 2 }))).toBe('Ana and Bo followed you');
+  expect(sentence(note({ kind: 'follow', people, names: 3 }))).toBe(
+    'Ana, Bo and 1 other followed you',
+  );
+  expect(sentence(note({ kind: 'follow', people, names: 9 }))).toBe(
+    'Ana, Bo and 7 others followed you',
+  );
+});
+
+test('upvotes never name anyone, even if a name slipped through', () => {
+  expect(sentence(note({ kind: 'votes', n: 1000 }))).toBe('Sunline reached 1,000 upvotes');
+});
+
+test('links and times', () => {
+  expect(target(note({ kind: 'votes' }))).toBe('../builds/b');
+  expect(target(note({ kind: 'won' }))).toBe('../challenge');
+  expect(ago(0, 59_000)).toBe('just now');
+  expect(ago(0, 60_000)).toBe('1 minute ago');
+  expect(ago(0, 86_400_000 * 3)).toBe('3 days ago');
+  // A clock that runs behind the server
+  expect(ago(5000, 0)).toBe('just now');
+});

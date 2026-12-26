@@ -78,7 +78,8 @@ async function signIn() {
 /** Sign in to the community server if needed, and say who that is. */
 export const ensureSession = async () => getSession() ?? (await signIn());
 
-async function act<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** For the other parts of the site that talk to the community server. */
+export async function act<T>(method: string, path: string, body?: unknown): Promise<T> {
   const session = getSession() ?? (await signIn());
   try {
     return await request<T>(method, path, body, session.session);
@@ -91,7 +92,7 @@ async function act<T>(method: string, path: string, body?: unknown): Promise<T> 
   }
 }
 
-const read = <T>(path: string) => request<T>('GET', path, undefined, getSession()?.session);
+export const read = <T>(path: string) => request<T>('GET', path, undefined, getSession()?.session);
 
 export interface ListQuery {
   sort: Sort;
@@ -114,6 +115,8 @@ export interface Person {
   following: boolean;
   builds: number;
   up: number;
+  /** Weekly challenges won */
+  wins?: number;
 }
 
 export const listBuilds = (l: ListQuery) =>

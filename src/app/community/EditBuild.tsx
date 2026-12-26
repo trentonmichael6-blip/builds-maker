@@ -196,7 +196,11 @@ export default function EditBuild({ account }: { account: DestinyAccount }) {
         setDrafts(drafts.filter((d) => d.id !== draft.id));
       }
       localStorage.removeItem(autosaveKey);
-      navigate(`../builds/${id}`);
+      navigate(
+        new URLSearchParams(window.location.search).has('challenge')
+          ? `../challenge?enter=${id}`
+          : `../builds/${id}`,
+      );
     } catch (e) {
       setError(errorMessage(e));
       complain(e);

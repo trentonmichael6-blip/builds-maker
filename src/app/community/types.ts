@@ -59,6 +59,9 @@ export interface Build extends BuildContent, Votes {
   updated: number;
   author: { id: string; name: string; creator?: boolean };
   hidden?: boolean;
+  /** Titles of the weekly challenges it won */
+  wins?: string[];
+  featured?: boolean;
   /** Ships with the site. Has no votes or comments. */
   starter?: boolean;
   /** Saved in this browser, not posted. */

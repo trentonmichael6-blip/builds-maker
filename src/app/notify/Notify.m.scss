@@ -1,0 +1,154 @@
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 100%;
+
+  svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+}
+
+.badge {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  min-width: 17px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  color: #0b0f14;
+  background: var(--theme-accent-secondary);
+}
+
+.page {
+  max-width: 860px;
+  padding-top: 24px !important;
+  font-size: 15px;
+  line-height: 1.5;
+
+  @media (max-width: 1300px) {
+    padding-right: clamp(12px, 2.5vw, 28px) !important;
+    padding-left: clamp(12px, 2.5vw, 28px) !important;
+  }
+
+  h1 {
+    margin: 0;
+    font: 700 36px/1.1 $head;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  :global(.dim-button) {
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  margin-bottom: 14px;
+}
+
+.error {
+  padding: 10px 14px;
+  background: #0b0f14b8;
+}
+
+.list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  display: grid;
+  gap: 2px;
+  padding: 11px 16px;
+  color: var(--theme-text);
+  text-decoration: none;
+  background: #1e273099;
+  border: 1px solid transparent;
+
+  &:hover {
+    border-color: #ffffff70;
+  }
+}
+
+.unread {
+  background: #26323d;
+
+  .what {
+    font-weight: 700;
+  }
+
+  .when {
+    color: var(--theme-accent-primary);
+  }
+}
+
+.what {
+  overflow-wrap: anywhere;
+}
+
+.quote {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--theme-text-secondary);
+}
+
+.when {
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0 20px;
+  margin: 34px 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font: 700 22px/1.2 $head;
+  }
+
+  label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 40px;
+    cursor: pointer;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--theme-accent-primary);
+  }
+}

@@ -28,7 +28,16 @@ const setups = {
   text: 'Setups',
   icon: 'M3 4h18v12H3zM9 20h6M12 16v4',
 };
-const publicTabs = [...tabs.filter((t) => t.to === 'builds' || t.to === 'scroll'), setups];
+const challenge = {
+  to: 'challenge',
+  text: 'Challenge',
+  icon: 'M7 3h10v7a5 5 0 0 1-10 0zM7 5H4v3a3 3 0 0 0 3 3M17 5h3v3a3 3 0 0 1-3 3M12 15v4M8 21h8',
+};
+const publicTabs = [
+  ...tabs.filter((t) => t.to === 'builds' || t.to === 'scroll'),
+  challenge,
+  setups,
+];
 
 /** The main pages, in thumb reach on a phone. No path means nobody is signed in. */
 export default function BottomBar({ path }: { path?: string }) {

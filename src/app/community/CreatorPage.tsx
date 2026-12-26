@@ -108,6 +108,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
             {person.creator && 'Creator, '}
             {count(person.builds, 'build')}, {count(person.up, 'upvote')},{' '}
             {count(person.followers, 'follower')}
+            {Boolean(person.wins) && `, ${count(person.wins!, 'challenge win')}`}
           </p>
           {person.bio && <p className={styles.prose}>{person.bio}</p>}
         </div>

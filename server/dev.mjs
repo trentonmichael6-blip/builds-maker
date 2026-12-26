@@ -4,10 +4,19 @@ import fs from 'node:fs';
 import http from 'node:http';
 const port = Number(process.env.PORT ?? 8445);
 const people = { a: ['1', 'GhostGrip#6315'], b: ['2', 'Tester#0002'] };
+// Optional: a JSON file of item definitions by hash, to try challenge twists
+const items = process.env.ITEM_DEFS
+  ? JSON.parse(fs.readFileSync(process.env.ITEM_DEFS, 'utf8'))
+  : {};
 const bungie = http
   .createServer((q, r) => {
     const p = people[/Bearer (\w+)/.exec(q.headers.authorization ?? '')?.[1]];
     r.setHeader('content-type', 'application/json');
+    const item = /InventoryItemDefinition\/(\d+)\//.exec(q.url)?.[1];
+    if (item) {
+      r.end(JSON.stringify({ ErrorCode: 1, Response: items[item] }));
+      return;
+    }
     r.end(
       JSON.stringify(
         p

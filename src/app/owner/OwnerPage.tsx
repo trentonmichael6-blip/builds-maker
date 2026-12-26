@@ -1,0 +1,256 @@
+import { featureBuild, forgetHub } from 'app/challenge/client';
+import { complain } from 'app/community/VoteBox';
+import { listBuilds, setCreator, useSession } from 'app/community/client';
+import { Build } from 'app/community/types';
+import useConfirm from 'app/dim-ui/useConfirm';
+import { ago } from 'app/notify/words';
+import { errorMessage } from 'app/utils/errors';
+import { usePageTitle } from 'app/utils/hooks';
+import clsx from 'clsx';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import * as styles from './Owner.m.scss';
+import { Overview, Report, ban, getOverview, getReports, hide } from './client';
+
+const countNames: [keyof Overview['counts'], string, (keyof Overview['counts'])?][] = [
+  ['people', 'people', 'newPeople'],
+  ['builds', 'builds', 'newBuilds'],
+  ['comments', 'comments', 'newComments'],
+  ['setups', 'setups'],
+  ['hidden', 'hidden builds'],
+];
+const kindNames = { builds: 'Build', comments: 'Comment', setups: 'Setup' };
+
+/** Reports for the same thing belong together. */
+const queue = (reports: Report[]) =>
+  [...Map.groupBy(reports, (r) => r.target).values()].toSorted(
+    (a, b) => b.length - a.length || b[0].created - a[0].created,
+  );
+
+/** What the site owner needs in one place. The server checks who is asking. */
+export default function OwnerPage() {
+  usePageTitle('Owner Page');
+  const session = useSession();
+  const admin = Boolean(session?.user.admin);
+  const [overview, setOverview] = useState<Overview>();
+  const [reports, setReports] = useState<Report[]>([]);
+  const [builds, setBuilds] = useState<Build[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [dialog, confirm] = useConfirm();
+
+  const load = useCallback(async () => {
+    try {
+      const [o, r, b] = await Promise.all([
+        getOverview(),
+        getReports(),
+        listBuilds({ sort: 'new', mode: '', classType: '', q: '', page: 0 }),
+      ]);
+      setOverview(o);
+      setReports(r);
+      setBuilds(b.builds.slice(0, 15));
+      setError('');
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, []);
+  useEffect(() => {
+    if (admin) {
+      load();
+    }
+  }, [admin, load]);
+
+  if (!admin) {
+    return (
+      <div className={clsx('dim-page', styles.page)}>
+        <h1>Owner Page</h1>
+        <p>Only the site owner can use this page.</p>
+      </div>
+    );
+  }
+
+  const run = async (fn: () => Promise<unknown>, question?: string) => {
+    if (question && !(await confirm(question))) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await fn();
+      forgetHub();
+      await load();
+    } catch (e) {
+      complain(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const button = (label: string, fn: () => Promise<unknown>, question?: string) => (
+    <button type="button" className="dim-button" disabled={busy} onClick={() => run(fn, question)}>
+      {label}
+    </button>
+  );
+  const me = session?.user.id;
+  const banButton = (id: string | null, name: string | null) =>
+    id &&
+    id !== me &&
+    button('Ban', () => ban(id, true), `Ban ${name} and hide everything they posted?`);
+  const person = (id: string | null, name: string | null) =>
+    id && name ? <Link to={`../creators/${id}`}>{name}</Link> : 'someone who left';
+  const items = queue(reports);
+
+  return (
+    <div className={clsx('dim-page', styles.page)}>
+      {dialog}
+      <h1>Owner Page</h1>
+      {error && <p className={styles.error}>{error}</p>}
+      {!overview && !error && <p>Loading…</p>}
+      {overview && (
+        <>
+          <dl className={styles.counts}>
+            {countNames.map(([key, name, fresh]) => (
+              <div key={key}>
+                <dt>{name}</dt>
+                <dd>{overview.counts[key].toLocaleString()}</dd>
+                {fresh && <span>{overview.counts[fresh].toLocaleString()} in the last 7 days</span>}
+              </div>
+            ))}
+          </dl>
+          <section>
+            <h2>Reports{items.length > 0 && ` (${items.length})`}</h2>
+            {!items.length && <p>Nothing is reported.</p>}
+            <ul className={styles.list}>
+              {items.map((group) => {
+                const [r] = group;
+                return (
+                  <li key={r.target}>
+                    <div className={styles.what}>
+                      <b>
+                        {kindNames[r.kind]}
+                        {r.title && `: ${r.title}`}
+                        {r.platform && ` for ${r.platform}`}
+                      </b>{' '}
+                      by {person(r.author, r.name)}
+                      {Boolean(r.hidden) && <span className={styles.hidden}> Hidden</span>}
+                      {r.text && <p className={styles.quote}>{r.text}</p>}
+                      {r.setup && <p className={styles.quote}>{setupText(r.setup)}</p>}
+                      <ul className={styles.reasons}>
+                        {group.map((x, i) => (
+                          <li key={i}>
+                            {x.reason} <span className={styles.dim}>{ago(x.created)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className={styles.actions}>
+                      {r.build && (
+                        <Link className="dim-button" to={`../builds/${r.build}`}>
+                          Open
+                        </Link>
+                      )}
+                      {button('Keep it up', () => hide(r.kind, r.target, false))}
+                      {button('Hide it', () => hide(r.kind, r.target, true))}
+                      {banButton(r.author, r.name)}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <section>
+            <h2>Newest builds</h2>
+            {!builds.length && <p>No builds yet.</p>}
+            <ul className={styles.list}>
+              {builds.map((b) => (
+                <li key={b.id}>
+                  <div className={styles.what}>
+                    <Link to={`../builds/${b.id}`}>{b.title}</Link> by{' '}
+                    {person(b.author.id, b.author.name)}{' '}
+                    <span className={styles.dim}>{ago(b.created)}</span>
+                    {b.hidden && <span className={styles.hidden}> Hidden</span>}
+                  </div>
+                  <div className={styles.actions}>
+                    {!b.hidden &&
+                      button(b.featured ? 'Stop featuring' : 'Feature', () =>
+                        featureBuild(b.id, !b.featured),
+                      )}
+                    {button(b.hidden ? 'Unhide' : 'Hide', () => hide('builds', b.id, !b.hidden))}
+                    {b.author.id !== me &&
+                      button(b.author.creator ? 'Remove creator' : 'Make creator', () =>
+                        setCreator(b.author.id, !b.author.creator),
+                      )}
+                    {banButton(b.author.id, b.author.name)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <h2>Newest comments</h2>
+            {!overview.comments.length && <p>No comments yet.</p>}
+            <ul className={styles.list}>
+              {overview.comments.map((c) => (
+                <li key={c.id}>
+                  <div className={styles.what}>
+                    {person(c.author, c.name)} on <Link to={`../builds/${c.build}`}>{c.title}</Link>{' '}
+                    <span className={styles.dim}>{ago(c.created)}</span>
+                    {c.hidden && <span className={styles.hidden}> Hidden</span>}
+                    <p className={styles.quote}>{c.text}</p>
+                  </div>
+                  <div className={styles.actions}>
+                    {button(c.hidden ? 'Unhide' : 'Hide', () => hide('comments', c.id, !c.hidden))}
+                    {banButton(c.author, c.name)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <h2>Creators</h2>
+            <p className={styles.dim}>Creators can add videos and fill in their own page.</p>
+            {!overview.creators.length && <p>You are the only one so far.</p>}
+            <ul className={styles.list}>
+              {overview.creators.map((p) => (
+                <li key={p.id}>
+                  <div className={styles.what}>{person(p.id, p.name)}</div>
+                  <div className={styles.actions}>
+                    {button('Remove creator', () => setCreator(p.id, false))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {overview.banned.length > 0 && (
+            <section>
+              <h2>Banned</h2>
+              <p className={styles.dim}>
+                Lifting a ban lets them sign in and post again. What they posted before stays hidden
+                until you unhide it.
+              </p>
+              <ul className={styles.list}>
+                {overview.banned.map((p) => (
+                  <li key={p.id}>
+                    <div className={styles.what}>{p.name}</div>
+                    <div className={styles.actions}>
+                      {button('Lift ban', () => ban(p.id, false), `Let ${p.name} post again?`)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The words in a setup, without its field names. */
+function setupText(json: string) {
+  try {
+    return Object.values(JSON.parse(json) as Record<string, unknown>)
+      .filter((v) => (typeof v === 'string' && v) || typeof v === 'number')
+      .join(', ');
+  } catch {
+    return '';
+  }
+}

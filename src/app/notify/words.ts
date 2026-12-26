@@ -1,0 +1,70 @@
+import { Note } from './client';
+
+const names = (n: Note) => {
+  const [a, b] = n.people.map((p) => p.name);
+  if (!a) {
+    return 'Someone';
+  }
+  if (n.names === 1) {
+    return a;
+  }
+  if (n.names === 2) {
+    return `${a} and ${b}`;
+  }
+  return `${a}, ${b} and ${n.names - 2} other${n.names === 3 ? '' : 's'}`;
+};
+
+/** One line for a notification. Upvotes never name anyone. */
+export function sentence(n: Note) {
+  const build = n.build?.title ?? 'your build';
+  const challenge = n.challenge?.title ?? 'the weekly challenge';
+  switch (n.kind) {
+    case 'comment':
+      return `${names(n)} left ${n.count === 1 ? 'a comment' : `${n.count} comments`} on ${build}`;
+    case 'reply':
+      return `${names(n)} replied to you on ${build}`;
+    case 'follow':
+      return `${names(n)} followed you`;
+    case 'post':
+      return `${names(n)} posted ${build}`;
+    case 'votes':
+      return `${build} reached ${n.n.toLocaleString()} upvotes`;
+    case 'featured':
+      return `${build} was featured on the Builds page`;
+    case 'won':
+      return `You won ${challenge} with ${build}`;
+    case 'challenge':
+      return {
+        start: `New weekly challenge: ${challenge}`,
+        ending: `Last day to enter ${challenge}`,
+        results: `${challenge} is over. See who won.`,
+      }[n.what ?? 'start'];
+  }
+}
+
+/** Where a notification leads, from inside the signed-in pages. */
+export function target(n: Note) {
+  if (n.kind === 'challenge' || n.kind === 'won') {
+    return '../challenge';
+  }
+  if (n.kind === 'follow') {
+    return `../creators/${n.people[0]?.id ?? ''}`;
+  }
+  return `../builds/${n.build?.id ?? ''}`;
+}
+
+const units: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['day', 86_400_000],
+  ['hour', 3_600_000],
+  ['minute', 60_000],
+];
+export function ago(at: number, now = Date.now()) {
+  const gone = Math.max(0, now - at);
+  const unit = units.find(([, ms]) => gone >= ms);
+  return unit
+    ? new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(
+        -Math.floor(gone / unit[1]),
+        unit[0],
+      )
+    : 'just now';
+}

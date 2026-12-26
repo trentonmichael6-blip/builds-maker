@@ -10,7 +10,7 @@ export interface SoundSettings {
 export const soundKey = 'bm-sounds';
 export const defaultSounds: SoundSettings = { on: true, volume: 0.4 };
 
-export type Sound = 'tap' | 'open' | 'success' | 'error' | 'vote' | 'roll';
+export type Sound = 'tap' | 'open' | 'success' | 'error' | 'vote' | 'roll' | 'notice';
 
 /** [frequency Hz, start s, length s, loudness, wave] */
 type Note = [number, number, number, number, OscillatorType];
@@ -32,6 +32,10 @@ export const notes: Record<Sound, Note[]> = {
   error: [
     [220, 0, 0.14, 0.24, 'triangle'],
     [165, 0.11, 0.22, 0.24, 'triangle'],
+  ],
+  notice: [
+    [659, 0, 0.1, 0.16, 'sine'],
+    [988, 0.09, 0.26, 0.16, 'sine'],
   ],
   roll: [
     [294, 0, 0.05, 0.16, 'square'],

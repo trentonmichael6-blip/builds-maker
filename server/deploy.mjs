@@ -60,7 +60,15 @@ form.set(
     { type: 'application/json' },
   ),
 );
-for (const f of ['worker.js', 'rank.js', 'page.js', 'sync.js', 'setups.js']) {
+for (const f of [
+  'worker.js',
+  'rank.js',
+  'page.js',
+  'sync.js',
+  'setups.js',
+  'notify.js',
+  'challenge.js',
+]) {
   form.set(
     f,
     new File([fs.readFileSync(new URL(`src/${f}`, here))], f, {

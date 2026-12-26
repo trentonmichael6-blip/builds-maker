@@ -1,11 +1,13 @@
 import MenuAccounts from 'app/accounts/MenuAccounts';
 import { currentAccountSelector } from 'app/accounts/selectors';
+import { communityOnline, useSession } from 'app/community/client';
 import { PressTipRoot } from 'app/dim-ui/PressTip';
 import Sheet from 'app/dim-ui/Sheet';
 import { showCheatSheet$ } from 'app/hotkeys/HotkeysCheatSheet';
 import { Hotkey } from 'app/hotkeys/hotkeys';
 import { useHotkeys } from 'app/hotkeys/useHotkey';
 import { t } from 'app/i18next-t';
+import Bell from 'app/notify/Bell';
 import { accountRoute } from 'app/routes';
 import { SearchFilterRef } from 'app/search/SearchBar';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
@@ -60,6 +62,7 @@ export default function Header() {
   const isPhonePortrait = useIsPhonePortrait();
   const account = useSelector(currentAccountSelector);
   const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
+  const session = useSession();
 
   // Hamburger menu
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -207,6 +210,7 @@ export default function Header() {
         links: [
           link('builds', 'Builds'),
           link('scroll', 'Scroll Builds'),
+          link('challenge', 'Weekly Challenge'),
           link('finder', 'Build Finder'),
           link('loadouts', t('Loadouts.Loadouts')),
           link('armor', 'Armor Picker'),
@@ -215,12 +219,14 @@ export default function Header() {
       },
       {
         title: 'Track',
-        links: [
+        links: compact([
           link('wishlist', 'Wishlist'),
           link('matches', 'Match Log'),
           link('tiers', 'Tier List'),
           link('setups', 'Setups'),
-        ],
+          communityOnline && link('notifications', 'Notifications'),
+          session?.user.admin && link('owner', 'Owner Page'),
+        ]),
       },
     ];
   }
@@ -231,6 +237,7 @@ export default function Header() {
         links: [
           { to: '/builds', text: 'Builds' },
           { to: '/scroll', text: 'Scroll Builds' },
+          { to: '/challenge', text: 'Weekly Challenge' },
           { to: '/setups', text: 'Setups' },
         ],
       },
@@ -403,6 +410,9 @@ export default function Header() {
               </span>
             )}
             {streamDeckEnabled && <StreamDeckButton />}
+            {communityOnline && account?.destinyVersion === 2 && !needsLogin && (
+              <Bell to={`${accountRoute(account)}/notifications`} className={styles.menuItem} />
+            )}
             {needsLogin ? (
               <SignInLink className={styles.signIn}>Sign in</SignInLink>
             ) : (
