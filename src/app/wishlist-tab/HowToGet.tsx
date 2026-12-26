@@ -121,6 +121,13 @@ export default function HowToGet({
           </p>
         )}
         {how?.gameText && <p className={styles.dim}>In game it says: {how.gameText}</p>}
+        {def.itemType === 3 && (
+          <p>
+            <Link to={account ? `${accountRoute(account)}/guns/${hash}` : `/guns/${hash}`}>
+              See the {def.displayProperties.name} page
+            </Link>
+          </p>
+        )}
         {account && (
           <div className={styles.row}>
             <button

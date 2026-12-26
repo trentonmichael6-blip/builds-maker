@@ -25,6 +25,15 @@ main{width:100%;max-width:1140px;margin:0 auto;padding:22px 20px 56px;flex:1}
 .lead{font-size:18px;color:#d5dde3;margin:10px 0 0}
 .muted{color:#a9b5bf;font-size:14px}
 .gold{color:#ecd06a}
+.gap{margin-top:22px}
+.rolls{margin:10px 0;padding-left:22px}
+.rolls li{padding:4px 0}
+.rolls .muted{display:block}
+.shotbig{width:100%;aspect-ratio:16/7;object-fit:cover;margin:18px 0 0}
+dl.stats{display:block;margin:0;max-width:420px}
+.stats div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e2730}
+.stats dt{color:#a9b5bf}
+.stats dd{margin:0;font-weight:700}
 .go{display:inline-block;background:#73d4c8;color:#0b0f14;font-weight:700;text-decoration:none;padding:12px 22px}
 .go:hover{background:#a5e6dd}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 0}

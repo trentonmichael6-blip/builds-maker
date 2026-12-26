@@ -211,6 +211,7 @@ export default function Header() {
         links: [
           link('builds', 'Builds'),
           link('scroll', 'Scroll Builds'),
+          link('guns', 'Guns'),
           link('challenge', 'Weekly Challenge'),
           link('finder', 'Build Finder'),
           link('loadouts', t('Loadouts.Loadouts')),
@@ -237,6 +238,7 @@ export default function Header() {
         title: 'Look around',
         links: [
           { to: '/builds', text: 'Builds' },
+          { to: '/guns', text: 'Guns' },
           { to: '/scroll', text: 'Scroll Builds' },
           { to: '/challenge', text: 'Weekly Challenge' },
           { to: '/setups', text: 'Setups' },

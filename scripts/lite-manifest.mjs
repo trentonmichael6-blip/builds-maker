@@ -2,7 +2,7 @@
  * Makes the small item database that people see before they sign in, so a first visit doesn't have
  * to download all of Bungie's (27 MB zipped).
  *
- *   node scripts/lite-manifest.mjs [--from folder] [--out dist/lite] [--previous https://site/lite/]
+ *   node scripts/lite-manifest.mjs [--from folder] [--out dist/lite] [--previous https://site/lite/] [--picks file]
  *
  * --from reads Destiny<Table>Definition.json files (or _part1, _part2... pieces) from a folder
  * instead of Bungie. If anything goes wrong, this copies what is on the live site (--previous), or
@@ -17,6 +17,7 @@
  *                          them (perks, mods, aspects, fragments, abilities), no shaders or ornaments.
  *   how/<hash % 64>.json   hash -> { title, steps, gameText?, vendors, unsure? }. Where a weapon or
  *                          armor piece drops, worked out by src/app/wishlist-tab/sources.ts.
+ *   guns.json and guns/<hash % 128>.json: every gun's page. scripts/lite-guns.mjs describes them.
  *
  * item = {
  *   name, desc,
@@ -38,9 +39,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { makeGuns, readPicks } from './lite-guns.mjs';
 
 // src/app/sign-in/lite-defs.ts has the same numbers
-const shards = { cards: 16, items: 256, how: 64 };
+const shards = { cards: 16, items: 256, how: 64, guns: 128 };
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -94,6 +96,27 @@ async function tableReader() {
     manifest: Response.version,
     read: (table) => getJson(`https://www.bungie.net${paths[`Destiny${table}Definition`]}`),
   };
+}
+
+/** The community's recommended rolls. The gun pages work without them. */
+async function loadPicks() {
+  try {
+    const file = arg('picks');
+    if (file) {
+      return readPicks(fs.readFileSync(file, 'utf8'));
+    }
+    const r = await fetch(
+      'https://raw.githubusercontent.com/48klocs/dim-wish-list-sources/master/voltron.txt',
+      { signal: AbortSignal.timeout(120_000) },
+    );
+    if (!r.ok) {
+      throw new Error(`${r.status}`);
+    }
+    return readPicks(await r.text());
+  } catch (e) {
+    console.log(`::warning::Couldn't load the community rolls. ${e.message ?? e}`);
+    return new Map();
+  }
 }
 
 /** The site's own "how to get it" code, bundled so node can run it. */
@@ -209,7 +232,9 @@ async function make() {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, JSON.stringify(data));
   };
-  for (const [kind, data] of Object.entries({ cards, items, how })) {
+  const { guns, index } = makeGuns(all, await read('PlugSet'), await loadPicks());
+  write('guns.json', index);
+  for (const [kind, data] of Object.entries({ cards, items, how, guns })) {
     const parts = Array.from({ length: shards[kind] }, () => ({}));
     for (const [hash, value] of Object.entries(data)) {
       parts[Number(hash) % shards[kind]][hash] = value;
@@ -231,13 +256,16 @@ async function make() {
     constants: (await read('InventoryItemConstants'))[1],
     stats,
   });
-  console.log(`Lite item database: ${Object.keys(items).length} items, manifest ${manifest}`);
+  console.log(
+    `Lite item database: ${Object.keys(items).length} items, ${index.list.length} guns, manifest ${manifest}`,
+  );
 }
 
 /** Bungie is down for a few hours most Tuesdays. Keep what the site already has. */
 async function copyLive(from) {
   const names = [
     'index.json',
+    'guns.json',
     ...Object.entries(shards).flatMap(([kind, n]) =>
       Array.from({ length: n }, (_, i) => `${kind}/${i}.json`),
     ),

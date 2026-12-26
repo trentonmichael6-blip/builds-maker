@@ -8,6 +8,7 @@ const loadBuilds = () => import(/* webpackChunkName: "builds" */ 'app/community/
 const loadScroll = () => import(/* webpackChunkName: "scroll" */ 'app/scroll/ScrollPage');
 const loadChallenge = () =>
   import(/* webpackChunkName: "challenge" */ 'app/challenge/ChallengePage');
+const loadGunPages = () => import(/* webpackChunkName: "guns" */ 'app/guns/GunsPage');
 const loadSetups = () => import(/* webpackChunkName: "setups" */ 'app/setups/SetupsPage');
 const BuildsPage = lazy(loadBuilds);
 const BuildPage = lazy(() => import(/* webpackChunkName: "builds" */ 'app/community/BuildPage'));
@@ -16,6 +17,8 @@ const CreatorPage = lazy(
 );
 const ScrollPage = lazy(loadScroll);
 const ChallengePage = lazy(loadChallenge);
+const GunsPage = lazy(loadGunPages);
+const GunPage = lazy(() => import(/* webpackChunkName: "guns" */ 'app/guns/GunPage'));
 const SetupsPage = lazy(loadSetups);
 
 if (!hasValidAuthTokens()) {
@@ -25,9 +28,11 @@ if (!hasValidAuthTokens()) {
     ? loadScroll
     : path.includes('/setups')
       ? loadSetups
-      : path.includes('/challenge')
-        ? loadChallenge
-        : loadBuilds;
+      : path.includes('/guns')
+        ? loadGunPages
+        : path.includes('/challenge')
+          ? loadChallenge
+          : loadBuilds;
   load().catch(noop); // the page shows any error when it gets there
 }
 
@@ -35,7 +40,7 @@ if (!hasValidAuthTokens()) {
 export default function PublicPages() {
   const { pathname, search } = useLocation();
   // Someone copied the address from their own signed-in page
-  const shared = /^\/\d+\/d2(\/(?:builds|creators|scroll|setups|challenge)(?:\/.*)?)$/.exec(
+  const shared = /^\/\d+\/d2(\/(?:builds|guns|creators|scroll|setups|challenge)(?:\/.*)?)$/.exec(
     pathname,
   )?.[1];
   if (shared && !/^\/builds\/(?:new|[^/]+\/edit)$/.test(shared)) {
@@ -53,6 +58,8 @@ export default function PublicPages() {
       <Route path="builds/:buildId" element={page('build', <BuildPage />)} />
       <Route path="creators/:personId" element={page('creator', <CreatorPage />)} />
       <Route path="challenge" element={page('challenge', <ChallengePage />)} />
+      <Route path="guns" element={page('guns', <GunsPage />)} />
+      <Route path="guns/:gunId" element={page('gun', <GunPage />)} />
       <Route path="scroll" element={page('scroll', <ScrollPage />)} />
       <Route path="setups" element={page('setups', <SetupsPage />)} />
       {['builds/new', 'builds/:buildId/edit', '*'].map((path) => (

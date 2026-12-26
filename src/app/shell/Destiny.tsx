@@ -70,6 +70,8 @@ const Organizer = lazy(() => import(/* webpackChunkName: "organizer" */ 'app/org
 const Activities = lazy(
   () => import(/* webpackChunkName: "activities" */ 'app/destiny1/activities/Activities'),
 );
+const GunsPage = lazy(() => import(/* webpackChunkName: "guns" */ 'app/guns/GunsPage'));
+const GunPage = lazy(() => import(/* webpackChunkName: "guns" */ 'app/guns/GunPage'));
 const GoalsPage = lazy(() => import(/* webpackChunkName: "goals" */ 'app/goals/GoalsPage'));
 const Records = lazy(() => import(/* webpackChunkName: "records" */ 'app/records/Records'));
 const Loadouts = lazy(() => import(/* webpackChunkName: "loadouts" */ 'app/loadout/Loadouts'));
@@ -281,6 +283,26 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="today" key="today">
                     <TodayPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="guns"
+                element={
+                  <ErrorBoundary name="guns" key="guns">
+                    <GunsPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="guns/:gunId"
+                element={
+                  <ErrorBoundary name="gun" key="gun">
+                    <GunPage account={account} />
                   </ErrorBoundary>
                 }
               />

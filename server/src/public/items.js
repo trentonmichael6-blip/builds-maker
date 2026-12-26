@@ -7,7 +7,7 @@
  */
 
 const WEEK = 7 * 86_400_000;
-const SHARDS = { cards: 16, items: 256, how: 64 };
+const SHARDS = { cards: 16, items: 256, how: 64, guns: 128 };
 /** A free Worker can make 50 outside requests per visit */
 const MAX_FILES = 30;
 const memory = new Map();
@@ -18,6 +18,18 @@ const picture = (p) =>
     ? p
     : undefined;
 const words = (s, max) => (typeof s === 'string' && s ? s.slice(0, max) : undefined);
+
+/** Bungie marks small pictures in its text like "[Disruption] Overload" */
+const clean = (s, max) =>
+  words(typeof s === 'string' ? s.replace(/\[[^\]]{1,24}\]\s*/g, '') : s, max);
+const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+const picksOf = (p) =>
+  p?.n > 0
+    ? {
+        n: Number(p.n),
+        pairs: list(p.pairs, 3).map(([a, b, n]) => [words(a, 60), words(b, 60), Number(n)]),
+      }
+    : undefined;
 
 /** Keep the few fields these pages show */
 export const slim = {
@@ -40,6 +52,25 @@ export const slim = {
       shot: picture(v.shot),
       plug: words(v.plug, 80),
     },
+  guns: (v) =>
+    words(v?.name, 80) && {
+      name: words(v.name, 80),
+      frame: v.frame && { name: words(v.frame.name, 60), desc: clean(v.frame.desc, 400) },
+      shot: picture(v.shot),
+      flavor: words(v.flavor, 300),
+      hashes: list(v.hashes, 8).map(Number),
+      stats: list(v.stats, 24).map(([name, value]) => [words(name, 40), Number(value)]),
+      columns: list(v.columns, 6).map((c) => ({
+        type: words(c.type, 40),
+        perks: list(c.perks, 40).map((p) => ({
+          name: words(p.name, 60),
+          icon: picture(p.icon),
+          desc: clean(p.desc, 220),
+        })),
+      })),
+      pve: picksOf(v.pve),
+      pvp: picksOf(v.pvp),
+    },
   how: (v) =>
     words(v?.title, 160) && {
       title: words(v.title, 160),
@@ -51,7 +82,7 @@ export const slim = {
 
 /**
  * Returns a Map. A hash with nothing behind it maps to null. A hash we couldn't look up is left out.
- * @param {'cards' | 'items' | 'how'} kind
+ * @param {'cards' | 'items' | 'how' | 'guns'} kind
  */
 export async function lookup(env, kind, hashes) {
   const now = Date.now();

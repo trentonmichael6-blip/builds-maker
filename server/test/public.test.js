@@ -43,12 +43,33 @@ const lite = {
     21: { name: 'Explosive Payload', type: 'Enhanced Trait', itemType: 19, plug: 'frames' },
     22: { name: 'Pretty Shader', type: 'Shader', itemType: 19, plug: 'shader' },
   },
+  guns: {
+    40: {
+      slug: 'gridskipper',
+      name: 'Gridskipper',
+      main: 40,
+      hashes: [40],
+      frame: { name: 'Rapid-Fire Frame', desc: '[Disruption] Fires fast <b>.' },
+      stats: [['Impact', 29]],
+      columns: [
+        {
+          type: 'Trait',
+          perks: [
+            { h: 1, name: 'Keep Away' },
+            { h: 2, name: 'Demolitionist' },
+          ],
+        },
+        { type: 'Trait', perks: [{ h: 3, name: 'Headseeker', desc: 'More damage.' }] },
+      ],
+      pvp: { n: 3, pairs: [['Keep Away', 'Headseeker', 2]], perks: {} },
+    },
+  },
   how: {
     30: { title: 'Play Gambit', steps: ['Bank motes.'], vendors: [] },
     10: { title: 'Play the Vault of Glass raid', steps: ['Bring five friends.'], vendors: [] },
   },
 };
-const SHARDS = { cards: 16, items: 256, how: 64 };
+const SHARDS = { cards: 16, items: 256, how: 64, guns: 128 };
 
 const get = async (path, o = {}) => {
   const r = await mf.dispatchFetch(ORIGIN + path, { redirect: 'manual', ...o });
@@ -92,6 +113,18 @@ before(async () => {
   files = http
     .createServer((q, r) => {
       liteCalls.push(q.url);
+      if (q.url === '/guns.json' && !liteDown) {
+        r.end(
+          JSON.stringify({
+            types: ['Pulse Rifle'],
+            list: [
+              ['gridskipper', 'Gridskipper', 0, 5, 1, 'Void', '/common/x.png', 1, 40],
+              ['old-thing', 'Old Thing', 0, 5, 1, 'Arc', '', 0, 41],
+            ],
+          }),
+        );
+        return;
+      }
       const [, kind, n] = /^\/(\w+)\/(\d+)\.json$/.exec(q.url) ?? [];
       if (liteDown || !kind) {
         r.statusCode = 404;
@@ -175,7 +208,7 @@ test('an empty site still has working pages', async () => {
   assert.equal(home.status, 200);
   assert.match(home.text, /No builds yet/);
   assert.equal((await get('/feed.xml')).status, 200);
-  assert.deepEqual(await locs(), ['/']);
+  assert.deepEqual(await locs(), ['/', '/guns', '/guns/pulse-rifle', '/gun/gridskipper']);
   assert.equal((await get('/b/starter-daybreak')).status, 404);
 });
 
@@ -218,6 +251,21 @@ test('with one build, pages are real and linked', async () => {
     (await get('/hunter')).text,
     /rel="canonical" href="https:\/\/api\.test\/pvp\/hunter"/,
   );
+});
+
+test('every gun has a page, even before a build uses it', async () => {
+  const gun = await get('/gun/gridskipper');
+  assert.equal(gun.status, 200);
+  assert.match(gun.text, /Best Gridskipper rolls/);
+  assert.match(gun.text, /Keep Away<\/strong> and <strong>Headseeker/);
+  assert.match(gun.text, /in 2 of 3 write-ups/);
+  assert.match(gun.text, /Fires fast &lt;b&gt;\./);
+  assert.ok(!gun.text.includes('[Disruption]') && !gun.text.includes('noindex'));
+  assert.match(gun.text, /href="https:\/\/site\.test\/builds-maker\/guns\/gridskipper"/);
+  assert.match((await get('/guns')).text, /Pulse Rifle <small>2</);
+  const type = await get('/guns/pulse-rifle');
+  assert.ok(type.text.includes('/gun/gridskipper') && type.text.includes('/gun/old-thing'));
+  assert.equal((await get('/guns/laser')).status, 404);
 });
 
 test('nothing to show means 404', async () => {

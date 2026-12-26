@@ -22,7 +22,7 @@ export const API = [
   'setups',
 ];
 const PAGES =
-  /^\/(?:$|(?:b|gun|exotic|creator)(?:\/|$)|(?:all-builds|game-setups)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
+  /^\/(?:$|(?:b|gun|guns|exotic|creator)(?:\/|$)|(?:all-builds|game-setups)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
 const FILES = new Set([
   '/robots.txt',
   '/sitemap.xml',

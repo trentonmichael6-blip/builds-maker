@@ -130,6 +130,9 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
               My page
             </Link>
           )}
+          <Link className="dim-button" to="../guns">
+            Guns
+          </Link>
           <Link className="dim-button" to="../scroll">
             Scroll builds
           </Link>

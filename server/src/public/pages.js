@@ -10,6 +10,16 @@ import {
   isPerk,
   rollOf,
 } from './data.js';
+import {
+  gunChips,
+  gunDetail,
+  gunIndex,
+  perkSection,
+  rollSection,
+  statSection,
+  typePath,
+  worthFinding,
+} from './guns.js';
 import { day, html, jsonLd, plural, raw, shorten, slugify, youtubeId } from './html.js';
 import { lookup } from './items.js';
 import { CSS, LOGO } from './style.js';
@@ -71,7 +81,7 @@ export function page(site, p) {
           <div>
             <a class="logo" href="/">${raw(LOGO)}Builds Maker</a>
             <nav aria-label="Main">
-              <a href="/">Builds</a><a href="${site.home}setups">Setups</a
+              <a href="/">Builds</a><a href="/guns">Guns</a><a href="${site.home}setups">Setups</a
               ><a href="${p.open ?? `${site.home}builds`}">Open the app</a>
             </nav>
           </div>
@@ -221,6 +231,8 @@ function creatorsIn(catalog) {
 
 /** The day the site opened, for pages with no builds on them yet */
 const START = Date.UTC(2026, 11, 25);
+/** When the gun pages were last changed for everyone */
+const GUNS = Date.UTC(2026, 11, 26);
 
 async function homePage(site) {
   const [catalog, setups] = await Promise.all([getCatalog(site.env), getSetups(site.env)]);
@@ -629,9 +641,101 @@ const plugWish = (defs, link) =>
     })}
   </ul>`;
 
+/** All types, then every gun of one type */
+async function gunsPage(site, typeSlug) {
+  const guns = [...(await gunIndex(site.env)).values()];
+  const byType = Map.groupBy(guns, (g) => g.type);
+  if (!guns.length) {
+    return undefined;
+  }
+  if (typeSlug === undefined) {
+    return page(site, {
+      path: '/guns',
+      title: 'Every Destiny 2 gun: best rolls, perks and builds | Builds Maker',
+      description: `All ${guns.length} legendary and exotic guns in Destiny 2, with recommended PvP and PvE rolls, perks, stats and where to get them.`,
+      open: `${site.home}guns`,
+      crumbs: [['Guns', '/guns']],
+      body: html`<h1>Destiny 2 guns</h1>
+        <p class="lead">
+          ${guns.length} guns. Each page has the rolls people recommend, every perk it can roll, its
+          stats and where to get it.
+        </p>
+        <ul class="chips">
+          ${[...byType]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(
+              ([type, list]) =>
+                html`<li>
+                  <a href="${typePath(type)}">${type} <small>${list.length}</small></a>
+                </li>`,
+            )}
+        </ul>
+        <h2>Newest guns</h2>
+        ${gunChips(guns.slice(0, 40))}`,
+    });
+  }
+  const found = [...byType].find(([type]) => typePath(type) === `/guns/${typeSlug}`);
+  if (!found) {
+    return undefined;
+  }
+  const [type, list] = found;
+  const part = (name, some) =>
+    some.length > 0 &&
+    html`<h2>${name}</h2>
+      ${gunChips(some)}`;
+  return page(site, {
+    path: typePath(type),
+    title: `Destiny 2 ${type} list: best rolls and perks | Builds Maker`,
+    description: `Every ${type} in Destiny 2, newest first. ${list.length} guns with recommended rolls, perks, stats and where to get them.`,
+    open: `${site.home}guns?type=${encodeURIComponent(type)}`,
+    crumbs: [
+      ['Guns', '/guns'],
+      [type, typePath(type)],
+    ],
+    body: html`<h1>${type} list</h1>
+      <p class="lead">${list.length} guns, newest first.</p>
+      ${part(
+        'Exotic',
+        list.filter((g) => g.tier === 6),
+      )}
+      ${part(
+        'Legendary',
+        list.filter((g) => g.tier !== 6),
+      )}`,
+  });
+}
+
+/** One line for the search result: the top rolls first, since that is what people look up. */
+function gunSummary(item, about, gun, builds, where) {
+  const top = (mode, p) =>
+    p?.pairs[0] && `Best ${mode} roll: ${p.pairs[0][0]} and ${p.pairs[0][1]}.`;
+  return [
+    `${item.name}${about && ` (${about})`}.`,
+    top('PvP', gun.pvp),
+    top('PvE', gun.pve),
+    !gun.pvp && !gun.pve && gun.frame?.desc,
+    builds > 0 && `${plural(builds, 'build')} that ${builds === 1 ? 'uses' : 'use'} it.`,
+    where && `${where.title}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 async function itemPage(site, kind, slug) {
   const catalog = await getCatalog(site.env);
-  const item = Object.hasOwn(catalog.items, slug) ? catalog.items[slug] : undefined;
+  const listed = kind === 'gun' ? (await gunIndex(site.env)).get(slug) : undefined;
+  const gun = await gunDetail(site.env, listed);
+  const item = Object.hasOwn(catalog.items, slug)
+    ? catalog.items[slug]
+    : gun && {
+        name: listed.name,
+        type: listed.type,
+        icon: listed.icon,
+        weapon: true,
+        exotic: listed.tier === 6,
+        hashes: gun.hashes,
+        builds: [],
+      };
   if (!item) {
     // Item names still loading: show what the builds themselves say, but keep it out of search
     const builds = catalog.builds.filter((b) => b.gear.some((g) => slugify(g) === slug));
@@ -662,7 +766,7 @@ async function itemPage(site, kind, slug) {
     item.weapon ? countPerks(site.env, item) : { counted: 0, groups: [] },
     lookup(site.env, 'how', item.hashes),
   ]);
-  const where = item.hashes.map((h) => how.get(h)).find(Boolean);
+  const where = item.hashes.map((h) => how.get(h)).find((w) => w && !/doesn't say/.test(w.title));
   const together = mostUsed(
     Object.fromEntries(
       Object.entries(catalog.items)
@@ -671,37 +775,64 @@ async function itemPage(site, kind, slug) {
         .filter(([, i]) => i.builds.length),
     ),
   );
-  const about = [item.exotic && 'Exotic', item.cls !== undefined && CLASSES[item.cls], item.type]
+  const about = [
+    item.exotic && 'Exotic',
+    listed?.element,
+    item.cls !== undefined && CLASSES[item.cls],
+    item.type,
+  ]
     .filter(Boolean)
     .join(' ');
   return page(site, {
     path,
-    title: `${item.name} builds${perks.counted ? ', perks' : ''}${where ? ' and where to get it' : ''} | Builds Maker`,
+    noindex: !builds.length && !worthFinding(listed),
+    title: gun
+      ? `${item.name} ${gun.pvp || gun.pve ? 'best rolls' : 'perks'}, builds${where ? ' and where to get it' : ''} | Builds Maker`
+      : `${item.name} builds${perks.counted ? ', perks' : ''}${where ? ' and where to get it' : ''} | Builds Maker`,
+    image: gun?.shot && BUNGIE + gun.shot,
+    ...(gun && { open: `${site.home}guns/${slug}` }),
     description: shorten(
-      `${plural(builds.length, 'Destiny 2 build')} using ${item.name}${about && ` (${about})`}: ${builds
-        .slice(0, 3)
-        .map((b) => b.title)
-        .join(
-          ', ',
-        )}.${item.weapon && perks.counted ? ' See the perks they use.' : ''}${where ? ` ${where.title}.` : ''}`,
+      gun
+        ? gunSummary(item, about, gun, builds.length, where)
+        : `${plural(builds.length, 'Destiny 2 build')} using ${item.name}${about && ` (${about})`}: ${builds
+            .slice(0, 3)
+            .map((b) => b.title)
+            .join(
+              ', ',
+            )}.${item.weapon && perks.counted ? ' See the perks they use.' : ''}${where ? ` ${where.title}.` : ''}`,
       220,
     ),
-    crumbs: [[item.name, path]],
-    data: itemListData(site, `${item.name} builds`, path, builds.slice(0, 60)),
+    crumbs: listed
+      ? [
+          ['Guns', '/guns'],
+          [listed.type, typePath(listed.type)],
+          [item.name, path],
+        ]
+      : [[item.name, path]],
+    data: builds.length > 0 && itemListData(site, `${item.name} builds`, path, builds.slice(0, 60)),
     body: html`<div class="head">
         ${item.icon && html`<img src="${BUNGIE + item.icon}" alt="${item.name}" width="84" height="84" />`}
         <div>
-          <h1 class="${item.exotic ? 'gold' : ''}">${item.name} builds</h1>
-          <p class="muted">${about}</p>
+          <h1 class="${item.exotic ? 'gold' : ''}">${item.name}${gun ? '' : ' builds'}</h1>
+          <p class="muted">${about}${gun?.frame && `, ${gun.frame.name}`}</p>
         </div>
       </div>
-      <p class="lead">
-        ${plural(builds.length, 'build')} on Builds Maker ${builds.length === 1 ? 'uses' : 'use'}
-        ${item.name}.
-      </p>
-      ${openButton(`${site.home}builds`)}
-      <h2>Builds with ${item.name}</h2>
-      ${buildGrid(builds.slice(0, 60))}
+      ${gun?.frame?.desc && html`<p class="lead">${gun.frame.desc}</p>`}
+      ${
+        builds.length > 0 &&
+        html`<p class="lead">
+          ${plural(builds.length, 'build')} on Builds Maker ${builds.length === 1 ? 'uses' : 'use'}
+          ${item.name}.
+        </p>`
+      }
+      ${openButton(`${site.home}${gun ? `guns/${slug}` : 'builds'}`)}
+      ${gun?.shot && html`<img class="shotbig" src="${BUNGIE + gun.shot}" alt="${item.name}" width="1140" height="499" />`}
+      ${gun && rollSection(gun)}
+      ${
+        builds.length > 0 &&
+        html`<h2>Builds with ${item.name}</h2>
+          ${buildGrid(builds.slice(0, 60))}`
+      }
       ${
         perks.counted > 0 &&
         html`<h2>${perks.counted > 1 ? 'Most used perks' : 'Perks on that build'}</h2>
@@ -731,6 +862,7 @@ async function itemPage(site, kind, slug) {
           ${where.gameText && html`<p class="muted">In the game: ${where.gameText}</p>`}
           ${where.unsure && html`<p class="muted">The game only says roughly where this comes from.</p>`}`
       }
+      ${gun && perkSection(gun)} ${gun && statSection(gun)}
       ${
         together.length > 0 &&
         html`<h2>Used with it</h2>
@@ -912,6 +1044,9 @@ export async function route(site, path, query) {
   if ((a === 'gun' || a === 'exotic') && c === undefined && /^[a-z\d-]{1,60}$/.test(b ?? '')) {
     return itemPage(site, a, b);
   }
+  if (a === 'guns' && c === undefined && /^(?:[a-z\d-]{1,60})?$/.test(b ?? '')) {
+    return gunsPage(site, b);
+  }
   if (a === 'creator' && c === undefined && /^\d{1,20}$/.test(b ?? '')) {
     return creatorPage(site, b);
   }
@@ -920,7 +1055,11 @@ export async function route(site, path, query) {
 
 /** Every address search engines should know, and when it last changed. */
 export async function indexable(site) {
-  const [catalog, setups] = await Promise.all([getCatalog(site.env), getSetups(site.env)]);
+  const [catalog, setups, guns] = await Promise.all([
+    getCatalog(site.env),
+    getSetups(site.env),
+    gunIndex(site.env),
+  ]);
   const latest = (list) => Math.max(START, ...list.map((b) => b.updated));
   const byId = new Map(catalog.builds.map((b) => [b.id, b]));
   return [
@@ -933,6 +1072,11 @@ export async function indexable(site) {
       itemPath(slug, i),
       latest(i.builds.map((id) => byId.get(id))),
     ]),
+    ...(guns.size ? [['/guns', GUNS]] : []),
+    ...[...new Set([...guns.values()].map((g) => g.type))].map((t) => [typePath(t), GUNS]),
+    ...[...guns.values()]
+      .filter((g) => worthFinding(g) && !Object.hasOwn(catalog.items, g.slug))
+      .map((g) => [`/gun/${g.slug}`, GUNS]),
     ...creatorsIn(catalog).map((c) => [`/creator/${c.id}`, c.updated]),
     ...(catalog.builds.length > FRONT ? [['/all-builds', latest(catalog.builds)]] : []),
     ...(setups.length ? [['/game-setups', latest(setups)]] : []),

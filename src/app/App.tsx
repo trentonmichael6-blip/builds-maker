@@ -151,6 +151,7 @@ export default function App() {
                   <Route path="armory/*" element={<DefaultAccount />} />
                   <Route path="builds/*" element={<DefaultAccount />} />
                   <Route path="creators/*" element={<DefaultAccount />} />
+                  <Route path="guns/*" element={<DefaultAccount />} />
                   <Route path="challenge" element={<DefaultAccount />} />
                   <Route path=":membershipId/:destinyVersion/*" element={<Destiny />} />
                   <Route path="*" element={<DefaultAccount />} />

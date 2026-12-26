@@ -42,6 +42,8 @@ export type PublicDefs = Pick<D2ManifestDefinitions, 'InventoryItem' | 'Icon' | 
 // scripts/lite-manifest.mjs has the same numbers
 const shards = { cards: 16, items: 256, how: 64 };
 
+export const howShards = shards.how;
+
 const items: Record<number, DestinyInventoryItemDefinition> = {};
 const icons: Record<number, DestinyIconDefinition> = {};
 let stats: Record<number, DestinyStatDefinition> = {};
@@ -94,7 +96,8 @@ export function useItemDefs(): PublicDefs {
 
 const files = new Map<string, Promise<unknown>>();
 
-function getFile<T>(name: string): Promise<T> {
+/** One of the published files, fetched once per visit. */
+export function getFile<T>(name: string): Promise<T> {
   let file = files.get(name) as Promise<T> | undefined;
   if (!file) {
     file = (async () => {
