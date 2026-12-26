@@ -228,6 +228,38 @@ button.thumb {
   }
 }
 
+.clips {
+  display: grid;
+  gap: 12px;
+
+  .row {
+    margin-top: 0;
+  }
+}
+
+.clip {
+  flex: none;
+  width: min(232px, 56vw);
+  scroll-snap-align: start;
+
+  > a {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 6px;
+    line-height: 1.35;
+    color: var(--theme-text);
+    text-decoration: none;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+  }
+}
+
 .lost {
   max-width: 700px;
   padding: 24px clamp(12px, 2.5vw, 28px) !important;

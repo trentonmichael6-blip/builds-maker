@@ -1,0 +1,59 @@
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
+// The owner's page: his latest video next to who he is
+.lead {
+  display: grid;
+  grid-template:
+    'video words' 1fr
+    'video buttons' auto / minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px 28px;
+  margin: 12px 0 8px;
+  padding: 18px;
+  background: #0b0f14b8;
+
+  @media (max-width: 800px) {
+    grid-template: 'video' 'words' 'buttons' / minmax(0, 1fr);
+    gap: 14px;
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: clamp(38px, 5vw, 60px);
+    line-height: 1;
+  }
+
+  .buttons {
+    grid-area: buttons;
+  }
+
+  .words {
+    grid-area: words;
+  }
+}
+
+.video {
+  grid-area: video;
+}
+
+.lead .video > * {
+  margin-top: 0;
+}
+
+.tall {
+  justify-self: center;
+  width: min(100%, 320px);
+}
+
+.words {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  display: block;
+  font: 700 24px/1.15 $head;
+}
+
+.buttons {
+  align-content: end;
+}

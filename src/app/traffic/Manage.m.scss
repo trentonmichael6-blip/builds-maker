@@ -22,7 +22,8 @@ $panel: #1e2730;
 .form,
 .channel {
   input,
-  select {
+  select,
+  textarea {
     box-sizing: border-box;
     width: 100%;
     min-height: 42px;
@@ -68,6 +69,41 @@ $panel: #1e2730;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 14px;
+}
+
+.form textarea {
+  min-height: 88px;
+}
+
+.links {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 5px;
+    padding: 0;
+  }
+}
+
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+
+  input:first-child {
+    flex: 1 1 110px;
+    width: auto;
+  }
+
+  input {
+    flex: 3 1 200px;
+    width: auto;
+  }
 }
 
 .primary {

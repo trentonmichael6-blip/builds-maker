@@ -100,9 +100,8 @@ export default function VideosAndLinks({ me }: { me: string }) {
       ? c.title
       : kind === 'builds' && b
         ? b.title
-        : target === 'builds'
-          ? 'All builds'
-          : target;
+        : ({ builds: 'All builds', tested: 'Tested builds', wheel: 'Exotic Wheel' }[target] ??
+          target);
   };
 
   const links = totals?.links ?? [];

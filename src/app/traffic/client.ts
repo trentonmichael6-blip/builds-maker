@@ -113,13 +113,25 @@ export const saveLink = (l: Pick<ShortLink, 'slug' | 'target' | 'video' | 'label
   act('PUT', `/links/${encodeURIComponent(l.slug)}`, l);
 export const deleteLink = (slug: string) => act('DELETE', `/links/${encodeURIComponent(slug)}`);
 
-export const getVideos = (user: string) =>
-  read<{ channel: Channel | null; videos: SiteVideo[] }>(`/videos/${encodeURIComponent(user)}`);
+/** A creator's own link. The server only takes well-known places. */
+export interface PageLink {
+  label: string;
+  url: string;
+}
+export interface PageVideos {
+  channel: Channel | null;
+  /** The one to lead with comes first */
+  videos: SiteVideo[];
+  links: PageLink[];
+  /** This is the site owner's page */
+  owner: boolean;
+}
+export const getVideos = (user: string) => read<PageVideos>(`/videos/${encodeURIComponent(user)}`);
 /** Your own channel. An empty link takes it off. */
-export const saveChannel = (url: string) =>
-  act<{ channel: Channel | null; videos: SiteVideo[] }>('PUT', '/videos', { url });
+export const saveChannel = (url: string) => act<PageVideos>('PUT', '/videos', { url });
 export const addVideo = (url: string, title: string) => act('POST', '/videos', { url, title });
 export const changeVideo = (id: string, change: { hidden?: boolean; pinned?: boolean }) =>
   act('PATCH', `/videos/${id}`, change);
 /** Only for ones added by hand. The channel's own videos can be hidden. */
 export const removeVideo = (id: string) => act('DELETE', `/videos/${id}`);
+export const savePageLinks = (links: PageLink[]) => act('PUT', '/videos/links', { links });

@@ -25,6 +25,20 @@ const VIDEO = /^[\w-]{11}$/;
 const SLUG = /^[a-z][a-z-]{0,18}\d{1,4}$/;
 const TARGET =
   /^(?:builds|challenge|tested|wheel|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
+const MAX_LINKS = 4;
+/** Where a creator's own links may go */
+const LINK_HOSTS = new Set([
+  'youtube.com',
+  'twitch.tv',
+  'x.com',
+  'twitter.com',
+  'tiktok.com',
+  'instagram.com',
+  'discord.gg',
+  'discord.com',
+  'bsky.app',
+  'kick.com',
+]);
 const HEADERS = { 'User-Agent': 'BuildsMaker', 'Accept-Language': 'en' };
 
 const youtubeOrigin = (env) => env.YOUTUBE_ORIGIN ?? 'https://www.youtube.com';
@@ -338,7 +352,8 @@ async function videosOf(ctx, user) {
   const mine = me?.id === user;
   const [who, list] = await db.batch([
     q(
-      `SELECT u.id, c.channel, c.checked FROM users u LEFT JOIN channels c ON c.user = u.id
+      `SELECT u.id, c.channel, c.checked, p.links FROM users u
+       LEFT JOIN channels c ON c.user = u.id LEFT JOIN page_links p ON p.user = u.id
        WHERE u.id = ?1 AND u.banned = 0
          AND (u.id = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = u.id))`,
       user,
@@ -353,18 +368,52 @@ async function videosOf(ctx, user) {
   const row = who.results[0];
   if (!row) {
     // Someone who stopped being a creator keeps nothing public here
-    return { row, out: { channel: null, videos: [] } };
+    return { row, out: { channel: null, videos: [], links: [], owner: false } };
   }
   return {
     row,
     out: {
       channel: row.channel ? { id: row.channel } : null,
       videos: list.results.map((v) => videoOut(v, mine)),
+      links: JSON.parse(row.links ?? '[]'),
+      owner: row.id === env.ADMIN_ID,
     },
   };
 }
 
-/** GET /videos/:user, and changes to your own at /videos and /videos/:id */
+/** Up to 4 links with a name each, only to places people know. */
+function readLinks(raw, text, fail) {
+  if (!Array.isArray(raw) || raw.length > MAX_LINKS) {
+    fail(400, `You can have up to ${MAX_LINKS} links.`);
+  }
+  return raw.map((l) => {
+    const label = text(l?.label, 30, "The link's name", true);
+    let url;
+    try {
+      url = new URL(text(l.url, 200, 'The link', true));
+    } catch (e) {
+      if (e.status) {
+        throw e;
+      }
+    }
+    const host = url?.hostname.replace(/^(?:www|m)\./, '');
+    if (
+      url?.protocol !== 'https:' ||
+      !LINK_HOSTS.has(host) ||
+      url.username ||
+      url.password ||
+      url.port
+    ) {
+      fail(
+        400,
+        `${label}: use a full https link to YouTube, Twitch, X, TikTok, Instagram, Discord, Bluesky or Kick.`,
+      );
+    }
+    return { label, url: url.href };
+  });
+}
+
+/** GET /videos/:user, and changes to your own at /videos, /videos/:id and /videos/links */
 export async function videos(ctx, key, sub, m) {
   const { db, q, now, need, body, text, fail } = ctx;
   if (sub) {
@@ -455,6 +504,20 @@ export async function videos(ctx, key, sub, m) {
       typed ? 1 : 0,
     ).run();
     return { ok: true };
+  }
+
+  if (key === 'links' && m === 'PUT') {
+    const list = readLinks((await body()).links, text, fail);
+    await (
+      list.length
+        ? q(
+            'INSERT INTO page_links (user, links) VALUES (?, ?) ON CONFLICT (user) DO UPDATE SET links = excluded.links',
+            me.id,
+            JSON.stringify(list),
+          )
+        : q('DELETE FROM page_links WHERE user = ?', me.id)
+    ).run();
+    return { links: list };
   }
 
   if (key && (m === 'PATCH' || m === 'DELETE')) {

@@ -6,6 +6,8 @@ interface CssExports {
   'dim': string;
   'form': string;
   'gold': string;
+  'linkRow': string;
+  'links': string;
   'list': string;
   'numbers': string;
   'off': string;

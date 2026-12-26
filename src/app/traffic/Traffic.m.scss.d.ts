@@ -6,6 +6,8 @@ interface CssExports {
   'builds': string;
   'buildsHead': string;
   'buttons': string;
+  'clip': string;
+  'clips': string;
   'frame': string;
   'kicker': string;
   'latest': string;
