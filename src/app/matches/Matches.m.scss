@@ -1,6 +1,7 @@
 $head: 'Archivo Narrow', Archivo, sans-serif;
 
 .page {
+  --tap: 40px;
   max-width: 1240px;
   padding-top: 24px !important;
   font-size: 15px;
@@ -9,6 +10,10 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   @media (max-width: 1300px) {
     padding-right: clamp(12px, 2.5vw, 28px) !important;
     padding-left: clamp(12px, 2.5vw, 28px) !important;
+  }
+
+  @media (max-width: 540px) {
+    --tap: 44px;
   }
 
   h1,
@@ -38,11 +43,11 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     margin: 6px 0;
   }
 
-  input:not([type='file']),
+  input:not([type='file'], [type='checkbox']),
   select {
     box-sizing: border-box;
     max-width: 100%;
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 6px 10px;
     font: inherit;
     color: var(--theme-text);
@@ -53,7 +58,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   :global(.dim-button) {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 6px 14px;
     font-size: 14px;
   }
@@ -85,8 +90,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   border-left: 3px solid var(--theme-accent-secondary);
 }
 
-.start,
-.testing {
+.start {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -102,13 +106,279 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   gap: 4px;
 }
 
-.testing {
-  align-items: center;
-  justify-content: space-between;
+.go,
+.stop {
+  min-width: 130px;
+  min-height: 52px;
+  padding: 0 28px;
+  font:
+    700 22px/1 'Archivo Narrow',
+    Archivo,
+    sans-serif;
+  color: #0b0f14;
+  background: var(--theme-accent-primary);
+  border: 0;
+  cursor: pointer;
+
+  @media (max-width: 540px) {
+    flex: 1 0 100%;
+    min-height: 60px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+.stop {
+  background: #ff8f86;
+}
+
+.live {
+  padding: 16px;
+  background: #1e2730;
   border-top: 3px solid var(--theme-accent-primary);
 
   h2 {
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.liveTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+
+  > div {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+}
+
+.clock {
+  font:
+    700 44px/1.15 'Archivo Narrow',
+    Archivo,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--theme-accent-primary);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 2px;
+  margin: 14px 0;
+
+  > div {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    background: #10161d;
+  }
+
+  dt {
+    font-size: 13px;
+    color: var(--theme-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font:
+      700 32px/1 'Archivo Narrow',
+      Archivo,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.sessions {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 2fr);
+    gap: 2px 16px;
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    font: inherit;
+    text-align: left;
+    color: var(--theme-text);
+    background: #1e2730;
+    border: 0;
+    border-left: 4px solid #46535f;
+    cursor: pointer;
+
+    @media (max-width: 700px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: #2a3641;
+      border-left-color: var(--theme-accent-primary);
+    }
+  }
+
+  b {
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    font-size: 14px;
+    color: var(--theme-text-secondary);
+  }
+}
+
+.page h2.heading {
+  margin: 30px 0 0;
+}
+
+.sheetTitle {
+  margin: 0;
+  font:
+    700 26px/1.1 'Archivo Narrow',
+    Archivo,
+    sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  overflow-wrap: anywhere;
+}
+
+.results {
+  padding: 4px 16px 28px !important;
+
+  h2 {
+    margin-top: 20px;
+  }
+}
+
+.guns {
+  display: grid;
+  gap: 4px;
+  max-width: 480px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 36px;
+    padding: 2px 12px 2px 4px;
+    background: #10161d;
+  }
+
+  b {
+    margin-left: auto;
+  }
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  margin-top: 10px;
+
+  &.tall {
+    width: auto;
+    max-width: 100%;
+    height: min(62vh, 960px);
+    object-fit: contain;
+    object-position: left;
+  }
+}
+
+.link {
+  display: block;
+  margin-top: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  background: #0b0f14;
+  user-select: all;
+}
+
+.page h3 {
+  margin: 22px 0 8px;
+  font-family: $head;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+// Squares stand for "nothing here", like in a picture editor
+.preview {
+  container-type: size;
+  width: 100%;
+  max-width: 900px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#3a444d 0 25%, #505b64 0 50%) 0 0 / 28px 28px;
+}
+
+.previewBox {
+  max-width: 420px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+
+  label {
+    display: grid;
+    gap: 4px;
+  }
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+  }
+
+  label {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  input {
+    width: 20px;
+    min-height: 20px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--theme-accent-primary);
+  }
+}
+
+.steps {
+  max-width: 75ch;
+  margin: 0;
+  padding-left: 22px;
+
+  li {
+    margin: 6px 0;
   }
 }
 
@@ -154,6 +424,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 
 .linkButton {
   min-height: 32px;
+
   padding: 0;
   font: inherit;
   text-align: left;
@@ -162,6 +433,10 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   background: none;
   border: 0;
   cursor: pointer;
+
+  @media (max-width: 540px) {
+    min-height: 44px;
+  }
 
   &:hover {
     color: var(--theme-accent-primary);

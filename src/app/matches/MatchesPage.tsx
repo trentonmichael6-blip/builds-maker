@@ -13,22 +13,25 @@ import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
-import { useLocalSetting } from 'app/utils/local-setting';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router';
 import { ModeFilter, explainError, loadMatches } from './api';
+import { serverNow } from './clock';
+import { changeLog, readLog, useLog } from './log';
 import {
   Match,
   MatchLog,
   MatchNote,
+  TestSession,
   TrackedBuild,
   activeBuild,
   buildFor,
   compareMatches,
-  emptyLog,
   importLog,
+  latestSession,
+  listSessions,
   saveMatches,
   splitVersion,
   startTesting,
@@ -37,6 +40,12 @@ import {
 } from './match-stats';
 import * as styles from './Matches.m.scss';
 import MatchRow from './MatchRow';
+import { setClock, useMyOverlay } from './my-overlay';
+import OverlaySetup from './OverlaySetup';
+import SessionList from './SessionList';
+import SessionPanel from './SessionPanel';
+import SessionResults from './SessionResults';
+import { useSessionCheck } from './useSessionCheck';
 
 const filters: { key: ModeFilter; name: string }[] = [
   { key: 'pvp', name: 'PvP' },
@@ -65,7 +74,7 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
   const inventoryLoaded = useLoadStores(account);
   const defs = useD2Definitions();
   const stores = useSelector(sortedStoresSelector);
-  const [log, setLog] = useLocalSetting<MatchLog>('bm-match-log', emptyLog);
+  const log = useLog();
   const [filter, setFilter] = useState<ModeFilter>('pvp');
   const [only, setOnly] = useState('');
   const [rows, setRows] = useState(pageRows);
@@ -73,16 +82,19 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialog, confirm] = useConfirm();
+  /** The session whose results are open */
+  const [open, setOpen] = useState<{ build: string; start: number }>();
 
   const characterIds = stores
     .filter((s) => !s.isVault)
     .map((s) => s.id)
     .join(',');
-  const logRef = useRef(log);
-  useEffect(() => {
-    logRef.current = log;
-  }, [log]);
   const latest = useRef(0);
+  const session = useSessionCheck(account, characterIds, log);
+  const overlay = useMyOverlay(account, characterIds);
+  useEffect(() => {
+    setClock();
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!characterIds) {
@@ -91,17 +103,14 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
     const request = ++latest.current;
     setBusy(true);
     try {
-      const running = activeBuild(logRef.current)?.sessions.find((s) => !s.end);
+      const running = activeBuild(readLog())?.sessions.find((s) => !s.end);
       const matches = await loadMatches(account, characterIds.split(','), filter, running?.start);
       if (request !== latest.current) {
         return; // the filter changed while this was loading
       }
       setLoaded({ filter, matches });
       setError('');
-      const next = saveMatches(logRef.current, matches);
-      if (next !== logRef.current) {
-        setLog(next);
-      }
+      changeLog((l) => saveMatches(l, matches));
     } catch (e) {
       if (request === latest.current) {
         setError(explainError(e));
@@ -111,7 +120,7 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
         setBusy(false);
       }
     }
-  }, [account, characterIds, filter, setLog]);
+  }, [account, characterIds, filter]);
 
   useEffect(() => {
     refresh();
@@ -142,25 +151,62 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
 
   const active = activeBuild(log);
   const shown = only ? all.filter((m) => buildFor(m, log) === only) : all;
+  /** False when this browser has no room left */
+  const save = (change: (l: MatchLog) => MatchLog) => {
+    try {
+      changeLog(change);
+      return true;
+    } catch (e) {
+      showNotification({
+        type: 'error',
+        title: "This browser couldn't save that",
+        body: errorMessage(e),
+      });
+      return false;
+    }
+  };
   const setNote = (match: Match, change: MatchNote) => {
-    const notes = { ...log.notes, [match.id]: { ...log.notes[match.id], ...change } };
-    setLog(saveMatches({ ...log, notes }, [match]));
+    save((l) => {
+      const notes = { ...l.notes, [match.id]: { ...l.notes[match.id], ...change } };
+      return saveMatches({ ...l, notes }, [match]);
+    });
+    if (change.build !== undefined) {
+      // Often a few in a row
+      overlay.changed(1500);
+    }
   };
   const start = (b: Omit<TrackedBuild, 'id' | 'sessions'>) => {
-    setLog(startTesting(log, b, Date.now()));
-    showNotification({ type: 'success', title: `Testing ${b.name} ${b.version}` });
+    if (save((l) => startTesting(l, b, serverNow()))) {
+      setOpen(undefined);
+      overlay.changed();
+      window.scrollTo({ top: 0 });
+    }
+  };
+  const stop = () => {
+    const now = serverNow();
+    if (save((l) => stopTesting(l, now))) {
+      overlay.changed();
+      const last = latestSession(readLog());
+      if (last) {
+        setOpen({ build: last.build.id, start: last.start });
+      }
+    }
   };
   const forget = async (b: TrackedBuild) => {
     if (
-      await confirm(`Stop tracking ${label(b)}? Your matches stay, but they won't count for it.`)
+      await confirm(
+        `Stop tracking ${label(b)}? Its test sessions go too. Your matches stay, but they won't count for it.`,
+      )
     ) {
-      setLog({ ...log, builds: log.builds.filter((x) => x.id !== b.id) });
+      save((l) => ({ ...l, builds: l.builds.filter((x) => x.id !== b.id) }));
       setOnly('');
+      overlay.changed();
     }
   };
   const importFile = async (files: File[]) => {
     try {
-      setLog(importLog(log, await files[0].text()));
+      const text = await files[0].text();
+      changeLog((l) => importLog(l, text));
       showNotification({ type: 'success', title: 'Match log added' });
     } catch (e) {
       showNotification({
@@ -170,30 +216,44 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
       });
     }
   };
+  const running = listSessions(log).find((s) => !s.end);
+  const opened: TestSession | undefined =
+    open && listSessions(log).find((s) => s.build.id === open.build && s.start === open.start);
 
   return (
     <div className={clsx('dim-page', styles.page)}>
       {dialog}
       <h1>Match Log</h1>
       <p>See which version of a build really does better. Matches come from Bungie.net.</p>
-      {active ? (
-        <div className={styles.testing}>
-          <div>
-            <h2>Testing {label(active)}</h2>
-            <p>New matches count for this build until you stop.</p>
-          </div>
-          <button
-            type="button"
-            className="dim-button"
-            onClick={() => setLog(stopTesting(log, Date.now()))}
-          >
-            Stop testing
-          </button>
-        </div>
+      {running ? (
+        <SessionPanel
+          log={log}
+          session={running}
+          checked={session.checked}
+          error={session.error}
+          onStop={stop}
+        />
       ) : (
-        <StartForm account={account} onStart={start} />
+        <StartForm account={account} last={latestSession(log)?.build} onStart={start} />
       )}
+      {opened && (
+        <SessionResults
+          account={account}
+          log={log}
+          session={opened}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
+      <SessionList log={log} onOpen={(s) => setOpen({ build: s.build.id, start: s.start })} />
+      <OverlaySetup
+        account={account}
+        characterIds={characterIds}
+        log={log}
+        checked={session.checked}
+        overlay={overlay}
+      />
 
+      <h2 className={styles.heading}>Match history</h2>
       <div className={styles.row} role="group" aria-label="Activity">
         {filters.map((f) => (
           <button
@@ -209,7 +269,15 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
             {f.name}
           </button>
         ))}
-        <button type="button" className="dim-button" disabled={busy} onClick={refresh}>
+        <button
+          type="button"
+          className="dim-button"
+          disabled={busy}
+          onClick={() => {
+            refresh();
+            session.checkNow();
+          }}
+        >
           {busy ? 'Checking…' : 'Check for new matches'}
         </button>
       </div>
@@ -340,9 +408,12 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
 
 function StartForm({
   account,
+  last,
   onStart,
 }: {
   account: DestinyAccount;
+  /** What was tested last, to pick up again with one press */
+  last?: TrackedBuild;
   onStart: (b: Omit<TrackedBuild, 'id' | 'sessions'>) => void;
 }) {
   const loadouts = useSelector(loadoutsSelector);
@@ -350,12 +421,13 @@ function StartForm({
   const [params] = useSearchParams();
   const wanted = params.get('build') ?? '';
   const [linked, setLinked] = useState<Build>();
-  const builds = drafts;
+  const builds = Array.isArray(drafts) ? drafts : [];
   const known = builds.find((b) => b.id === wanted) ?? linked;
+  const again = wanted ? undefined : last;
   const [form, setForm] = useState({
     source: known ? `b:${known.id}` : '',
-    name: known?.title ?? '',
-    version: known?.version ?? '1.0',
+    name: known?.title ?? again?.name ?? '',
+    version: known?.version ?? again?.version ?? '1.0',
   });
 
   // Came here from a build someone posted
@@ -444,9 +516,13 @@ function StartForm({
           onChange={(e) => setForm({ ...form, version: e.target.value })}
         />
       </label>
-      <button type="submit" className={clsx('dim-button', styles.primary)}>
-        I&apos;m testing this now
+      <button type="submit" className={styles.go}>
+        Start
       </button>
+      <p className={styles.dim}>
+        Press Start before you load into a match, and Stop when you&apos;re done. The matches in
+        between become one results card.
+      </p>
     </form>
   );
 }

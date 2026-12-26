@@ -30,6 +30,7 @@ export async function loadMatches(
   characterIds: string[],
   filter: ModeFilter,
   since?: number,
+  count = pageSize,
 ): Promise<Match[]> {
   const perCharacter = await Promise.all(
     characterIds.map(async (characterId) => {
@@ -40,13 +41,13 @@ export async function loadMatches(
           destinyMembershipId: account.membershipId,
           membershipType: account.originalPlatformType,
           mode: modeTypes[filter],
-          count: pageSize,
+          count,
           page,
         });
         // Bungie leaves the list out completely when there is nothing to show
         const list = (Response?.activities ?? []).map(toMatch);
         matches.push(...list);
-        if (list.length < pageSize || !since || list.at(-1)!.time < since) {
+        if (list.length < count || !since || list.at(-1)!.time < since) {
           break;
         }
       }
