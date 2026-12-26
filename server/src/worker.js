@@ -6,6 +6,7 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged.
  */
+import { dimLink } from './dimlink.js';
 import { buildPage, missingPage } from './page.js';
 import { best, hot } from './rank.js';
 import { parseSetup, setupOut } from './setups.js';
@@ -231,6 +232,10 @@ async function handle(req, env) {
 
   const [root, key, sub] = path;
   const m = req.method;
+
+  if (root === 'dimlink' && m === 'GET') {
+    return dimLink(url.searchParams.get('url'), req.headers.get('CF-Connecting-IP') ?? '', Fail);
+  }
 
   if (root === 'auth' && m === 'POST') {
     const { token } = await body();

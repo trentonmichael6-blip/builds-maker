@@ -1,0 +1,130 @@
+.preview {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.filled {
+  margin-left: 8px;
+  padding: 1px 7px;
+  font-size: 12px;
+  color: #ecd06a;
+  border: 1px solid #ecd06a80;
+}
+
+.pasteRow {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+.check {
+  display: flex !important;
+  gap: 10px !important;
+  align-items: center;
+  min-height: 44px;
+
+  input {
+    flex: none;
+    width: 20px !important;
+    min-height: 20px !important;
+    height: 20px;
+  }
+}
+
+.more {
+  background: #1e2730;
+
+  > summary {
+    padding: 12px 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.moreBody {
+  display: grid;
+  gap: 16px;
+  padding: 2px 14px 16px;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.pick {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 12px;
+  background: #1e2730;
+  border: 1px solid transparent;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #ffffff70;
+  }
+
+  &:has(:checked) {
+    border-color: var(--theme-accent-primary);
+  }
+
+  input {
+    flex: none;
+    width: 20px;
+    min-height: 20px;
+    height: 20px;
+  }
+
+  > span {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 10px 14px;
+  background: #0b0f14;
+
+  @media (max-width: 700px) {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}
+
+.done {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+  margin-top: 16px;
+}
+
+// Grows with what you type, where the browser can
+.text {
+  height: auto !important;
+  min-height: 84px !important;
+  field-sizing: content;
+}
+
+.tall {
+  composes: text;
+  min-height: 170px !important;
+}

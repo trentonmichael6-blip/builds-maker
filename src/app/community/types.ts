@@ -1,3 +1,4 @@
+import { type Filled } from 'app/post/autofill';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
 
 export const modes = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'] as const;
@@ -63,6 +64,8 @@ export interface Build extends BuildContent, Votes {
   starter?: boolean;
   /** Saved in this browser, not posted. */
   draft?: boolean;
+  /** Drafts: fields that were filled in from the gear and not changed since. */
+  auto?: (keyof Filled)[];
 }
 
 export interface Comment {
