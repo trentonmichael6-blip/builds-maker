@@ -1,0 +1,164 @@
+/**
+ * The public website search engines and link previews read: plain HTML made on the server, no
+ * scripts. worker.js hands every GET and HEAD here first. Anything that isn't one of our pages
+ * returns undefined and goes on to the JSON API, untouched.
+ */
+import { FONT } from './font.js';
+import { esc, html } from './html.js';
+import { feed, indexable, missingPage, route } from './pages.js';
+import { CSS, LOGO } from './style.js';
+
+/** First part of every address the API answers. Pages must never use one of these. */
+export const API = [
+  'auth',
+  'me',
+  'builds',
+  'comments',
+  'reports',
+  'ban',
+  'creators',
+  'users',
+  'sync',
+  'setups',
+];
+const PAGES =
+  /^\/(?:$|(?:b|gun|exotic|creator)(?:\/|$)|(?:all-builds|game-setups)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
+const FILES = new Set([
+  '/robots.txt',
+  '/sitemap.xml',
+  '/feed.xml',
+  '/favicon.svg',
+  '/archivo-narrow-700.woff2',
+  '/BingSiteAuth.xml',
+]);
+
+let styleHash;
+const hashOfStyle = async () => {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CSS));
+  return `sha256-${btoa(String.fromCharCode(...new Uint8Array(d)))}`;
+};
+
+/** People paste either the code or the whole tag. Both work. */
+export const codeFrom = (v) =>
+  /content=["']([\w-]+)["']/.exec(v ?? '')?.[1] ?? /^\s*([\w-]+)\s*$/.exec(v ?? '')?.[1];
+
+export async function publicPage(req, env) {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const isFile = FILES.has(path);
+  const google = /^\/google[\da-f]{8,32}\.html$/.test(path);
+  if (
+    (req.method !== 'GET' && req.method !== 'HEAD') ||
+    (!isFile && !google && !PAGES.test(path))
+  ) {
+    return undefined;
+  }
+
+  const googleCode = codeFrom(env.GOOGLE_SITE_VERIFICATION);
+  const bingCode = codeFrom(env.BING_SITE_VERIFICATION);
+  const site = {
+    env,
+    // One address for every page, even if someone comes in over http
+    origin: (env.PUBLIC_URL ?? `https://${url.host}`).replace(/\/$/, ''),
+    home: env.SITE_URL ?? `${(env.SITE_ORIGIN ?? '').split(',')[0]}/`,
+    verify: html`${googleCode && html`<meta name="google-site-verification" content="${googleCode}" />`}${bingCode && html`<meta name="msvalidate.01" content="${bingCode}" />`}`,
+  };
+  const send = async (body, type, status = 200, extra = {}) => {
+    const headers = {
+      'Content-Type': type,
+      'Cache-Control': status === 200 ? 'public, max-age=300' : 'public, max-age=60',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      ...extra,
+    };
+    if (status === 200) {
+      const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : body;
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes));
+      headers.ETag = `W/"${[...d.slice(0, 10)].map((x) => x.toString(16).padStart(2, '0')).join('')}"`;
+      if ((req.headers.get('If-None-Match') ?? '').split(/\s*,\s*/).includes(headers.ETag)) {
+        return new Response(null, { status: 304, headers });
+      }
+    }
+    return new Response(req.method === 'HEAD' ? null : body, { status, headers });
+  };
+  const move = (to) =>
+    new Response(null, {
+      status: 301,
+      headers: { Location: site.origin + to, 'Cache-Control': 'public, max-age=300' },
+    });
+
+  if (google) {
+    const name = path.slice(1);
+    return googleCode === undefined && env.GOOGLE_SITE_VERIFICATION?.trim() === name
+      ? send(`google-site-verification: ${name}`, 'text/html; charset=utf-8')
+      : send('Not found', 'text/plain; charset=utf-8', 404);
+  }
+  if (path === '/BingSiteAuth.xml') {
+    return bingCode
+      ? send(
+          `<?xml version="1.0"?>\n<users><user>${esc(bingCode)}</user></users>`,
+          'application/xml; charset=utf-8',
+        )
+      : send('Not found', 'text/plain; charset=utf-8', 404);
+  }
+  if (path === '/robots.txt') {
+    return send(
+      `User-agent: *\n${API.map((a) => `Disallow: /${a}\n`).join('')}\nSitemap: ${site.origin}/sitemap.xml\n`,
+      'text/plain; charset=utf-8',
+    );
+  }
+  if (path === '/sitemap.xml') {
+    const urls = await indexable(site);
+    return send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+        .map(
+          ([p, changed]) =>
+            `<url><loc>${esc(site.origin + p)}</loc><lastmod>${new Date(changed).toISOString()}</lastmod></url>\n`,
+        )
+        .join('')}</urlset>\n`,
+      'application/xml; charset=utf-8',
+    );
+  }
+  if (path === '/feed.xml') {
+    return send(String(await feed(site)), 'application/atom+xml; charset=utf-8');
+  }
+  if (path === '/favicon.svg') {
+    return send(LOGO, 'image/svg+xml', 200, { 'Cache-Control': 'public, max-age=86400' });
+  }
+  if (path === '/archivo-narrow-700.woff2') {
+    return send(
+      Uint8Array.from(atob(FONT), (c) => c.charCodeAt(0)),
+      'font/woff2',
+      200,
+      { 'Cache-Control': 'public, max-age=31536000, immutable' },
+    );
+  }
+
+  // One spelling per page: lower case (build ids and slugs already are) and no slash at the end
+  const tidy = path === '/' ? path : path.replace(/\/+$/, '').toLowerCase();
+  if (tidy !== path) {
+    return move(tidy || '/');
+  }
+  styleHash ??= await hashOfStyle();
+  const type = 'text/html; charset=utf-8';
+  const secure = {
+    'Content-Security-Policy': `default-src 'none'; img-src 'self' https://www.bungie.net https://i.ytimg.com; font-src 'self'; style-src '${styleHash}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  };
+  let out;
+  try {
+    out = await route(site, path, url.searchParams);
+  } catch (e) {
+    console.error(e?.message);
+    // "Try again later", so search engines keep the page they have
+    return new Response('Builds Maker is having trouble right now. Try again in a minute.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '120' },
+    });
+  }
+  if (out?.redirect) {
+    return move(out.redirect);
+  }
+  return !out || out.status
+    ? send(String(missingPage(site, out?.status === 410)), type, out?.status ?? 404, secure)
+    : send(String(out), type, 200, secure);
+}

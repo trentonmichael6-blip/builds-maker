@@ -32,6 +32,7 @@ const mf = new Miniflare({
     SITE_ORIGIN: process.env.SITE_ORIGIN ?? 'https://localhost:8444',
     SITE_URL: `${process.env.SITE_ORIGIN ?? 'https://localhost:8444'}/builds-maker/`,
     BUNGIE_ORIGIN: `http://127.0.0.1:${port + 1}`,
+    ...(process.env.LITE_URL && { LITE_URL: process.env.LITE_URL }),
   },
 });
 const db = await mf.getD1Database('DB');

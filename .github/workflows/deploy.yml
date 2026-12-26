@@ -47,6 +47,9 @@ jobs:
           ADMIN_ID: ${{ vars.ADMIN_ID || '35421148' }}
           SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          # Optional codes from Google Search Console and Bing Webmaster Tools. See server/SEARCH.md
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::notice::Posting is off. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to turn it on."

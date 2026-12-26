@@ -6,7 +6,8 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged.
  */
-import { buildPage, missingPage } from './page.js';
+import { changesPages, publicChanged } from './public/data.js';
+import { publicPage } from './public/index.js';
 import { best, hot } from './rank.js';
 import { parseSetup, setupOut } from './setups.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
@@ -907,27 +908,6 @@ async function handle(req, env) {
   throw new Fail(404, 'Nothing here.');
 }
 
-async function sharePage(key, env, origin) {
-  const row = await env.DB.prepare(
-    `SELECT b.*, u.name, 0 AS my_v, 0 AS my_fun, 0 AS creator
-     FROM builds b JOIN users u ON u.id = b.author WHERE b.id = ? AND b.hidden = 0`,
-  )
-    .bind(key)
-    .first();
-  const home = env.SITE_URL ?? `${(env.SITE_ORIGIN ?? '').split(',')[0]}/`;
-  return new Response(row ? buildPage(card(row), `${origin}/b/${key}`, home) : missingPage(home), {
-    status: row ? 200 : 404,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
-      'Content-Security-Policy':
-        "default-src 'none'; img-src https://www.bungie.net https://i.ytimg.com; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
-    },
-  });
-}
-
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin');
@@ -950,12 +930,15 @@ export default {
       return new Response(null, { status: 204, headers });
     }
     try {
-      const { pathname, origin: self } = new URL(req.url);
-      const shared = /^\/b\/(\w{1,32})$/.exec(pathname)?.[1];
-      if (shared && (req.method === 'GET' || req.method === 'HEAD')) {
-        return await sharePage(shared, env, self);
+      const page = await publicPage(req, env);
+      if (page) {
+        return page;
       }
-      return new Response(JSON.stringify(await handle(req, env)), { headers });
+      const result = await handle(req, env);
+      if (changesPages(req.method, new URL(req.url).pathname)) {
+        await publicChanged(env).catch((e) => console.error(e?.message));
+      }
+      return new Response(JSON.stringify(result), { headers });
     } catch (e) {
       const status = e instanceof Fail ? e.status : 500;
       if (status === 500) {
