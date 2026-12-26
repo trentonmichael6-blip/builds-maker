@@ -1,4 +1,5 @@
-import { Choice, countdown, fairTwists, hasItems, twists } from './rules';
+import { Challenge } from './client';
+import { Choice, WEEK, countdown, fairTwists, hasItems, openWeeks, twists } from './rules';
 
 test('countdown', () => {
   expect(countdown(0)).toBe('1m');
@@ -32,4 +33,18 @@ test('any version of the item counts', () => {
   const c = { items: [{ name: 'A', hashes: [1, 2] }] };
   expect(hasItems(c, { equipped: [{ hash: 2 }], mods: [] })).toBe(true);
   expect(hasItems(c, { equipped: [{ hash: 3 }], mods: [] })).toBe(false);
+});
+
+test('open weeks leave out the running and planned ones', () => {
+  const now = Date.UTC(2026, 11, 26);
+  const week = Date.UTC(2026, 11, 22, 17);
+  const c = (id: string, n: number) => ({ id, starts: week + n * WEEK }) as Challenge;
+  const current = { ...c('a', 0), entries: [] };
+  expect(openWeeks({ now, current: null }).slice(0, 2)).toEqual([week, week + WEEK]);
+  const planned = [c('b', 1), c('d', 3)];
+  expect(openWeeks({ now, current, planned }).slice(0, 2)).toEqual([
+    week + 2 * WEEK,
+    week + 4 * WEEK,
+  ]);
+  expect(openWeeks({ now, current, planned }, 'b')[0]).toBe(week + WEEK);
 });

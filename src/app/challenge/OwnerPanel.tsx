@@ -11,14 +11,24 @@ import {
 } from 'app/inventory/selectors';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
-import { nextWeeklyReset } from 'app/today/today';
 import clsx from 'clsx';
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router';
 import * as styles from './Challenge.m.scss';
 import Needs from './Needs';
 import { Challenge, ChallengeInfo, Plan, dropChallenge, planChallenge } from './client';
-import { Choice, WEEK, choicesIn, countdown, fairTwists, twists } from './rules';
+import {
+  Choice,
+  WEEK,
+  choicesIn,
+  countdown,
+  fairTwists,
+  openWeeks,
+  thisWeek as startOfWeek,
+  twists,
+  weekName,
+} from './rules';
 
 const plain = (name: string) => name.replace(/ \((?:Adept|Harrowed|Timelost|Brave)\)$/, '');
 
@@ -31,9 +41,6 @@ function versions(defs: D2ManifestDefinitions, hash: number) {
     .map((d) => d.hash);
   return { name, hashes: [...new Set([hash, ...same])].slice(0, 20) };
 }
-
-const weekName = (at: number) =>
-  new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** Only the site owner sees this: spin, choose a twist, name it, pick a week. */
 export default function OwnerPanel({
@@ -70,9 +77,14 @@ export default function OwnerPanel({
       <div className={styles.head}>
         <h2>Plan challenges</h2>
         {!making && !editing && (
-          <button type="button" className="dim-button" onClick={() => setMaking(true)}>
-            New challenge
-          </button>
+          <div className={styles.row}>
+            <Link className={clsx('dim-button', styles.primary)} to="../wheel">
+              Spin the Exotic Wheel
+            </Link>
+            <button type="button" className="dim-button" onClick={() => setMaking(true)}>
+              New challenge
+            </button>
+          </div>
         )}
       </div>
       <p className={styles.dim}>Only you can see this part.</p>
@@ -139,15 +151,8 @@ function PlanForm({
     () => readPool(defs, allItems, store.id, store.classType, unlocked),
     [defs, allItems, store.id, store.classType, unlocked],
   );
-  const thisWeek = nextWeeklyReset(info.now) - WEEK;
-  const taken = new Set(
-    [...(info.current ? [info.current] : []), ...(info.planned ?? [])]
-      .filter((c) => c.id !== editing?.id)
-      .map((c) => c.starts),
-  );
-  const weeks = Array.from({ length: 13 }, (_, i) => thisWeek + i * WEEK).filter(
-    (w) => !taken.has(w),
-  );
+  const thisWeek = startOfWeek(info.now);
+  const weeks = openWeeks(info, editing?.id);
   const [rolled, setRolled] = useState<Choice[]>([]);
   const [choice, setChoice] = useState<Choice>();
   const [plan, setPlan] = useState<Plan>(

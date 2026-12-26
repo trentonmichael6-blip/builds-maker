@@ -10,7 +10,7 @@ export interface SoundSettings {
 export const soundKey = 'bm-sounds';
 export const defaultSounds: SoundSettings = { on: true, volume: 0.4 };
 
-export type Sound = 'tap' | 'open' | 'success' | 'error' | 'vote' | 'roll' | 'notice';
+export type Sound = 'tap' | 'open' | 'success' | 'error' | 'vote' | 'roll' | 'notice' | 'spin';
 
 /** [frequency Hz, start s, length s, loudness, wave] */
 type Note = [number, number, number, number, OscillatorType];
@@ -43,6 +43,13 @@ export const notes: Record<Sound, Note[]> = {
     [440, 0.14, 0.05, 0.16, 'square'],
     [587, 0.21, 0.22, 0.2, 'triangle'],
   ],
+  // The Exotic Wheel being pulled back and let go
+  spin: [
+    [147, 0, 0.16, 0.2, 'triangle'],
+    [196, 0.12, 0.14, 0.18, 'triangle'],
+    [294, 0.3, 0.12, 0.2, 'triangle'],
+    [392, 0.38, 0.18, 0.18, 'sine'],
+  ],
 };
 
 export function readSounds(): SoundSettings {
@@ -60,34 +67,109 @@ export function readSounds(): SoundSettings {
 let context: AudioContext | undefined;
 let lastPlayed = 0;
 
-export function play(sound: Sound) {
+/** The volume to play at, and somewhere to play it. Undefined when sounds are off. */
+function output() {
   const { on, volume } = readSounds();
+  if (!on || !volume || !('AudioContext' in window)) {
+    return undefined;
+  }
+  context ??= new AudioContext();
+  if (context.state === 'suspended') {
+    context.resume().catch(() => undefined);
+  }
+  return { context, volume };
+}
+
+/** One tone that starts after `start` seconds, and slides to another pitch if there is one. */
+function tone(
+  { context: audio, volume }: { context: AudioContext; volume: number },
+  [frequency, start, length, loudness, wave]: Note,
+  slideTo?: number,
+) {
+  const at = audio.currentTime + start;
+  const source = audio.createOscillator();
+  const gain = audio.createGain();
+  source.type = wave;
+  source.frequency.setValueAtTime(frequency, at);
+  if (slideTo) {
+    source.frequency.exponentialRampToValueAtTime(slideTo, at + length * 0.7);
+  }
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(loudness * volume, at + Math.min(0.008, length / 4));
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  source.connect(gain).connect(audio.destination);
+  source.start(at);
+  source.stop(at + length + 0.02);
+}
+
+export function play(sound: Sound) {
   // Close together, only the first of several sounds is heard
   const now = Date.now();
-  if (!on || !volume || now - lastPlayed < 40 || !('AudioContext' in window)) {
+  if (now - lastPlayed < 40) {
     return;
   }
-  lastPlayed = now;
   try {
-    context ??= new AudioContext();
-    if (context.state === 'suspended') {
-      context.resume().catch(() => undefined);
-    }
-    for (const [frequency, start, length, loudness, wave] of notes[sound]) {
-      const at = context.currentTime + start;
-      const tone = context.createOscillator();
-      const gain = context.createGain();
-      tone.type = wave;
-      tone.frequency.value = frequency;
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(loudness * volume, at + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-      tone.connect(gain).connect(context.destination);
-      tone.start(at);
-      tone.stop(at + length + 0.02);
+    const out = output();
+    if (out) {
+      lastPlayed = now;
+      for (const note of notes[sound]) {
+        tone(out, note);
+      }
     }
   } catch {
     // Sound is a nicety. The site works the same without it.
+  }
+}
+
+/**
+ * One click of the Exotic Wheel, `delay` seconds from now. Many can be close together, so these
+ * skip the 40 ms rule above. `speed` is 0 for the last slow clicks and 1 for a blur, where they
+ * get lighter so they don't add up.
+ */
+export function tick(delay: number, speed: number) {
+  try {
+    const out = output();
+    // While the browser is still waking sound up, clicks would pile up and all play at once
+    if (out?.context.state === 'running') {
+      const start = Math.max(0, delay);
+      tone(out, [1500 + 500 * speed, start, 0.028, 0.2 - 0.12 * speed, 'triangle'], 700);
+      tone(out, [190 + 60 * speed, start, 0.055, 0.26 - 0.17 * speed, 'sine']);
+    }
+  } catch {
+    // As above
+  }
+}
+
+/** The Exotic Wheel landing: a deep hit with a chord ringing out of it. */
+export function land() {
+  try {
+    const out = output();
+    if (!out) {
+      return;
+    }
+    tone(out, [150, 0, 0.7, 0.55, 'sine'], 38);
+    tone(out, [90, 0, 0.22, 0.25, 'triangle'], 45);
+    const { context: audio, volume } = out;
+    // A short burst of noise for the metal
+    const noise = audio.createBuffer(1, Math.round(audio.sampleRate * 0.12), audio.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = (Math.random() * 2 - 1) * (1 - i / samples.length) ** 3;
+    }
+    const hit = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    hit.buffer = noise;
+    filter.type = 'bandpass';
+    filter.frequency.value = 2400;
+    gain.gain.value = 0.2 * volume;
+    hit.connect(filter).connect(gain).connect(audio.destination);
+    hit.start();
+    for (const [i, frequency] of [147, 220, 294, 440, 587].entries()) {
+      tone(out, [frequency, 0.05 + i * 0.045, 1.9 - i * 0.2, 0.1, i < 3 ? 'triangle' : 'sine']);
+    }
+  } catch {
+    // As above
   }
 }
 
