@@ -14,6 +14,9 @@ export interface Slice {
 export const SLICES = 24;
 const STEP = (Math.PI * 2) / SLICES;
 
+/** Extra size for the readout, so its letters stay sharp when the picture moves in */
+const SHARP = 1.1;
+
 const gold = '#ecd06a';
 const deepGold = '#a8862c';
 const back = '#0b0f14';
@@ -47,6 +50,24 @@ function canvas(w: number, h: number) {
   c.width = Math.max(1, Math.ceil(w));
   c.height = Math.max(1, Math.ceil(h));
   return [c, c.getContext('2d')!] as const;
+}
+
+/**
+ * A finished drawing as a picture the graphics card keeps. Drawing from a canvas makes the browser
+ * send it over again, and with dozens of them every frame that is what makes a wheel stutter.
+ */
+type Still = ImageBitmap | HTMLCanvasElement;
+function still(c: HTMLCanvasElement): Still {
+  if (typeof OffscreenCanvas === 'undefined') {
+    return c;
+  }
+  const o = new OffscreenCanvas(c.width, c.height);
+  const g = o.getContext('2d');
+  if (!g) {
+    return c;
+  }
+  g.drawImage(c, 0, 0);
+  return o.transferToImageBitmap();
 }
 
 /** The dark sky behind the wheel, with a few thin circles and lines like a star chart. */
@@ -272,18 +293,65 @@ export interface Frame {
   zoom: number;
 }
 
+/** The circle in the middle with the current name. A bit larger than it shows, for the zoom. */
+function drawReadout(says: Frame['hub'], { r, hub }: Layout) {
+  const half = hub * 1.03;
+  const [c, g] = canvas(half * 2 * SHARP, half * 2 * SHARP);
+  g.scale(SHARP, SHARP);
+  g.translate(half, half);
+  g.beginPath();
+  g.arc(0, 0, hub, 0, Math.PI * 2);
+  g.fillStyle = '#0d1218';
+  g.fill();
+  g.strokeStyle = gold;
+  g.lineWidth = r * 0.012;
+  g.stroke();
+  g.beginPath();
+  g.arc(0, 0, hub * 0.945, 0, Math.PI * 2);
+  g.strokeStyle = deepGold;
+  g.lineWidth = r * 0.003;
+  g.stroke();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const img = says.icon ? picture(says.icon) : undefined;
+  const hasIcon = ready(img);
+  const size = hub * 0.56;
+  if (hasIcon) {
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img!, -size / 2, -hub * 0.76, size, size);
+    g.strokeStyle = gold;
+    g.lineWidth = r * 0.006;
+    g.strokeRect(-size / 2, -hub * 0.76, size, size);
+  }
+  const middle = hasIcon ? hub * 0.16 : -hub * 0.06;
+  g.fillStyle = says.lit ? gold : '#fff';
+  const fit = writeLines(g, says.name, hub * 1.62, hub * (hasIcon ? 0.33 : 0.4), hasIcon ? 2 : 3);
+  for (const [i, line] of fit.lines.entries()) {
+    g.fillText(line, 0, middle + (i - (fit.lines.length - 1) / 2) * fit.size * 0.98);
+  }
+  g.font = head(hub * 0.125, 600);
+  g.fillStyle = '#b9c4cd';
+  g.fillText(
+    says.sub,
+    0,
+    middle + (fit.lines.length / 2) * fit.size * 0.98 + hub * 0.13,
+    hub * 1.3,
+  );
+  return c;
+}
+
 /** Returns a function that draws one frame. Make a new one when the canvas changes size. */
 export function painter(g: CanvasRenderingContext2D, w: number, h: number) {
   const l = layout(w, h);
   const { cx, cy, r, hub } = l;
-  const sky = drawSky(l);
-  const disc = drawDisc(l);
-  const shade = drawShade(l);
+  const sky = still(drawSky(l));
+  const disc = still(drawDisc(l));
+  const shade = still(drawShade(l));
   const glow = g.createRadialGradient(0, 0, r * 0.45, 0, 0, r * 0.945);
   glow.addColorStop(0, '#7a4f0a');
   glow.addColorStop(0.55, '#b87f1c');
   glow.addColorStop(1, '#f2c84f');
-  const cache = new Map<string, { art: HTMLCanvasElement; done: boolean }>();
+  const cache = new Map<string, { art: Still; done: boolean }>();
 
   const art = (s: Slice, blurred: boolean) => {
     const key = `${blurred} ${s.key}`;
@@ -295,9 +363,25 @@ export function painter(g: CanvasRenderingContext2D, w: number, h: number) {
     if (cache.size > 90) {
       cache.delete(cache.keys().next().value!);
     }
-    const made = { art: drawSlice(s, r, blurred), done };
+    const made = { art: still(drawSlice(s, r, blurred)), done };
     cache.set(key, made);
     return made.art;
+  };
+
+  // Only the last few, since names go by quickly
+  const readouts = new Map<string, Still>();
+  const readout = (says: Frame['hub']) => {
+    const img = says.icon ? picture(says.icon) : undefined;
+    const key = [says.name, says.sub, says.lit, ready(img), says.icon].join('|');
+    let made = readouts.get(key);
+    if (!made) {
+      if (readouts.size > 12) {
+        readouts.delete(readouts.keys().next().value!);
+      }
+      made = still(drawReadout(says, l));
+      readouts.set(key, made);
+    }
+    return made;
   };
 
   return ({ at, speed, slice, hub: says, flash, zoom }: Frame) => {
@@ -400,45 +484,9 @@ export function painter(g: CanvasRenderingContext2D, w: number, h: number) {
     g.drawImage(shade, 0, 0);
     g.setTransform(zoom, 0, 0, zoom, cx - cx * zoom, fy - fy * zoom);
 
-    // The readout in the middle
-    g.beginPath();
-    g.arc(cx, cy, hub, 0, Math.PI * 2);
-    g.fillStyle = '#0d1218';
-    g.fill();
-    g.strokeStyle = gold;
-    g.lineWidth = r * 0.012;
-    g.stroke();
-    g.beginPath();
-    g.arc(cx, cy, hub * 0.945, 0, Math.PI * 2);
-    g.strokeStyle = deepGold;
-    g.lineWidth = r * 0.003;
-    g.stroke();
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const img = says.icon ? picture(says.icon) : undefined;
-    const hasIcon = ready(img);
-    const size = hub * 0.56;
-    if (hasIcon) {
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(img!, cx - size / 2, cy - hub * 0.76, size, size);
-      g.strokeStyle = gold;
-      g.lineWidth = r * 0.006;
-      g.strokeRect(cx - size / 2, cy - hub * 0.76, size, size);
-    }
-    const middle = hasIcon ? cy + hub * 0.16 : cy - hub * 0.06;
-    g.fillStyle = says.lit ? gold : '#fff';
-    const fit = writeLines(g, says.name, hub * 1.62, hub * (hasIcon ? 0.33 : 0.4), hasIcon ? 2 : 3);
-    for (const [i, line] of fit.lines.entries()) {
-      g.fillText(line, cx, middle + (i - (fit.lines.length - 1) / 2) * fit.size * 0.98);
-    }
-    g.font = head(hub * 0.125, 600);
-    g.fillStyle = '#b9c4cd';
-    g.fillText(
-      says.sub,
-      cx,
-      middle + (fit.lines.length / 2) * fit.size * 0.98 + hub * 0.13,
-      hub * 1.3,
-    );
+    const middle = readout(says);
+    const half = hub * 1.03;
+    g.drawImage(middle, cx - half, cy - half, half * 2, half * 2);
 
     // The pointer, pushed aside by each peg and springing back
     const peg = at + 0.5 - Math.floor(at + 0.5);
