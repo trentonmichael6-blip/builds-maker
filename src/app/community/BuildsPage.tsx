@@ -425,7 +425,17 @@ export function BuildCard({
       style={{ '--build': buildColor(defs, b) } as React.CSSProperties}
     >
       <div className={styles.art}>
-        {art && <BungieImage src={art} alt="" loading={lead ? 'eager' : 'lazy'} decoding="async" />}
+        {art && (
+          <BungieImage
+            src={art}
+            alt=""
+            width={1920}
+            height={1080}
+            loading={lead ? 'eager' : 'lazy'}
+            fetchPriority={lead ? 'high' : 'auto'}
+            decoding="async"
+          />
+        )}
       </div>
       <div className={styles.cardVotes}>
         <VoteBox build={b} onChange={onVote} />

@@ -55,7 +55,17 @@ export default function BuildRow({
       style={{ '--build': parts ? buildColor(defs, parts) : '#79d5c8' } as React.CSSProperties}
     >
       <div className={styles.art}>
-        {art && <BungieImage src={art} alt="" loading={lead ? 'eager' : 'lazy'} decoding="async" />}
+        {art && (
+          <BungieImage
+            src={art}
+            alt=""
+            width={1920}
+            height={1080}
+            loading={lead ? 'eager' : 'lazy'}
+            fetchPriority={lead ? 'high' : 'auto'}
+            decoding="async"
+          />
+        )}
       </div>
       <span className={styles.place}>{label}</span>
       {corner ? <div className={styles.corner}>{corner}</div> : null}

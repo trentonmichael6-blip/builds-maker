@@ -18,12 +18,19 @@ export default function Reveal({ exotic: x, rule }: { exotic: Exotic; rule?: Whe
     >
       <div className={styles.art}>
         {x.shot && !noArt && (
-          <BungieImage src={x.shot} alt="" loading="eager" onError={() => setNoArt(true)} />
+          <BungieImage
+            src={x.shot}
+            alt=""
+            width={1920}
+            height={1080}
+            loading="eager"
+            onError={() => setNoArt(true)}
+          />
         )}
       </div>
       <div className={styles.words}>
         <p className={styles.kicker}>
-          <BungieImage src={x.icon} alt="" loading="eager" />
+          <BungieImage src={x.icon} alt="" width={96} height={96} loading="eager" />
           <span>
             {gun ? `${x.element} ${x.type}` : x.type}
             <small>

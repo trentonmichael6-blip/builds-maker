@@ -82,6 +82,10 @@ jobs:
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: node server/deploy.mjs
+      # Warns about big ones. Never stops the publish.
+      - name: Shrink our own pictures
+        continue-on-error: true
+        run: node scripts/images.mjs
       - name: Build
         env:
           PUBLIC_PATH: /${{ env.REPO_NAME }}/

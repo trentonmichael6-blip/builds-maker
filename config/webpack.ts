@@ -577,7 +577,6 @@ export default (env: Env) => {
         { from: './src/data/d1/manifests', to: 'data/d1/manifests' },
         { from: `./icons/${env.name}/` },
         { from: `./icons/splash`, to: 'splash/' },
-        { from: `./icons/screenshots`, to: 'screenshots/' },
         { from: './src/safari-pinned-tab.svg' },
         { from: './icons/preview-1.jpg' },
         { from: './src/nuke.php' },
@@ -637,7 +636,6 @@ export default (env: Env) => {
             /data\/d1\/manifests\/d1-manifest-.*\.json(\.br|\.gz)?/,
             /^(?!en).+.json/,
             /webpack-stats.json/,
-            /screenshots\//,
             /\.br$/,
           ],
         },
@@ -684,7 +682,10 @@ export default (env: Env) => {
 
       // Generate a service worker
       new InjectManifest({
-        include: [/\.(html|js|css|woff2|json|wasm)$/, /static\/(?!fa-).*\.(a?png|gif|jpg|svg)$/],
+        include: [
+          /\.(html|js|css|woff2|json|wasm)$/,
+          /static\/(?!fa-).*\.(a?png|gif|jpg|svg|webp)$/,
+        ],
         exclude: [
           /version\.json/,
           // Ignore both the webapp manifest and the d1-manifest files
@@ -692,7 +693,6 @@ export default (env: Env) => {
           /manifest-webapp/,
           // Android and iOS manifest
           /\.well-known/,
-          /screenshots\//,
         ],
         swSrc: './src/service-worker.ts',
         swDest: 'service-worker.js',

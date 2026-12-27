@@ -33,7 +33,13 @@ export default function VideoRow({ videos, count }: { videos: SiteVideo[]; count
               aria-label={`Play the video: ${v.title}`}
               onClick={() => setPlaying(v)}
             >
-              <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
+              <img
+                src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+                alt=""
+                width={320}
+                height={180}
+                loading="lazy"
+              />
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 3v18l15-9z" />
               </svg>

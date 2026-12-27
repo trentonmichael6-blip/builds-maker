@@ -15,7 +15,7 @@ import {
   PlugCategoryHashes,
   TraitHashes,
 } from 'data/d2/generated-enums';
-import holofoilAnim from 'images/holofoil-anim.apng';
+import holofoilAnim from 'images/holofoil-anim.webp';
 import pursuitComplete from 'images/pursuitComplete.svg';
 import tier2 from 'images/tier-2.svg';
 import tier3 from 'images/tier-3.svg';

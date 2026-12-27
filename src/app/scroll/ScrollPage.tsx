@@ -170,7 +170,14 @@ function Slide({
     >
       {!video && near && art && (
         <div className={styles.backdrop}>
-          <BungieImage src={art} alt="" loading="eager" />
+          <BungieImage
+            src={art}
+            alt=""
+            width={1920}
+            height={1080}
+            loading="eager"
+            fetchPriority={active ? 'high' : 'low'}
+          />
         </div>
       )}
       {video && (

@@ -97,7 +97,7 @@ function PartList({ parts, className }: { parts: Part[]; className?: string }) {
       <ul className={clsx(styles.parts, className)}>
         {parts.map((p) => (
           <li key={p.hash}>
-            {p.icon && <BungieImage src={p.icon} alt="" loading="eager" />}
+            {p.icon && <BungieImage src={p.icon} alt="" width={96} height={96} loading="eager" />}
             <span>{countText(p)}</span>
           </li>
         ))}
@@ -187,7 +187,9 @@ export function Scenes({
             {p.weapons.map((w) => (
               <article key={w.hash} className={clsx(w.exotic && styles.exotic)}>
                 <div className={styles.shot}>
-                  {w.shot && <BungieImage src={w.shot} alt="" loading="eager" />}
+                  {w.shot && (
+                    <BungieImage src={w.shot} alt="" width={1920} height={1080} loading="eager" />
+                  )}
                   <Icon hash={w.hash} />
                 </div>
                 <div className={styles.about}>
@@ -212,7 +214,14 @@ export function Scenes({
             {gear.map((a) => (
               <article key={a.hash} className={clsx(a.exotic && styles.exotic)}>
                 {a.exotic && a.shot && (
-                  <BungieImage className={styles.worn} src={a.shot} alt="" loading="eager" />
+                  <BungieImage
+                    className={styles.worn}
+                    src={a.shot}
+                    alt=""
+                    width={1920}
+                    height={1080}
+                    loading="eager"
+                  />
                 )}
                 <Icon hash={a.hash} />
                 <div className={styles.about}>

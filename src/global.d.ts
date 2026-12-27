@@ -95,7 +95,7 @@ declare module '*.png' {
   export default value;
 }
 
-declare module '*.apng' {
+declare module '*.webp' {
   const value: string;
   export default value;
 }

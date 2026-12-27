@@ -32,7 +32,16 @@ export default function BuildLink({
       className={styles.build}
       style={{ '--build': parts ? buildColor(defs, parts) : '#79d5c8' } as React.CSSProperties}
     >
-      {art && <BungieImage src={art} alt="" className={styles.art} loading="lazy" />}
+      {art && (
+        <BungieImage
+          src={art}
+          alt=""
+          width={1920}
+          height={1080}
+          className={styles.art}
+          loading="lazy"
+        />
+      )}
       <span className={styles.buildName}>
         <small>Build</small>
         {build.title}

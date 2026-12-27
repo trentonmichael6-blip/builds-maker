@@ -130,7 +130,16 @@ export default function GunPage({ account }: { account?: DestinyAccount }) {
       <Link to="../guns">All guns</Link>
       <header className={styles.hero}>
         <div className={styles.art}>
-          {gun.shot && <BungieImage src={gun.shot} alt="" loading="eager" />}
+          {gun.shot && (
+            <BungieImage
+              src={gun.shot}
+              alt=""
+              width={1920}
+              height={1080}
+              loading="eager"
+              fetchPriority="high"
+            />
+          )}
         </div>
         <div>
           <span className={styles.kicker}>

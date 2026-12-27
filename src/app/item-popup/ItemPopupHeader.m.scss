@@ -90,12 +90,12 @@ $iconOverlayScale: math.div(65, 96);
 }
 
 .masterwork {
-  background-image: url('../../images/masterworkHeader.png');
+  background-image: url('../../images/masterworkHeader.webp');
   background-repeat: repeat-x;
   background-size: cover;
   background-position: top center;
   &.exotic {
-    background-image: url('../../images/exoticMasterworkHeader.png');
+    background-image: url('../../images/exoticMasterworkHeader.webp');
   }
 }
 

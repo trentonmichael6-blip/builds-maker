@@ -235,7 +235,18 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         className={styles.hero}
         style={{ '--build': buildColor(defs, build) } as React.CSSProperties}
       >
-        <div className={styles.art}>{art && <BungieImage src={art} alt="" loading="eager" />}</div>
+        <div className={styles.art}>
+          {art && (
+            <BungieImage
+              src={art}
+              alt=""
+              width={1920}
+              height={1080}
+              loading="eager"
+              fetchPriority="high"
+            />
+          )}
+        </div>
         <VoteBox build={build} wide onChange={(v) => setRemote({ ...build, ...v })} />
         <div>
           <h1>{name}</h1>

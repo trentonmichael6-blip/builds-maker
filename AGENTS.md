@@ -179,6 +179,12 @@ These come from Bungie's terms, licenses and safety, not from taste:
   ID. `ItemIcon` and `DefItemIcon` use the item's name by themselves. Pass them `alt=""` next to a name.
   A button with only an icon needs a label that says what it does. If people can ever upload pictures
   to the site, let them write the alt text, with a good default.
+- Pictures: our own go in `src/images` or `icons`, as SVG for simple shapes and WebP for the rest, sized
+  for where they show (twice that for sharp screens). Aim for under 200 KB for large ones and 50 KB for
+  small ones. Social previews stay JPG. `scripts/images.mjs` packs them tighter on publish, drops hidden
+  data and warns about big ones. Keep an original outside the site before replacing artwork. Never copy
+  or re-host Bungie's or YouTube's pictures. Give every picture a width and height. The main one at the
+  top loads right away with `fetchPriority="high"`, and the rest with `loading="lazy"`.
 - `WEB_OAUTH_CLIENT_SECRET` goes only to the server. Never give it to the site's build or code. Any
   other secret the workflow gets belongs in the list in `scripts/check-secrets.mjs` too.
 - Don't post, vote or comment as the owner, or change gear in their game, unless they ask for that

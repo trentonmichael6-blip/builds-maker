@@ -167,6 +167,7 @@
     "react-refresh": "^0.19.0",
     "sass": "^2.3.0",
     "sass-loader": "^17.2.0",
+    "sharp": "^0.35.6",
     "sonda": "^0.14.0",
     "source-map-loader": "^5.0.0",
     "style-loader": "^4.0.0",

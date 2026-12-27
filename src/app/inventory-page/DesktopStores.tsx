@@ -4,7 +4,6 @@ import { BucketSortType, InventoryBucket, InventoryBuckets } from 'app/inventory
 import { locateItem$ } from 'app/inventory/locate-item';
 import { DimStore } from 'app/inventory/store-types';
 import { findItemsByBucket, getCurrentStore, getVault } from 'app/inventory/stores-helpers';
-import IssueAwarenessBanner from 'app/issue-awareness-banner/IssueAwarenessBanner';
 import ItemFeedSidebar from 'app/item-feed/ItemFeedSidebar';
 import { useSetSetting, useSetting } from 'app/settings/hooks';
 import { AppIcon, levelDownIcon, levellingIcon, maximizeIcon, minimizeIcon } from 'app/shell/icons';
@@ -106,7 +105,6 @@ export default function DesktopStores({ stores, buckets, singleCharacter }: Prop
               <AppIcon icon={vaultUnder ? levellingIcon : levelDownIcon} />
             </button>
           </div>
-          {$featureFlags.issueBanner && <IssueAwarenessBanner />}
         </HeaderShadowDiv>
 
         <StoresInventory

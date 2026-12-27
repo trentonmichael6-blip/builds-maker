@@ -51,7 +51,13 @@ export default function VideoList({
       <ul className={styles.list}>
         {(all ? videos : videos.slice(0, FEW)).map((v) => (
           <li key={v.id} className={clsx(v.hidden && styles.off)}>
-            <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
+            <img
+              src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+              alt=""
+              width={320}
+              height={180}
+              loading="lazy"
+            />
             <div className={styles.what}>
               <ExternalLink href={watchUrl(v.id)}>{v.title}</ExternalLink>
               <span className={styles.dim}>

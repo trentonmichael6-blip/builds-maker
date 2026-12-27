@@ -100,7 +100,13 @@ export default function HomeTop({
       aria-label={`Play the video: ${title}`}
       onClick={() => setPlaying({ video, title })}
     >
-      <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" decoding="async" />
+      <img
+        src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`}
+        alt=""
+        width={320}
+        height={180}
+        decoding="async"
+      />
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7 3v18l15-9z" />
       </svg>

@@ -47,7 +47,13 @@ export function VideoFrame({
   }
   return (
     <div className={styles.preview}>
-      <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt={title} loading="lazy" />
+      <img
+        src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
+        alt={title}
+        width={480}
+        height={360}
+        loading="lazy"
+      />
       <button
         type="button"
         ref={start ? focusOn : undefined}
