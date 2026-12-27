@@ -1,5 +1,4 @@
 import CharacterSelect from 'app/dim-ui/CharacterSelect';
-import PageWithMenu from 'app/dim-ui/PageWithMenu';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import {
@@ -11,10 +10,10 @@ import { useLoadStores } from 'app/inventory/store/hooks';
 import { getCurrentStore, getStore } from 'app/inventory/stores-helpers';
 import { destiny2CoreSettingsSelector, useD2Definitions } from 'app/manifest/selectors';
 import { DUNGEON_NODE, RAID_NODE } from 'app/search/d2-known-values';
-import { querySelector, useIsPhonePortrait } from 'app/shell/selectors';
-import { compact } from 'app/utils/collections';
+import { querySelector } from 'app/shell/selectors';
 import { usePageTitle } from 'app/utils/hooks';
 import { DestinyRecordToastStyle } from 'bungie-api-ts/destiny2';
+import clsx from 'clsx';
 import { PanInfo, motion } from 'motion/react';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -31,12 +30,12 @@ import Raids from './Raids';
 import Ranks from './Ranks';
 import SeasonalChallenges from './SeasonalChallenges';
 import SeasonalRank from './SeasonalRank';
+import ThisWeek from './ThisWeek';
 import { TrackedTriumphs } from './TrackedTriumphs';
 import WellRestedPerkIcon from './WellRestedPerkIcon';
 
 export default function Progress({ account }: { account: DestinyAccount }) {
   const defs = useD2Definitions();
-  const isPhonePortrait = useIsPhonePortrait();
   const stores = useSelector(sortedStoresSelector);
   const buckets = useSelector(bucketsSelector);
   const profileInfo = useSelector(profileResponseSelector);
@@ -118,60 +117,28 @@ export default function Progress({ account }: { account: DestinyAccount }) {
 
   const paleHeartPathfinderNode = defs.PresentationNode.get(1062988660);
 
-  const menuItems = compact([
-    { id: 'ranks', title: t('Progress.CrucibleRank') },
-    { id: 'trackedTriumphs', title: t('Progress.TrackedTriumphs') },
-    eventCard && {
-      id: 'event',
-      title: eventCard.displayProperties.name || t('Progress.SeasonalHub'),
-    },
-    objectivesNodeHash && { id: 'objectives', title: t('Progress.Objectives') },
-    { id: 'milestones', title: t('Progress.Milestones') },
-    paleHeartPathfinderNode && {
-      id: 'paleHeartPathfinder',
-      title: t('Progress.PaleHeartPathfinder'),
-    },
-    seasonalChallengesPresentationNode && {
-      id: 'seasonal-challenges',
-      title: seasonalChallengesPresentationNode.displayProperties.name,
-    },
-    { id: 'Orders', title: t('Progress.Orders') },
-    { id: 'Bounties', title: t('Progress.Bounties') },
-    { id: 'Quests', title: t('Progress.Quests') },
-    { id: 'Items', title: t('Progress.Items') },
-    raidNode && { id: 'raids', title: raidTitle },
-    dungeonNode &&
-      hasCharacterActivities && {
-        id: 'dungeons',
-        title: dungeonTitle,
-      },
-  ]);
-
   return (
-    <PageWithMenu>
-      <PageWithMenu.Menu>
-        {selectedStore && (
-          <CharacterSelect
-            stores={stores}
-            selectedStore={selectedStore}
-            onCharacterChanged={setSelectedStoreId}
-          />
-        )}
-        {!isPhonePortrait && (
-          <div className={styles.menuLinks}>
-            {menuItems.map((menuItem) => (
-              <PageWithMenu.MenuButton key={menuItem.id} anchor={menuItem.id}>
-                <span>{menuItem.title}</span>
-              </PageWithMenu.MenuButton>
-            ))}
-          </div>
-        )}
-      </PageWithMenu.Menu>
-
-      <PageWithMenu.Contents className={styles.progress}>
-        <motion.div className="horizontal-swipable" onPanEnd={handleSwipe}>
+    <div className={clsx('dim-page', styles.page)}>
+      <header className={styles.head}>
+        <h1>{t('Progress.Progress')}</h1>
+        <CharacterSelect
+          stores={stores}
+          selectedStore={selectedStore}
+          onCharacterChanged={setSelectedStoreId}
+        />
+      </header>
+      <motion.div className="horizontal-swipable" onPanEnd={handleSwipe}>
+        <ErrorBoundary name="ThisWeek">
+          <ThisWeek store={selectedStore} profileInfo={profileInfo} buckets={buckets} />
+        </ErrorBoundary>
+        <div className={clsx(styles.progress, styles.rest)}>
+          <h2 className={styles.restTitle}>Everything else</h2>
           <section id="ranks">
-            <CollapsibleTitle title={t('Progress.CrucibleRank')} sectionId="profile-ranks">
+            <CollapsibleTitle
+              defaultCollapsed
+              title={t('Progress.CrucibleRank')}
+              sectionId="profile-ranks"
+            >
               <div className="progress-row">
                 <Ranks profileInfo={profileInfo}>
                   <WellRestedPerkIcon profileInfo={profileInfo} />
@@ -182,7 +149,11 @@ export default function Progress({ account }: { account: DestinyAccount }) {
           </section>
 
           <section id="trackedTriumphs">
-            <CollapsibleTitle title={t('Progress.TrackedTriumphs')} sectionId="trackedTriumphs">
+            <CollapsibleTitle
+              defaultCollapsed
+              title={t('Progress.TrackedTriumphs')}
+              sectionId="trackedTriumphs"
+            >
               <div className="progress-row">
                 <TrackedTriumphs searchQuery={searchQuery} />
               </div>
@@ -192,6 +163,7 @@ export default function Progress({ account }: { account: DestinyAccount }) {
           {eventCard && (
             <section id="event">
               <CollapsibleTitle
+                defaultCollapsed
                 title={eventCard.displayProperties.name || t('Progress.SeasonalHub')}
                 sectionId="event"
               >
@@ -204,9 +176,13 @@ export default function Progress({ account }: { account: DestinyAccount }) {
 
           {objectivesNodeHash !== undefined && (
             <section id="objectives">
-              <CollapsibleTitle title={t('Progress.Objectives')} sectionId="objectives">
+              <CollapsibleTitle
+                defaultCollapsed
+                title={t('Progress.Objectives')}
+                sectionId="objectives"
+              >
                 <div className="progress-row">
-                  <h2>{t('Progress.DailyObjectives')}</h2>
+                  <h3>{t('Progress.DailyObjectives')}</h3>
                   <PresentationNodeChallenges
                     rootNodeHash={objectivesNodeHash}
                     store={selectedStore}
@@ -217,7 +193,7 @@ export default function Progress({ account }: { account: DestinyAccount }) {
                   />
                 </div>
                 <div className="progress-row">
-                  <h2>{t('Progress.WeeklyObjectives')}</h2>
+                  <h3>{t('Progress.WeeklyObjectives')}</h3>
                   <PresentationNodeChallenges
                     rootNodeHash={objectivesNodeHash}
                     store={selectedStore}
@@ -232,7 +208,11 @@ export default function Progress({ account }: { account: DestinyAccount }) {
           )}
 
           <section id="milestones">
-            <CollapsibleTitle title={t('Progress.Milestones')} sectionId="milestones">
+            <CollapsibleTitle
+              defaultCollapsed
+              title={t('Progress.Milestones')}
+              sectionId="milestones"
+            >
               <div className="progress-row">
                 <Milestones buckets={buckets} profileInfo={profileInfo} store={selectedStore} />
               </div>
@@ -265,7 +245,7 @@ export default function Progress({ account }: { account: DestinyAccount }) {
 
           {raidNode && (
             <section id="raids">
-              <CollapsibleTitle title={raidTitle} sectionId="raids">
+              <CollapsibleTitle defaultCollapsed title={raidTitle} sectionId="raids">
                 <div className="progress-row">
                   <Raids store={selectedStore} profileInfo={profileInfo} />
                 </div>
@@ -275,15 +255,15 @@ export default function Progress({ account }: { account: DestinyAccount }) {
 
           {dungeonNode && hasCharacterActivities && (
             <section id="dungeons">
-              <CollapsibleTitle title={dungeonTitle} sectionId="dungeons">
+              <CollapsibleTitle defaultCollapsed title={dungeonTitle} sectionId="dungeons">
                 <div className="progress-row">
                   <Dungeons store={selectedStore} profileInfo={profileInfo} />
                 </div>
               </CollapsibleTitle>
             </section>
           )}
-        </motion.div>
-      </PageWithMenu.Contents>
-    </PageWithMenu>
+        </div>
+      </motion.div>
+    </div>
   );
 }

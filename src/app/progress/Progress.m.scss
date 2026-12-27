@@ -1,18 +1,58 @@
 @use '../variables.scss' as *;
 
-.progress {
-  --item-size: 50px;
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
+.page {
+  max-width: 1240px;
+  padding: 24px clamp(12px, 2.5vw, 28px) !important;
+  font-size: max(15px, var(--text));
+  line-height: 1.5;
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font: 700 36px/1.1 $head;
+  }
 
   h2 {
-    margin-top: 1.5em !important;
-    margin-bottom: 1em;
-    font-size: var(--text);
+    margin: 0 0 10px;
+    font-size: 22px;
+  }
+
+  h3 {
+    margin: 14px 0 8px;
+    font-size: 18px;
+  }
+
+  section {
+    margin-top: 26px;
   }
 }
 
-.menuLinks {
-  // Give some space between the character selector and the links
-  margin-top: 16px;
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+
+  // The characters beside each other, not a list
+  > div {
+    flex-flow: row wrap;
+  }
+}
+
+.progress {
+  --item-size: 50px;
+}
+
+.page .rest section {
+  margin-top: 8px;
+}
+
+.page .restTitle {
+  margin-top: 32px;
 }
 
 :global(#ranks) {

@@ -39,7 +39,9 @@ export default function Pursuit({
     firstObjective &&
     firstObjectiveDef &&
     isBooleanObjective(firstObjectiveDef, firstObjective.progress, firstObjective.completionValue);
-  const showObjectiveDetail = objectives.length === 1 && !isBoolean;
+  // Long numbers don't fit under the picture, so those show as a percentage
+  const showObjectiveDetail =
+    objectives.length === 1 && !isBoolean && (firstObjective?.completionValue ?? 0) < 10_000;
 
   const showObjectiveProgress = objectives.length > 1 || (objectives.length === 1 && !isBoolean);
 

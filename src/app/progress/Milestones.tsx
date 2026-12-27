@@ -26,12 +26,15 @@ export default function Milestones({
   store,
   buckets,
   weeklyOnly,
+  empty = null,
 }: {
   store: DimStore;
   profileInfo: DestinyProfileResponse;
   buckets: InventoryBuckets;
   /** Leave out old story prompts, which never expire */
   weeklyOnly?: boolean;
+  /** What to show when nothing is left */
+  empty?: React.ReactNode;
 }) {
   const defs = useD2Definitions()!;
   const profileMilestones = milestonesForProfile(defs, profileInfo, store.id);
@@ -44,6 +47,9 @@ export default function Milestones({
     .filter((m) => !weeklyOnly || m.endDate)
     .flatMap((milestone) => milestoneToItems(milestone, defs, buckets, store));
 
+  if (!milestoneItems.length) {
+    return empty;
+  }
   const milestonesByPower = Map.groupBy(milestoneItems, (m) => {
     for (const reward of m.pursuit?.rewards ?? []) {
       const [powerBonus] = getEngramPowerBonus(reward.itemHash, dropPower, m.hash);
@@ -57,11 +63,11 @@ export default function Milestones({
     <>
       {[...milestonesByPower.keys()].sort(sortPowerBonus).map((powerBonus) => (
         <div key={powerBonus ?? -1}>
-          <h2>
+          <h3>
             {powerBonus === undefined
               ? t('Progress.PowerBonusHeaderUndefined')
               : t('Progress.PowerBonusHeader', { powerBonus })}
-          </h2>
+          </h3>
           <PursuitGrid>
             {milestonesByPower
               .get(powerBonus)!

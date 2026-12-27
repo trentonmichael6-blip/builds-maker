@@ -55,6 +55,7 @@ export default function SeasonalChallenges({
       <CollapsibleTitle
         title={seasonalChallengesPresentationNode.displayProperties.name}
         sectionId="seasonal-challenges"
+        defaultCollapsed
       >
         <PursuitsGroup
           defs={itemCreationContext.defs}

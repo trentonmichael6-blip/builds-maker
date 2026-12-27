@@ -1,10 +1,10 @@
-import { collapsedSelector } from 'app/dim-api/selectors';
+import { settingSelector } from 'app/dim-api/selectors';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import clsx from 'clsx';
 import { AnimatePresence, Transition, Variants, motion } from 'motion/react';
 import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { toggleCollapsedSection } from '../settings/actions';
+import { setSettingAction } from '../settings/actions';
 import { AppIcon, collapseIcon } from '../shell/icons';
 import * as styles from './CollapsibleTitle.m.scss';
 import ErrorBoundary from './ErrorBoundary';
@@ -90,13 +90,15 @@ export default function CollapsibleTitle({
   className?: string;
 }) {
   const dispatch = useThunkDispatch();
-  const collapsedSetting = useSelector(collapsedSelector(sectionId));
+  const sections = useSelector(settingSelector('collapsedSections'));
+  const collapsedSetting = sections[sectionId];
   const collapsed =
     Boolean(disabled) || (!forceOpen && (collapsedSetting ?? Boolean(defaultCollapsed)));
 
   const toggle = useCallback(
-    () => dispatch(toggleCollapsedSection(sectionId)),
-    [dispatch, sectionId],
+    // Says which way, so a section that starts closed opens on the first press
+    () => dispatch(setSettingAction('collapsedSections', { ...sections, [sectionId]: !collapsed })),
+    [dispatch, sectionId, sections, collapsed],
   );
 
   const id = useId();

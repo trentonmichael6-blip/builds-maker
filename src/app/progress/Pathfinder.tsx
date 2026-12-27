@@ -58,7 +58,7 @@ export default function Pathfinder({
 
   return (
     <section id={id} className="pathfinder">
-      <CollapsibleTitle title={name} sectionId={id}>
+      <CollapsibleTitle defaultCollapsed title={name} sectionId={id}>
         <div className={styles.pathfinderTree}>
           {pursuitGroups.map((pursuits) => (
             <div key={pursuits.length} className={styles.pathfinderRow}>
