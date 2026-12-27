@@ -63,7 +63,7 @@ after(async () => {
 });
 
 test('an http page moves to the same https address for good', async () => {
-  for (const path of ['/', '/all-builds', '/b/abc?x=1&y=%20z', '/pvp/hunter', '/sitemap.xml']) {
+  for (const path of ['/', '/all-builds', '/all-builds?page=2', '/pvp/hunter', '/sitemap.xml']) {
     for (const method of ['GET', 'HEAD']) {
       const r = await ask(`http://api.test${path}`, { method });
       assert.equal(r.status, 301, path);

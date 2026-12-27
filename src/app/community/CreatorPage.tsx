@@ -178,7 +178,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
               Subscribe
             </ExternalLink>
           ) : (
-            person.youtube && (
+            person.youtube?.startsWith('https://') && (
               <ExternalLink className="dim-button" href={person.youtube}>
                 YouTube channel
               </ExternalLink>

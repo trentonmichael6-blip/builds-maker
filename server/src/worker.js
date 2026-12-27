@@ -49,7 +49,7 @@ import {
 } from './notify.js';
 import { forgetOverlay, overlay } from './overlay.js';
 import { changesPages, publicChanged } from './public/data.js';
-import { isPage, publicPage } from './public/index.js';
+import { publicPage, publicVisit } from './public/index.js';
 import { forgetPreviews, forgetPreviewsPerson } from './public/previews.js';
 import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
@@ -1204,7 +1204,7 @@ async function answer(req, env) {
 export default {
   async fetch(req, env) {
     return (
-      refuseHttp(req, isPage(req.method, new URL(req.url).pathname)) ??
+      refuseHttp(req, publicVisit(req, new URL(req.url))) ??
       stayOnHttps(req, await answer(req, env))
     );
   },

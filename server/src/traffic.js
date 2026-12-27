@@ -124,8 +124,11 @@ const ownChannel = (html) =>
 
 /** A channel link in any normal form. Gives the parts we use, never the text itself. */
 export function readChannelLink(raw) {
+  if (!raw.startsWith('https://')) {
+    return undefined;
+  }
   const m =
-    /^(?:https?:\/\/)?(?:(?:www|m)\.)?(?:youtube\.com\/)?(?:(@[\p{L}\p{N}][\p{L}\p{N}._·-]{1,59})|channel\/(UC[\w-]{22})|c\/([\p{L}\p{N}_-]{1,60}))(?:[/?#].*)?$/u.exec(
+    /^https:\/\/(?:(?:www|m)\.)?youtube\.com\/(?:(@[\p{L}\p{N}][\p{L}\p{N}._·-]{1,59})|channel\/(UC[\w-]{22})|c\/([\p{L}\p{N}_-]{1,60}))(?:[/?#].*)?$/u.exec(
       decodeLink(raw),
     );
   if (!m) {
@@ -148,8 +151,11 @@ export function readVideoLink(raw) {
   if (VIDEO.test(raw)) {
     return { id: raw, tall: 0 };
   }
+  if (!raw.startsWith('https://')) {
+    return undefined;
+  }
   const m =
-    /^(?:https?:\/\/)?(?:(?:www|m)\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|(shorts)\/|live\/|embed\/))([\w-]{11})(?![\w-])/.exec(
+    /^https:\/\/(?:(?:www|m)\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|(shorts)\/|live\/|embed\/))([\w-]{11})(?![\w-])/.exec(
       raw,
     );
   return m ? { id: m[2], tall: m[1] ? 1 : 0 } : undefined;
@@ -376,7 +382,7 @@ async function videosOf(ctx, user) {
     out: {
       channel: row.channel ? { id: row.channel } : null,
       videos: list.results.map((v) => videoOut(v, mine)),
-      links: JSON.parse(row.links ?? '[]'),
+      links: JSON.parse(row.links ?? '[]').filter((link) => link.url?.startsWith('https://')),
       owner: row.id === env.ADMIN_ID,
     },
   };

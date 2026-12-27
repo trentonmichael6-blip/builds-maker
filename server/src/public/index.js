@@ -54,6 +54,26 @@ const FILES = new Set([
   '/BingSiteAuth.xml',
 ]);
 
+// Only anonymous public navigation may be repeated over HTTPS.
+export function publicVisit(req, url) {
+  const path = url.pathname;
+  return (
+    (FILES.has(path) ||
+      /^\/google[\da-f]{8,32}\.html$/.test(path) ||
+      (PAGES.test(path) && /^\/[\w/-]*(?:\.jpg)?$/.test(path))) &&
+    ['GET', 'HEAD'].includes(req.method) &&
+    !req.body &&
+    !url.username &&
+    !url.password &&
+    (!url.search || (path === '/all-builds' && /^\?page=\d{1,8}$/.test(url.search))) &&
+    ![...req.headers.keys()].some((key) =>
+      /authorization|cookie|token|secret|session|api[-_]?key|credential|password|signature|^content-(length|type)|^transfer-encoding/i.test(
+        key,
+      ),
+    )
+  );
+}
+
 let styleHash;
 const hashOfStyle = async () => {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CSS));
@@ -173,7 +193,7 @@ export async function publicPage(req, env) {
   styleHash ??= await hashOfStyle();
   const type = 'text/html; charset=utf-8';
   const secure = {
-    'Content-Security-Policy': `default-src 'none'; img-src 'self' https://www.bungie.net https://i.ytimg.com; font-src 'self'; style-src '${styleHash}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    'Content-Security-Policy': `upgrade-insecure-requests; default-src 'none'; img-src 'self' https://www.bungie.net https://i.ytimg.com; font-src 'self'; style-src '${styleHash}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   };
   let out;
   try {

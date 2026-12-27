@@ -15,15 +15,18 @@ export const HSTS = 'max-age=300';
 const isLocal = (url) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
 
 /** The answer to a plain http request, or undefined when the request is fine. */
-export function refuseHttp(req, isPage) {
+export function refuseHttp(req, publicVisit) {
   const url = new URL(req.url);
   if (url.protocol === 'https:' || isLocal(url)) {
     return undefined;
   }
-  if (isPage && !req.headers.has('Authorization')) {
+  if (publicVisit) {
     return new Response(null, {
       status: 301,
-      headers: { Location: `https://${url.hostname}${url.pathname}${url.search}` },
+      headers: {
+        'Cache-Control': 'no-store',
+        Location: `https://${url.hostname}${url.pathname}${url.search}`,
+      },
     });
   }
   return new Response(JSON.stringify({ error: 'This only works over https://.' }), {

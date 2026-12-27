@@ -7,6 +7,11 @@ import fs from 'node:fs';
 import { FLAGS, PAINTER, painterParts } from './painter/parts.mjs';
 
 const env = process.env;
+for (const value of [env.SITE_URL, env.PUBLIC_URL, ...(env.SITE_ORIGIN ?? '').split(',')]) {
+  if (value && new URL(value).protocol !== 'https:') {
+    throw new Error('Production site addresses must use HTTPS.');
+  }
+}
 const NAME = 'builds-maker-api';
 const base = `${env.CLOUDFLARE_API_BASE ?? 'https://api.cloudflare.com/client/v4'}/accounts/${env.CLOUDFLARE_ACCOUNT_ID.trim()}`;
 const here = new URL('.', import.meta.url);
