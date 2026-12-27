@@ -88,7 +88,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: var(--tap);
   padding: 0 14px;
   color: #fff;
   font-size: 14px;

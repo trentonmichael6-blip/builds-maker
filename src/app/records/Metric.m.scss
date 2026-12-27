@@ -38,7 +38,7 @@
 }
 
 .goal {
-  font-size: 11px;
+  font-size: var(--text);
   font-weight: normal;
   color: var(--theme-text-secondary);
   text-align: right;

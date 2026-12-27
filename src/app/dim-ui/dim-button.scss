@@ -12,29 +12,22 @@
 @layer base {
   .dim-button {
     cursor: pointer;
-    padding: 4px 10px;
-    min-height: 26px;
+    padding: 6px 14px;
+    min-height: var(--tap);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 6px;
     background-color: var(--theme-button-bg);
     color: var(--theme-button-txt);
-    font-size: 12px;
-    line-height: calc(16 / 12);
+    font-size: var(--text);
+    line-height: 1.3;
     font-family: 'Open Sans', sans-serif, 'Destiny Symbols';
     text-shadow: 1px 1px 3px rgb(0, 0, 0, 0.25);
     border: 1px solid transparent;
     box-sizing: border-box;
     text-align: center;
-
-    // Slightly bigger hit targets on mobile
-    @include phone-portrait {
-      font-size: 14px;
-      line-height: calc(18 / 14);
-      padding: 8px 16px;
-    }
 
     @include interactive($hover: true, $active: true, $selectedClass: '.selected') {
       background-color: var(--theme-accent-primary) !important;
@@ -108,7 +101,9 @@
   }
 
   .dim-button-primary {
-    background-color: var(--theme-button-bg-primary);
-    font-weight: bold;
+    background-color: var(--theme-accent-primary);
+    color: var(--theme-text-invert);
+    font-weight: 700;
+    text-shadow: none;
   }
 }

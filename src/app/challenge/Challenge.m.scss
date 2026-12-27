@@ -59,7 +59,7 @@ $line: #46535f;
   :global(.dim-button) {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 6px 14px;
     font-size: 14px;
   }

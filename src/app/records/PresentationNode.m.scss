@@ -55,7 +55,7 @@ h3.completed {
 /* Styles for PresentationNodeProgress */
 .nodeProgress {
   text-align: right;
-  font-size: 12px;
+  font-size: var(--text);
   text-transform: none;
   letter-spacing: 0;
 }
@@ -85,7 +85,7 @@ h3.completed {
   }
 
   .gildedNum {
-    font-size: 10px;
+    font-size: var(--text);
     font-style: normal;
     margin-left: 1px;
     vertical-align: super;

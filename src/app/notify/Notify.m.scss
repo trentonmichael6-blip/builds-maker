@@ -53,7 +53,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   }
 
   :global(.dim-button) {
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 6px 14px;
     font-size: 14px;
   }
@@ -65,7 +65,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  min-height: 40px;
+  min-height: var(--tap);
   margin-bottom: 14px;
 }
 
@@ -142,7 +142,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     display: flex;
     gap: 10px;
     align-items: center;
-    min-height: 40px;
+    min-height: var(--tap);
     cursor: pointer;
   }
 

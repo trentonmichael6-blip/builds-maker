@@ -2,6 +2,7 @@
   composes: horizontal from './SettingsPage.m.scss';
 
   > select {
-    max-width: 60%;
+    flex: 0 1 auto;
+    max-width: 100%;
   }
 }

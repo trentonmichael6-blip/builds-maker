@@ -10,7 +10,7 @@
 .menu {
   background: var(--theme-dropdown-menu-bg);
   color: var(--theme-text);
-  font-size: 12px;
+  font-size: var(--text);
   z-index: 100;
   position: absolute;
   &.open {
@@ -37,7 +37,7 @@
     width: 16px;
     text-align: center;
     margin-right: 4px;
-    font-size: 12px !important;
+    font-size: var(--text) !important;
     height: 12px;
   }
 }

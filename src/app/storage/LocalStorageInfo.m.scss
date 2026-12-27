@@ -2,9 +2,8 @@
 
 .warningBlock {
   color: var(--theme-text);
-  background: $red;
-  padding: 0.5em 1em;
-  display: inline-block;
+  padding: 4px 12px;
+  border-left: 3px solid var(--theme-accent-secondary);
 }
 
 .gauge {

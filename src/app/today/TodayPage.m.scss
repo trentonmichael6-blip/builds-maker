@@ -178,7 +178,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 12px;
     align-items: center;
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 4px 12px;
     background: #1e2730;
   }

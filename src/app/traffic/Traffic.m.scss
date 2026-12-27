@@ -108,7 +108,7 @@ button.thumb {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  min-height: 40px;
+  min-height: var(--tap);
 }
 
 .primary {
@@ -122,7 +122,7 @@ button.thumb {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: var(--tap);
   padding: 6px 14px;
   font-size: 14px;
 }
@@ -327,7 +327,7 @@ button.thumb {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 6px 14px;
     font-size: 14px;
   }

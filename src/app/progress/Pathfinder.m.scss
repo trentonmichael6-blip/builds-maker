@@ -75,7 +75,7 @@
       width: auto !important;
     }
     :global(.milestone-name) {
-      font-size: 12px !important;
+      font-size: var(--text) !important;
     }
     :global(.milestone-description) {
       display: none;

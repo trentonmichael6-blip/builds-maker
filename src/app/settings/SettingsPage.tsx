@@ -1,15 +1,17 @@
 import { OrnamentDisplay, VaultWeaponGroupingStyle } from '@destinyitemmanager/dim-api-types';
+import MenuAccounts from 'app/accounts/MenuAccounts';
 import { currentAccountSelector, hasD1AccountSelector } from 'app/accounts/selectors';
 import { clarityDiscordLinkDirect, clarityLinkDirect } from 'app/clarity/about';
 import { settingsSelector } from 'app/dim-api/selectors';
 import ExternalLink from 'app/dim-ui/ExternalLink';
-import PageWithMenu from 'app/dim-ui/PageWithMenu';
+import { Empty } from 'app/dim-ui/State';
 import TranslatedText from 'app/dim-ui/TranslatedText';
 import { t } from 'app/i18next-t';
 import TagIcon from 'app/inventory/TagIcon';
 import { itemTagList } from 'app/inventory/dim-item-info';
 import { allItemsSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
+import { accountRoute } from 'app/routes';
 import WishListSettings from 'app/settings/WishListSettings';
 import { useIsPhonePortrait } from 'app/shell/selectors';
 import SoundSettings from 'app/sounds/SoundSettings';
@@ -20,17 +22,18 @@ import { SyncSettings } from 'app/sync/Sync';
 import { clearAppBadge } from 'app/utils/app-badge';
 import { compact } from 'app/utils/collections';
 import { compareByIndex } from 'app/utils/comparators';
+import { noop } from 'app/utils/functions';
 import { usePageTitle } from 'app/utils/hooks';
 import { errorLog } from 'app/utils/log';
 import { useMaxParallelCores } from 'app/utils/parallel-cores';
+import clsx from 'clsx';
 import { range } from 'es-toolkit';
-import React from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import ErrorBoundary from '../dim-ui/ErrorBoundary';
 import '../inventory-page/StoreBucket.scss';
 import InventoryItem from '../inventory/InventoryItem';
-import { AppIcon, lockIcon, unlockedIcon } from '../shell/icons';
 import CharacterOrderEditor from './CharacterOrderEditor';
 import Checkbox from './Checkbox';
 import { CustomStatsSettings } from './CustomStatsSettings';
@@ -62,6 +65,36 @@ const themeOptions = mapToOptions({
   throneworld: 'Throne World',
   vexnet: 'Vex Network',
 });
+
+const groups = {
+  account: 'Account',
+  look: 'Look',
+  inventory: 'Inventory',
+  notifications: 'Notifications',
+  privacy: 'Privacy and data',
+  advanced: 'Advanced',
+};
+type Group = keyof typeof groups;
+/** Old links to a part of the page still open the right group */
+const parts: { [id: string]: Group | undefined } = {
+  sync: 'account',
+  appearance: 'look',
+  items: 'look',
+  sounds: 'look',
+  inventory: 'inventory',
+  wishlist: 'inventory',
+  storage: 'privacy',
+  spreadsheets: 'privacy',
+  'stream-deck': 'advanced',
+  troubleshooting: 'advanced',
+};
+interface Item {
+  group: Group;
+  words: string;
+  node: React.ReactNode;
+  /** Rarely used, so it waits under More */
+  more: boolean;
+}
 
 // Old ornament setting; keeping these strings from being culled
 // t('Settings.OrnamentDisplayExplanationHide')
@@ -224,11 +257,6 @@ export default function SettingsPage() {
     value: count,
     name: t('Settings.SpacesSize', { count }),
   }));
-  const vaultColOptions = range(5, 21).map((num) => ({
-    value: num,
-    name: t('Settings.ColumnSize', { num }),
-  }));
-  vaultColOptions.unshift({ value: 999, name: t('Settings.ColumnSizeAuto') });
 
   const sortSettings = useSelector(itemSortSettingsSelector);
 
@@ -241,413 +269,467 @@ export default function SettingsPage() {
     }))
     .sort(compareByIndex(sortSettings.sortOrder, (o) => o.id));
 
-  const menuItems = compact([
-    { id: 'appearance', title: t('Settings.Appearance') },
-    { id: 'inventory', title: t('Settings.Inventory') },
-    { id: 'items', title: t('Settings.Items') },
-    { id: 'sounds', title: 'Sounds' },
-    $featureFlags.wishLists ? { id: 'wishlist', title: t('WishListRoll.Header') } : undefined,
-    { id: 'sync', title: 'Sync' },
-    { id: 'storage', title: 'Backups' },
-    { id: 'spreadsheets', title: t('Settings.Data') },
-    $featureFlags.elgatoStreamDeck && !isPhonePortrait
-      ? { id: 'stream-deck', title: 'Elgato Stream Deck' }
-      : undefined,
-    { id: 'troubleshooting', title: t('Settings.Troubleshooting') },
+  const card = (
+    group: Group,
+    words: string,
+    help: React.ReactNode,
+    node: React.ReactNode,
+    more = false,
+  ): Item => ({
+    group,
+    words,
+    more,
+    node: (
+      <div className={styles.setting}>
+        {node}
+        {Boolean(help) && <div className={styles.fineprint}>{help}</div>}
+      </div>
+    ),
+  });
+  /** A part with its own heading, made elsewhere */
+  const part = (group: Group, words: string, node: React.ReactNode, more = false): Item => ({
+    group,
+    words,
+    node,
+    more,
+  });
+  const check = (name: keyof Settings & string, label: string, change = onCheckChange) => (
+    <Checkbox label={label} name={name} value={Boolean(settings[name])} onChange={change} />
+  );
+  const orders = [
+    ['mostRecent', t('Settings.CharacterOrderRecent')],
+    ['mostRecentReverse', t('Settings.CharacterOrderReversed')],
+    ['fixed', t('Settings.CharacterOrderFixed')],
+    ['custom', t('Settings.SortCustom')],
+  ];
+  const examples = [
+    exampleWeapon && { item: exampleWeapon, tag: 'keep' as const, wishlistRoll: godRoll },
+    exampleWeaponMasterworked && {
+      item: exampleWeaponMasterworked,
+      tag: 'favorite' as const,
+      wishlistRoll: godRoll,
+    },
+    exampleArmor && { item: exampleArmor },
+    exampleOrnament && { item: exampleOrnament },
+    exampleArchivedArmor && {
+      item: exampleArchivedArmor,
+      tag: 'archive' as const,
+      searchHidden: true,
+    },
+  ].filter((e) => e !== undefined);
+
+  // The words are what the search looks through, with other names people use
+  const items: Item[] = compact([
+    part(
+      'account',
+      'account sign out log out switch platform bungie',
+      <div className={styles.setting}>
+        {currentAccount ? (
+          <MenuAccounts closeDropdown={noop} />
+        ) : (
+          <p>
+            <Link to="/login">Sign in with Bungie</Link> to see your own gear.
+          </p>
+        )}
+      </div>,
+    ),
+    part('account', 'sync save devices phone computer', <SyncSettings />),
+
+    card(
+      'look',
+      'language translate',
+      'The language of Destiny names and most of the site.',
+      <LanguageSetting />,
+    ),
+    card(
+      'look',
+      'theme color dark background',
+      'The colors around your gear.',
+      <Select
+        label={t('Settings.Theme')}
+        name="theme"
+        value={settings.theme}
+        options={themeOptions}
+        onChange={changeTheme}
+      />,
+    ),
+    card(
+      'look',
+      'icons example columns items per row wide size',
+      isPhonePortrait ? t('Settings.InventoryColumnsMobileLine2') : 'More per row makes it wider.',
+      <>
+        {examples.length > 0 && (
+          <div className="sub-bucket">
+            {examples.map((e) => (
+              <InventoryItem key={e.item.index} {...e} autoLockTagged={settings.autoLockTagged} />
+            ))}
+          </div>
+        )}
+        {isPhonePortrait ? (
+          <Select
+            label={t('Settings.InventoryColumnsMobile')}
+            name="charColMobile"
+            value={settings.charColMobile}
+            options={charColOptions}
+            onChange={onChangeNumeric}
+          />
+        ) : (
+          <Select
+            label={t('Settings.InventoryColumns')}
+            name="charCol"
+            value={settings.charCol}
+            options={charColOptions}
+            onChange={onChangeNumeric}
+          />
+        )}
+      </>,
+    ),
+    !isPhonePortrait &&
+      card(
+        'look',
+        'icon size bigger smaller items',
+        '50 looks the sharpest.',
+        <div className={styles.itemSize}>
+          <label htmlFor="itemSize">{t('Settings.SizeItem')}</label>
+          <input
+            id="itemSize"
+            value={settings.itemSize}
+            type="range"
+            min="48"
+            max="66"
+            name="itemSize"
+            onChange={onChangeNumeric}
+          />
+          {Math.max(48, settings.itemSize)}
+          <button type="button" className="dim-button" onClick={resetItemSize}>
+            {t('Settings.ResetToDefault')}
+          </button>
+        </div>,
+      ),
+    card(
+      'look',
+      'ornaments skins icons',
+      settings.ornamentDisplay === OrnamentDisplay.All
+        ? 'Hover over armor, or hold it on a phone, to see it without the ornament.'
+        : 'Icons show the plain gear.',
+      <Checkbox
+        label={t('Settings.OrnamentDisplay')}
+        name="ornamentDisplay"
+        value={settings.ornamentDisplay === OrnamentDisplay.All}
+        onChange={(checked, name) =>
+          setSetting(name, checked ? OrnamentDisplay.All : OrnamentDisplay.None)
+        }
+      />,
+    ),
+    part('look', 'sounds audio volume mute noise', <SoundSettings />),
+
+    card(
+      'inventory',
+      'single character hide other characters',
+      'Your other characters go away, and gear this one can use shows up in the vault.',
+      check('singleCharacter', t('Settings.SingleCharacter')),
+    ),
+    !settings.singleCharacter &&
+      card(
+        'inventory',
+        'character order sort titan hunter warlock first',
+        'Which character comes first.',
+        <>
+          <span id="character-order">{t('Settings.CharacterOrder')}</span>
+          <ul className={styles.radioOptions} aria-labelledby="character-order">
+            {orders.map(([value, name]) => (
+              <li key={value}>
+                <label>
+                  <input
+                    type="radio"
+                    name="characterOrder"
+                    checked={settings.characterOrder === value}
+                    value={value}
+                    onChange={onChange}
+                  />
+                  <span>{name}</span>
+                </label>
+              </li>
+            ))}
+            {settings.characterOrder === 'custom' && (
+              <CharacterOrderEditor onSortOrderChanged={characterSortOrderChanged} />
+            )}
+          </ul>
+        </>,
+      ),
+    card(
+      'inventory',
+      'lock unlock tags favorite keep archive junk infuse automatic',
+      <>
+        <TagIcon tag="favorite" /> <TagIcon tag="keep" /> <TagIcon tag="archive" /> get locked.{' '}
+        <TagIcon tag="junk" /> <TagIcon tag="infuse" /> get unlocked. Crafted guns stay unlocked so
+        you can reshape them.
+      </>,
+      check('autoLockTagged', t('Settings.AutoLockTagged')),
+    ),
+    $featureFlags.wishLists &&
+      part(
+        'inventory',
+        'good rolls god roll wish list wishlist voltron thumbs up',
+        <WishListSettings />,
+      ),
+    card(
+      'inventory',
+      'sort order gear power name rarity',
+      'Drag to change what counts first. Search is:dupe to find gear you have twice.',
+      <>
+        <span>{t('Settings.SetSort')}</span>
+        <SortOrderEditor order={itemSortCustom} onSortOrderChanged={itemSortOrderChanged} />
+      </>,
+      true,
+    ),
+    card(
+      'inventory',
+      'vault group weapons type rarity ammo element rows',
+      'Keeps similar guns together in the vault.',
+      <>
+        <Select
+          label={t('Settings.SetVaultWeaponGrouping')}
+          name="vaultWeaponGrouping"
+          value={settings.vaultWeaponGrouping}
+          options={vaultWeaponGroupingOptions}
+          onChange={changeVaultWeaponGrouping}
+        />
+        {settings.vaultWeaponGrouping && (
+          <Checkbox
+            label={t('Settings.VaultWeaponGroupingStyle')}
+            name="vaultWeaponGroupingStyle"
+            value={settings.vaultWeaponGroupingStyle !== VaultWeaponGroupingStyle.Inline}
+            onChange={(checked, setting) =>
+              setSetting(
+                setting,
+                checked ? VaultWeaponGroupingStyle.Lines : VaultWeaponGroupingStyle.Inline,
+              )
+            }
+          />
+        )}
+      </>,
+      true,
+    ),
+    card(
+      'inventory',
+      'vault armor class rows',
+      'Hunter, Titan and Warlock armor each get their own row.',
+      <Checkbox
+        label={t('Settings.VaultArmorGroupingStyle')}
+        name="vaultArmorGroupingStyle"
+        value={settings.vaultArmorGroupingStyle !== VaultWeaponGroupingStyle.Inline}
+        onChange={(checked, setting) =>
+          setSetting(
+            setting,
+            checked ? VaultWeaponGroupingStyle.Lines : VaultWeaponGroupingStyle.Inline,
+          )
+        }
+      />,
+      true,
+    ),
+    card(
+      'inventory',
+      'vault below under equipped classic layout',
+      'Only changes the classic layout, where the vault is a column.',
+      check('vaultBelow', t('Settings.VaultUnder')),
+      true,
+    ),
+    card(
+      'inventory',
+      'postmaster collect button hide',
+      'You can still move things out one at a time.',
+      check('hidePullFromPostmaster', t('Settings.HidePullFromPostmaster')),
+      true,
+    ),
+    card(
+      'inventory',
+      'farming mode free slots space empty',
+      'Farming Mode moves gear to your vault so new drops have room.',
+      <Select
+        label={t('Settings.InventoryNumberOfSpacesToClear')}
+        name="inventoryClearSpaces"
+        value={settings.inventoryClearSpaces}
+        options={numberOfSpacesOptions}
+        onChange={onChangeNumeric}
+      />,
+      true,
+    ),
+    $featureFlags.clarityDescriptions &&
+      card(
+        'inventory',
+        'perk descriptions clarity community numbers',
+        <TranslatedText
+          text={t('Views.About.CommunityInsight')}
+          values={{
+            clarityLink: <ExternalLink href={clarityLinkDirect}>Clarity</ExternalLink>,
+            clarityDiscordLink: (
+              <ExternalLink href={clarityDiscordLinkDirect}>Clarity Discord Server</ExternalLink>
+            ),
+          }}
+        />,
+        <Select
+          label={t('Settings.CommunityData')}
+          name="descriptionsToDisplay"
+          value={settings.descriptionsToDisplay}
+          options={descriptionDisplayOptions}
+          onChange={changeDescriptionDisplay}
+        />,
+        true,
+      ),
+    card('inventory', 'custom stat total armor weights', '', <CustomStatsSettings />, true),
+
+    card(
+      'notifications',
+      'notifications comments replies followers bell',
+      'Comments, replies, new followers and the weekly challenge.',
+      <div className={styles.horizontal}>
+        <span>What the bell tells you about</span>
+        <Link
+          className="dim-button"
+          to={currentAccount ? `${accountRoute(currentAccount)}/notifications` : '/login'}
+        >
+          Choose
+        </Link>
+      </div>,
+    ),
+    card(
+      'notifications',
+      'postmaster badge app icon count',
+      t('Settings.BadgePostmasterExplanation'),
+      check('badgePostmaster', t('Settings.BadgePostmaster'), onBadgePostmasterChanged),
+    ),
+
+    card(
+      'privacy',
+      'cookies youtube videos privacy consent',
+      'Says if YouTube videos can load on their own.',
+      <div className={styles.horizontal}>
+        <span>Cookies and videos</span>
+        <Link className="dim-button" to="/cookies">
+          Change
+        </Link>
+      </div>,
+    ),
+    card(
+      'privacy',
+      'download delete my data account erase privacy',
+      'One file with everything we have about you, or a button to erase it.',
+      <div className={styles.horizontal}>
+        <span>Download or delete all your data</span>
+        <Link className="dim-button" to="/privacy#your-data">
+          Open
+        </Link>
+      </div>,
+    ),
+    part(
+      'privacy',
+      'backup restore import export storage search history loadouts tags',
+      <ErrorBoundary name="StorageSettings">
+        <DimApiSettings />
+      </ErrorBoundary>,
+    ),
+    part('privacy', 'spreadsheet csv excel export import tags notes', <Spreadsheets />),
+
+    card(
+      'advanced',
+      'processor cores cpu speed performance optimizer slow',
+      'More cores find armor sets faster, but the rest of your computer gets slower meanwhile.',
+      <div className={styles.itemSize}>
+        <label htmlFor="maxParallelCores">{t('Settings.MaxParallelCores')}</label>
+        <input
+          id="maxParallelCores"
+          value={maxParallelCores}
+          type="range"
+          min="1"
+          max={navigator.hardwareConcurrency || 4}
+          name="maxParallelCores"
+          onChange={onMaxParallelCoresChanged}
+        />
+        {maxParallelCores}
+      </div>,
+    ),
+    hasD1Account &&
+      card(
+        'advanced',
+        'destiny 1 armor quality',
+        'Shows how good the stats on Destiny 1 armor are.',
+        check('itemQuality', t('Settings.EnableAdvancedStats')),
+      ),
+    $featureFlags.elgatoStreamDeck &&
+      !isPhonePortrait &&
+      part('advanced', 'elgato stream deck buttons plugin', <StreamDeckSettings />),
+    currentAccount?.destinyVersion === 2 &&
+      card(
+        'advanced',
+        'troubleshooting profile raw data debug help',
+        'Only needed when someone helping you with a problem asks for it.',
+        <TroubleshootingSettings />,
+      ),
   ]);
 
+  const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  const asked = params.get('group') ?? parts[hash.slice(1)] ?? '';
+  const group = asked in groups ? (asked as Group) : 'account';
+  const [q, setQ] = useState('');
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = items.filter((i) =>
+    words.every((w) => `${i.words} ${groups[i.group]}`.toLowerCase().includes(w)),
+  );
+  const shown = words.length ? found : items.filter((i) => i.group === group);
+  const list = (some: Item[]) =>
+    some.map((i) => <React.Fragment key={i.words}>{i.node}</React.Fragment>);
+  const rare = shown.filter((i) => i.more);
+
   return (
-    <PageWithMenu>
-      <PageWithMenu.Menu>
-        {!isPhonePortrait &&
-          menuItems.map((menuItem) => (
-            <PageWithMenu.MenuButton key={menuItem.id} anchor={menuItem.id}>
-              <span>{menuItem.title}</span>
-            </PageWithMenu.MenuButton>
+    <div className={clsx('dim-page', styles.settings)}>
+      <h1>{t('Settings.Settings')}</h1>
+      <input
+        type="search"
+        className={styles.search}
+        aria-label="Search settings"
+        placeholder="Search settings"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {!words.length && (
+        <div className={styles.tabs} role="group" aria-label="Kind of setting">
+          {(Object.keys(groups) as Group[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={k === group}
+              className={clsx('dim-button', { selected: k === group })}
+              onClick={() => setParams({ group: k }, { replace: true })}
+            >
+              {groups[k]}
+            </button>
           ))}
-      </PageWithMenu.Menu>
-      <PageWithMenu.Contents className={styles.settings}>
-        <form>
-          <section id="appearance">
-            <h2>{t('Settings.Appearance')}</h2>
-            <div className={styles.setting}>
-              <LanguageSetting />
-            </div>
-            <div className={styles.setting}>
-              <Select
-                label={t('Settings.Theme')}
-                name="theme"
-                value={settings.theme}
-                options={themeOptions}
-                onChange={changeTheme}
-              />
-            </div>
-          </section>
-
-          <section id="inventory">
-            <h2>{t('Settings.Inventory')}</h2>
-            <div className={styles.setting}>
-              <Checkbox
-                label={t('Settings.SingleCharacter')}
-                name="singleCharacter"
-                value={settings.singleCharacter}
-                onChange={onCheckChange}
-              />
-              <div className={styles.fineprint}>{t('Settings.SingleCharacterExplanation')}</div>
-            </div>
-            {!settings.singleCharacter && (
-              <div className={styles.setting}>
-                <label>{t('Settings.CharacterOrder')}</label>
-                <ul className={styles.radioOptions}>
-                  <li>
-                    <label>
-                      <input
-                        type="radio"
-                        name="characterOrder"
-                        checked={settings.characterOrder === 'mostRecent'}
-                        value="mostRecent"
-                        onChange={onChange}
-                      />
-                      <span>{t('Settings.CharacterOrderRecent')}</span>
-                    </label>
-                  </li>
-                  <li>
-                    <label>
-                      <input
-                        type="radio"
-                        name="characterOrder"
-                        checked={settings.characterOrder === 'mostRecentReverse'}
-                        value="mostRecentReverse"
-                        onChange={onChange}
-                      />
-                      <span>{t('Settings.CharacterOrderReversed')}</span>
-                    </label>
-                  </li>
-                  <li>
-                    <label>
-                      <input
-                        type="radio"
-                        name="characterOrder"
-                        checked={settings.characterOrder === 'fixed'}
-                        value="fixed"
-                        onChange={onChange}
-                      />
-                      <span>{t('Settings.CharacterOrderFixed')}</span>
-                    </label>
-                  </li>
-                  <li>
-                    <label>
-                      <input
-                        type="radio"
-                        name="characterOrder"
-                        checked={settings.characterOrder === 'custom'}
-                        value="custom"
-                        onChange={onChange}
-                      />
-                      <span>{t('Settings.SortCustom')}</span>
-                    </label>
-                  </li>
-                  {settings.characterOrder === 'custom' && (
-                    <CharacterOrderEditor onSortOrderChanged={characterSortOrderChanged} />
-                  )}
-                </ul>
-              </div>
+        </div>
+      )}
+      <form onSubmit={(e) => e.preventDefault()}>
+        {words.length > 0 ? (
+          <>
+            <p className={styles.fineprint} role="status">
+              {shown.length === 1 ? '1 match' : `${shown.length} matches`}
+            </p>
+            {list(shown)}
+            {!shown.length && <Empty>No setting by that name. Try another word.</Empty>}
+          </>
+        ) : (
+          <>
+            {list(shown.filter((i) => !i.more))}
+            {rare.length > 0 && (
+              <details className={styles.more}>
+                <summary>More</summary>
+                {list(rare)}
+              </details>
             )}
-
-            <div className={styles.setting}>
-              <Select
-                label={t('Settings.SetVaultWeaponGrouping')}
-                name="vaultWeaponGrouping"
-                value={settings.vaultWeaponGrouping}
-                options={vaultWeaponGroupingOptions}
-                onChange={changeVaultWeaponGrouping}
-              />
-              {settings.vaultWeaponGrouping && (
-                <Checkbox
-                  label={t('Settings.VaultWeaponGroupingStyle')}
-                  name="vaultWeaponGroupingStyle"
-                  value={settings.vaultWeaponGroupingStyle !== VaultWeaponGroupingStyle.Inline}
-                  onChange={(checked, setting) =>
-                    setSetting(
-                      setting,
-                      checked ? VaultWeaponGroupingStyle.Lines : VaultWeaponGroupingStyle.Inline,
-                    )
-                  }
-                />
-              )}
-              <Checkbox
-                label={t('Settings.VaultArmorGroupingStyle')}
-                name="vaultArmorGroupingStyle"
-                value={settings.vaultArmorGroupingStyle !== VaultWeaponGroupingStyle.Inline}
-                onChange={(checked, setting) =>
-                  setSetting(
-                    setting,
-                    checked ? VaultWeaponGroupingStyle.Lines : VaultWeaponGroupingStyle.Inline,
-                  )
-                }
-              />
-            </div>
-
-            <div className={styles.setting}>
-              <Checkbox
-                label={t('Settings.VaultUnder')}
-                name="vaultBelow"
-                value={settings.vaultBelow}
-                onChange={onCheckChange}
-              />
-            </div>
-
-            <div className={styles.setting}>
-              <label htmlFor="itemSort">{t('Settings.SetSort')}</label>
-
-              <SortOrderEditor order={itemSortCustom} onSortOrderChanged={itemSortOrderChanged} />
-              <div className={styles.fineprint}>{t('Settings.DontForgetDupes')}</div>
-            </div>
-
-            <div className={styles.setting}>
-              {isPhonePortrait ? (
-                <>
-                  <Select
-                    label={t('Settings.InventoryColumnsMobile')}
-                    name="charColMobile"
-                    value={settings.charColMobile}
-                    options={charColOptions}
-                    onChange={onChangeNumeric}
-                  />
-                  <div className={styles.fineprint}>
-                    {t('Settings.InventoryColumnsMobileLine2')}
-                  </div>
-                </>
-              ) : (
-                <Select
-                  label={t('Settings.InventoryColumns')}
-                  name="charCol"
-                  value={settings.charCol}
-                  options={charColOptions}
-                  onChange={onChangeNumeric}
-                />
-              )}
-            </div>
-            <div className={styles.setting}>
-              <Checkbox
-                label={t('Settings.HidePullFromPostmaster')}
-                name="hidePullFromPostmaster"
-                value={settings.hidePullFromPostmaster}
-                onChange={onCheckChange}
-              />
-            </div>
-            <div className={styles.setting}>
-              <Checkbox
-                label={t('Settings.BadgePostmaster')}
-                name="badgePostmaster"
-                value={settings.badgePostmaster}
-                onChange={onBadgePostmasterChanged}
-              />
-              <div className={styles.fineprint}>{t('Settings.BadgePostmasterExplanation')}</div>
-            </div>
-            <div className={styles.setting}>
-              <Select
-                label={t('Settings.InventoryNumberOfSpacesToClear')}
-                name="inventoryClearSpaces"
-                value={settings.inventoryClearSpaces}
-                options={numberOfSpacesOptions}
-                onChange={onChangeNumeric}
-              />
-            </div>
-          </section>
-
-          <SoundSettings />
-
-          <section id="items">
-            <h2>{t('Settings.Items')}</h2>
-
-            <div className="sub-bucket">
-              {exampleWeapon && (
-                <InventoryItem
-                  item={exampleWeapon}
-                  tag="keep"
-                  wishlistRoll={godRoll}
-                  autoLockTagged={settings.autoLockTagged}
-                />
-              )}
-              {exampleWeaponMasterworked && (
-                <InventoryItem
-                  item={exampleWeaponMasterworked}
-                  tag="favorite"
-                  wishlistRoll={godRoll}
-                  autoLockTagged={settings.autoLockTagged}
-                />
-              )}
-              {exampleArmor && (
-                <InventoryItem item={exampleArmor} autoLockTagged={settings.autoLockTagged} />
-              )}
-              {exampleOrnament && (
-                <InventoryItem item={exampleOrnament} autoLockTagged={settings.autoLockTagged} />
-              )}
-              {exampleArchivedArmor && (
-                <InventoryItem
-                  item={exampleArchivedArmor}
-                  tag="archive"
-                  searchHidden={true}
-                  autoLockTagged={settings.autoLockTagged}
-                />
-              )}
-            </div>
-
-            {!isPhonePortrait && (
-              <div className={styles.setting}>
-                <div className={styles.itemSize}>
-                  <label htmlFor="itemSize">{t('Settings.SizeItem')}</label>
-                  <input
-                    value={settings.itemSize}
-                    type="range"
-                    min="48"
-                    max="66"
-                    name="itemSize"
-                    onChange={onChangeNumeric}
-                  />
-                  {Math.max(48, settings.itemSize)}px
-                  <button type="button" className="dim-button" onClick={resetItemSize}>
-                    {t('Settings.ResetToDefault')}
-                  </button>
-                </div>
-                <div className={styles.fineprint}>{t('Settings.DefaultItemSizeNote')}</div>
-              </div>
-            )}
-
-            <div className={styles.setting}>
-              <Checkbox
-                label={t('Settings.OrnamentDisplay')}
-                name="ornamentDisplay"
-                value={settings.ornamentDisplay === OrnamentDisplay.All}
-                onChange={(checked, name) =>
-                  setSetting(name, checked ? OrnamentDisplay.All : OrnamentDisplay.None)
-                }
-              />
-              <div className={styles.fineprint}>
-                {settings.ornamentDisplay === OrnamentDisplay.All
-                  ? t('Settings.OrnamentDisplayExplanationEnabled')
-                  : t('Settings.OrnamentDisplayExplanationDisabled')}
-              </div>
-            </div>
-
-            {$featureFlags.clarityDescriptions && (
-              <div className={styles.setting}>
-                <Select
-                  label={t('Settings.CommunityData')}
-                  name="descriptionsToDisplay"
-                  value={settings.descriptionsToDisplay}
-                  options={descriptionDisplayOptions}
-                  onChange={changeDescriptionDisplay}
-                />
-                <div className={styles.fineprint}>
-                  <TranslatedText
-                    text={t('Views.About.CommunityInsight')}
-                    values={{
-                      clarityLink: <ExternalLink href={clarityLinkDirect}>Clarity</ExternalLink>,
-                      clarityDiscordLink: (
-                        <ExternalLink href={clarityDiscordLinkDirect}>
-                          Clarity Discord Server
-                        </ExternalLink>
-                      ),
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className={styles.setting}>
-              <Checkbox
-                label={t('Settings.AutoLockTagged')}
-                name="autoLockTagged"
-                value={settings.autoLockTagged}
-                onChange={onCheckChange}
-              />
-              <div className={styles.fineprint}>{t('Settings.AutoLockTaggedExplanation')}</div>
-              <table className={styles.autoTagTable}>
-                <tbody>
-                  <tr>
-                    <td>
-                      <TagIcon tag="favorite" />
-                      <TagIcon tag="keep" />
-                      <TagIcon tag="archive" />
-                    </td>
-                    <td>→</td>
-                    <td>
-                      <AppIcon icon={lockIcon} />
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <TagIcon tag="junk" />
-                      <TagIcon tag="infuse" />
-                    </td>
-                    <td>→</td>
-                    <td>
-                      <AppIcon icon={unlockedIcon} />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div className={styles.setting}>
-              <CustomStatsSettings />
-            </div>
-
-            {hasD1Account && (
-              <div className={styles.setting}>
-                <Checkbox
-                  label={t('Settings.EnableAdvancedStats')}
-                  name="itemQuality"
-                  value={settings.itemQuality}
-                  onChange={onCheckChange}
-                />
-              </div>
-            )}
-          </section>
-
-          {$featureFlags.wishLists && <WishListSettings />}
-
-          <SyncSettings />
-          <p>
-            <Link to="/privacy#your-data">Download or delete all your data</Link>
-          </p>
-
-          <ErrorBoundary name="StorageSettings">
-            <DimApiSettings />
-          </ErrorBoundary>
-
-          <Spreadsheets />
-
-          {$featureFlags.elgatoStreamDeck && !isPhonePortrait && <StreamDeckSettings />}
-
-          <section id="troubleshooting">
-            <h2>{t('Settings.Troubleshooting')}</h2>
-            <div className={styles.setting}>
-              <label htmlFor="maxParallelCores">{t('Settings.MaxParallelCores')}</label>
-              <div className={styles.itemSize}>
-                <input
-                  value={maxParallelCores}
-                  type="range"
-                  min="1"
-                  max={navigator.hardwareConcurrency || 4}
-                  name="maxParallelCores"
-                  onChange={onMaxParallelCoresChanged}
-                />
-                {maxParallelCores} {maxParallelCores === 1 ? 'core' : 'cores'}
-              </div>
-              <div className={styles.fineprint}>{t('Settings.MaxParallelCoresExplanation')}</div>
-            </div>
-            {currentAccount?.destinyVersion === 2 && (
-              <div className={styles.setting}>
-                <TroubleshootingSettings />
-              </div>
-            )}
-          </section>
-        </form>
-      </PageWithMenu.Contents>
-    </PageWithMenu>
+          </>
+        )}
+      </form>
+    </div>
   );
 }
 

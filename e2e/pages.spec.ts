@@ -73,7 +73,7 @@ const pages: {
   {
     name: 'Settings',
     path: '/settings',
-    loaded: (page) => page.getByRole('heading', { name: 'Appearance' }),
+    loaded: (page) => page.getByRole('heading', { name: 'Settings' }),
   },
   {
     name: "What's New",

@@ -1,11 +1,11 @@
 @use 'sass:math';
 @use '../variables.scss' as *;
 
-$dotSize: 16px;
-$barHeight: 10px;
-$barWidth: 28px;
+$dotSize: 24px;
+$barHeight: 16px;
+$barWidth: 40px;
 $duration: 150ms;
-$touchPadding: 2px; // A bit of extra hit area
+$touchPadding: 3px; // A bit of extra hit area
 
 .switch {
   display: inline-block;

@@ -20,7 +20,7 @@
     align-items: center;
     justify-content: center;
     text-transform: none;
-    font-size: 12px;
+    font-size: var(--text);
     letter-spacing: 0;
     border-bottom: 2px solid transparent;
     padding: $vpadding 0 5px;

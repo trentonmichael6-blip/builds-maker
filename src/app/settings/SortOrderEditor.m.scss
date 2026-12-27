@@ -28,7 +28,7 @@
   composes: flexRow from '../dim-ui/common.m.scss';
   composes: grabHandle;
   opacity: 0.5;
-  font-size: 10px;
+  font-size: var(--text);
   padding-left: 10px;
   align-self: stretch;
   align-items: center;

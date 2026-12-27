@@ -2,7 +2,7 @@
   display: grid;
   gap: 6px;
   max-width: 860px;
-  font-size: 13px;
+  font-size: var(--text);
   color: var(--theme-text-secondary);
 
   > div {

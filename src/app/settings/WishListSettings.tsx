@@ -125,6 +125,7 @@ export default function WishListSettings() {
       <h2>
         {t('WishListRoll.Header')} <HelpLink helpLink={wishListGuideLink} />
       </h2>
+      <p className={fineprintClass}>Guns with a roll on one of these lists get a thumbs up.</p>
 
       {numWishListRolls > 0 && (
         <div className={settingClass}>

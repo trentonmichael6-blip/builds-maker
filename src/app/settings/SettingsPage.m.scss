@@ -1,67 +1,93 @@
-@use '../variables.scss' as *;
+$head: 'Archivo Narrow', Archivo, sans-serif;
 
 .settings {
-  font-size: 14px;
-  max-width: 500px;
-  padding: 0 10px;
-
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 2em;
-  }
+  padding: 24px clamp(12px, 2.5vw, 28px) !important;
+  font-size: max(15px, var(--text));
+  line-height: 1.5;
 
   h1 {
-    margin: 0 0 16px 0;
-    font-size: 20px;
-
-    @include phone-portrait {
-      margin: 16px 0;
-    }
+    margin: 0 0 14px;
+    font: 700 36px/1.1 $head;
   }
 
-  h2 {
-    text-transform: none;
-    font-family: 'Archivo Narrow', Archivo, sans-serif;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: 0;
+  h2,
+  h3 {
+    margin: 14px 0 0;
+    font: 700 22px/1.2 $head;
+  }
+
+  h3 {
+    font-size: 18px;
+  }
+
+  p {
     margin: 0;
   }
 
+  form,
   section {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
-  label {
+  // Not the drawing of a switch, which is an empty label
+  label:not(:empty) {
     flex: 1;
-    display: block;
-    text-wrap: balance;
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
   }
 
-  input[type='checkbox'] {
-    font-size: 16px;
+  input[type='text'],
+  input[type='search'] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--tap);
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--theme-text);
+    background: #0b0f14;
+    border: 1px solid #46535f;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0 10px 0 0;
+    accent-color: var(--theme-accent-primary);
+  }
+
+  input[type='range'] {
+    min-height: var(--tap);
+    accent-color: var(--theme-accent-primary);
   }
 }
 
-.setting {
-  composes: flexColumn from '../dim-ui/common.m.scss';
-  gap: 8px;
-  padding: 8px;
-  background-color: var(--theme-section-bg);
+.search {
+  margin-bottom: 12px;
+}
 
-  @include phone-portrait {
-    margin-left: -10px;
-    margin-right: -10px;
-    padding: 10px;
-  }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.setting,
+.settings :global(.setting) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #0b0f14b8;
 
   > .setting {
     padding: 0;
-    margin: 0;
-    background-color: transparent;
+    background: none;
   }
 
   > button {
@@ -70,58 +96,53 @@
 }
 
 .fineprint {
-  font-size: 0.85em;
+  font-size: 14px;
   color: var(--theme-text-secondary);
-  text-wrap: pretty;
+
+  @media (max-width: 540px) {
+    font-size: 16px;
+  }
 }
 
 .horizontal {
-  composes: flexWrap from '../dim-ui/common.m.scss';
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   align-items: center;
   justify-content: space-between;
-  gap: 1em;
 }
 
 .itemSize {
-  composes: flexWrap from '../dim-ui/common.m.scss';
-  align-items: center;
-  justify-content: space-between;
-  gap: 1em;
+  composes: horizontal;
 
-  label {
-    flex: 0;
-    white-space: nowrap;
-    margin-right: 0;
+  label:not(:empty) {
+    flex: 0 1 auto;
   }
 
   input {
-    flex: 1;
+    flex: 1 1 160px;
   }
 }
 
 .radioOptions {
-  list-style: none;
-  padding: 0;
-  margin: 4px 0 0 4px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  label {
-    vertical-align: text-top;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.25em;
-  }
-  input {
-    margin: 0 4px 0 0;
-  }
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.autoTagTable {
-  width: min-content;
-  td:first-child {
-    display: flex;
-    gap: 4px;
+.more {
+  > summary {
+    min-height: var(--tap);
+    padding: 10px 16px;
+    box-sizing: border-box;
+    font-weight: 700;
+    cursor: pointer;
+    background: #1e2730;
+  }
+
+  > * + * {
+    margin-top: 8px;
   }
 }

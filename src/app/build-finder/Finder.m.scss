@@ -58,7 +58,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   :global(.dim-button) {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 6px 14px;
     font-size: 14px;
   }
@@ -102,7 +102,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  min-height: 40px;
+  min-height: var(--tap);
   cursor: pointer;
 
   input {

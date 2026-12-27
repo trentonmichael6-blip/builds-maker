@@ -668,7 +668,7 @@ article.exotic {
   }
 
   button {
-    min-height: 40px;
+    min-height: var(--tap);
     padding: 4px 12px;
     font: inherit;
     color: #f1f4f6;

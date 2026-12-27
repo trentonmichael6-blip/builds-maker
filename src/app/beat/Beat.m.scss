@@ -40,7 +40,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   display: flex;
   gap: 12px;
   align-items: center;
-  min-height: 40px;
+  min-height: var(--tap);
   padding: 2px 10px;
   border-bottom: 1px solid #ffffff1f;
 }

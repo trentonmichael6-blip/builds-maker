@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Transition, Variants, motion } from 'motion/react';
 import { useRef } from 'react';
 import { useSelector } from 'react-redux';
+import { useLocation } from 'react-router';
 import { useSubscription } from 'use-subscription';
 import { Loading } from './Loading';
 import * as styles from './PageLoading.m.scss';
@@ -27,8 +28,11 @@ const animateTransition: Transition<number> = {
 export default function PageLoading() {
   const message = useSelector(messageSelector);
   const files = useSubscription(manifestProgress$);
+  // Settings work before the gear has loaded, so nothing covers them
+  const covers = !/\/settings\/?$/.test(useLocation().pathname);
   const nodeRef = useRef<HTMLDivElement>(null);
   return (
+    covers &&
     Boolean(message) && (
       <motion.div
         ref={nodeRef}

@@ -72,7 +72,7 @@
   composes: flexRow from '../dim-ui/common.m.scss';
   align-items: center;
   margin-top: 4px;
-  font-size: 10px;
+  font-size: var(--text);
   img {
     height: 16px;
     width: 16px;

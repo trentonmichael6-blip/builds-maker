@@ -81,7 +81,7 @@
 .symbolsFooter {
   padding: 10px 10px;
   font-size: 20px;
-  min-height: 40px;
+  min-height: var(--tap);
   flex: 0;
   border-top: 1px grey solid;
 
@@ -100,7 +100,7 @@
     flex-direction: column;
 
     > span {
-      font-size: 12px;
+      font-size: var(--text);
       &:first-child {
         font-size: 16px;
       }
