@@ -167,6 +167,7 @@ const modules = [
   'tested.js',
   'traffic.js',
   'overlay.js',
+  'remix.js',
   'versions.js',
   'ideas.js',
   'beat.js',

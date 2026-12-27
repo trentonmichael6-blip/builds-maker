@@ -1,5 +1,6 @@
 import { type Expansion } from 'app/learn/expansions';
 import { type Filled } from 'app/post/autofill';
+import { RemixOf, Remixes } from 'app/remix/remix';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
 
 export const modes = ['PvP', 'PvE', 'Raid', 'Dungeon', 'Gambit', 'Any'] as const;
@@ -86,6 +87,9 @@ export interface Build extends BuildContent, Votes {
   /** Easy to get and easy to play. The owner checked it. */
   beginner?: Beginner;
   stats?: BuildStats;
+  /** What it was remixed from */
+  remix?: RemixOf | { gone: true };
+  remixes?: Remixes;
   /** Saved in this browser, not posted. */
   draft?: boolean;
   /** Drafts: fields that were filled in from the gear and not changed since. */

@@ -566,6 +566,18 @@ async function buildPage(site, id, slug) {
         >${b.up > 1 && `, ${plural(b.up, 'upvote')}`}${b.comments > 0 && `, ${plural(b.comments, 'comment')}`}
       </p>
       ${
+        b.remix &&
+        html`<p>
+          Remixed from
+          ${
+            b.remix.gone
+              ? 'a build. The original is no longer available.'
+              : html`<a href="${buildPath(b.remix)}">${b.remix.title}</a> by
+                  <a href="/creator/${b.remix.author.id}">${authorName(b.remix.author)}</a>`
+          }
+        </p>`
+      }
+      ${
         b.stats &&
         html`<p>
           In ${b.stats.matches} real matches it won

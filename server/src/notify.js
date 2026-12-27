@@ -17,6 +17,7 @@ export const KINDS = [
   'challenge',
   'tested',
   'idea',
+  'remix',
 ];
 export const KEEP = 100;
 const KEEP_FOR = 60 * DAY;
@@ -166,6 +167,10 @@ export const onPost = ({ q, me, now }, build) => [
     build,
   ),
 ];
+
+/** Someone posted a remix of this person's build. Taking the remix down takes the news with it. */
+export const onRemix = (ctx, build, author) =>
+  tell(ctx, author, 'remix', build, { actor: ctx.me.id, build });
 
 /** Older results are not news anymore, and their notifications may be pruned already */
 const NEWS_FOR = 30 * DAY;

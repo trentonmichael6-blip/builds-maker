@@ -153,6 +153,9 @@ Site:
   `words.ts` has the one-line meanings. "Beginner friendly" (`server/src/beginner.js`) is asked for by the
   author, blocked for raid, dungeon and rare gear, and needs the owner's yes. "Free to play" only shows when
   nothing in the build needs an expansion. Never make example builds: no build means "coming soon".
+- Remixes (`src/app/remix`, `server/src/remix.js`): Remix makes a draft in the browser. The credit row in
+  `remixes` is written when it's posted and never changes. `isDifferent` on the server and `realChanges`
+  in the browser decide if something really changed. Deleting the original blanks its gear in that row.
 - Reporting someone in the game is Bungie's job. `src/app/report-player` only links there, and all its addresses
   are in `bungie-links.ts`. Never send a report, save who it was about, or show a list, count or "cheater" label.
   A post that calls a named person a cheater is hidden at its first report (`server/src/accuse.js`).

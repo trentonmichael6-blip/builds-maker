@@ -126,6 +126,8 @@ export function makeBuild(
     preview,
     itemNames: gear.join(' '),
     updated: Date.now(),
+    // Not part of the form, so it can't be edited away
+    ...(original?.remix && { remix: original.remix }),
     author,
     up: 0,
     down: 0,

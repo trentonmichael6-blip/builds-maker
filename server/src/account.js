@@ -11,6 +11,8 @@ const PARTS = {
   videos: 'SELECT id, title, published, tall, manual, hidden, pinned FROM videos WHERE owner = ?1',
   builds: 'SELECT * FROM builds WHERE author = ?1',
   olderVersions: `SELECT v.* FROM builds b JOIN build_versions v ON v.build = b.id WHERE b.author = ?1`,
+  remixes: `SELECT r.build, r.parent, r.created FROM builds b JOIN remixes r ON r.build = b.id
+    WHERE b.author = ?1`,
   comments:
     'SELECT id, build, parent, text, created FROM comments WHERE author = ?1 AND deleted = 0',
   votes: 'SELECT build, v AS vote, fun FROM votes WHERE user = ?1',

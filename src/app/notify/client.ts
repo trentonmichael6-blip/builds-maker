@@ -10,6 +10,7 @@ export const kinds = {
   challenge: 'The weekly challenge',
   tested: 'Your build was tested in a video',
   idea: 'Your idea was picked or filmed',
+  remix: 'Remixes of your builds',
 } as const;
 export type Kind = keyof typeof kinds;
 

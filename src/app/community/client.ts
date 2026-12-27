@@ -165,8 +165,12 @@ export const followPerson = (id: string, on: boolean) =>
 export const saveMyPage = (page: { bio: string; youtube: string }) => act('PUT', '/me', page);
 export const setCreator = (id: string, on: boolean) => act('POST', `/creators/${id}`, { on });
 export const getBuild = (id: string) => read<Build>(`/builds/${encodeURIComponent(id)}`);
-export const publishBuild = (b: object) =>
-  act<{ id: string }>('POST', '/builds', { ...b, ...trapped() });
+export const publishBuild = ({ remix, ...b }: Partial<Build>) =>
+  act<{ id: string }>('POST', '/builds', {
+    ...b,
+    ...(remix && 'id' in remix && { remixOf: remix.id }),
+    ...trapped(),
+  });
 export const updateBuild = (id: string, b: unknown) =>
   act<{ id: string }>('PUT', `/builds/${id}`, b);
 export const deleteBuild = (id: string) => act('DELETE', `/builds/${id}`);

@@ -408,3 +408,12 @@ CREATE TABLE IF NOT EXISTS previews (
   jpg TEXT NOT NULL,
   until INTEGER NOT NULL
 );
+-- Builds that started from someone else's (src/remix.js). look is the original's gear on that day.
+CREATE TABLE IF NOT EXISTS remixes (
+  build TEXT PRIMARY KEY,
+  parent TEXT NOT NULL,
+  version TEXT NOT NULL,
+  look TEXT NOT NULL,
+  created INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS remixes_parent ON remixes (parent);

@@ -6,8 +6,9 @@ import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import Form, { Send } from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { DimItem } from 'app/inventory/item-types';
-import { allItemsSelector } from 'app/inventory/selectors';
+import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
+import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { Loadout } from 'app/loadout/loadout-types';
 import { loadoutsSelector } from 'app/loadout/loadouts-selector';
 import { useD2Definitions } from 'app/manifest/selectors';
@@ -39,12 +40,14 @@ import {
   splitVersion,
   versionAfter,
 } from 'app/post/version';
+import { RemixCredit, useRemixChanges } from 'app/remix/Remix';
+import { realChanges } from 'app/remix/remix';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import { getVersions } from 'app/versions/client';
 import { SavedVersion } from 'app/versions/history';
 import clsx from 'clsx';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { BuildCard } from './BuildsPage';
@@ -59,6 +62,7 @@ import {
   useDrafts,
   useSession,
 } from './client';
+import { toLoadout } from './share-loadout';
 import { Build, modes } from './types';
 import { youtube } from './video';
 
@@ -184,6 +188,7 @@ function Editor({
   const [versions, setVersions] = useState<SavedVersion[]>([]);
   /** The note about this version, once they typed in it */
   const [changes, setChanges] = useState<string>();
+  const store = useSelector(currentStoreSelector);
 
   useEffect(() => {
     if (communityOnline) {
@@ -232,6 +237,18 @@ function Editor({
     }
   }, [buildId, form, posted]);
 
+  const { source } = form;
+  const remix = original?.remix;
+  const remixed = useMemo(
+    () =>
+      original?.remix && source
+        ? { ...original, loadout: source.loadout, details: source.details }
+        : original,
+    [original, source],
+  );
+  const different = useRemixChanges(remix, remixed);
+  const unchanged = Boolean(different && !realChanges(different).length);
+
   const queue = (params.get('next') ?? '')
     .split(',')
     .map((id) => drafts.find((d) => d.id === id))
@@ -256,7 +273,13 @@ function Editor({
   const pick = (loadout: Loadout, from: Source['from']) => {
     const source = toSource(defs, loadout, allItems, from);
     setError('');
-    setForm(editingPosted ? withNewGear(form, source, original!) : fillForm(defs, form, source));
+    setForm(
+      editingPosted
+        ? withNewGear(form, source, original!)
+        : remix
+          ? { ...form, source }
+          : fillForm(defs, form, source),
+    );
   };
   const make = () => {
     const wish = loadouts.find((l) => l.id === form.wishlistId);
@@ -302,6 +325,9 @@ function Editor({
       throw new Error('Pick the loadout for this build first. It is the first step at the top.');
     }
     const b = make();
+    if (unchanged) {
+      throw new Error('Change a weapon, a piece of armor, a mod or the subclass first.');
+    }
     if (editingPosted) {
       await updateBuild(original!.id, {
         ...b,
@@ -339,6 +365,7 @@ function Editor({
   const missing = problemsIn(form);
   const parts: [name: string, done: boolean][] = [
     ['pick a loadout', Boolean(main)],
+    ...(remix ? [['change something in it', !unchanged] as [string, boolean]] : []),
     ['name it', !missing.title],
     ['say how to play it', !missing.howTo && !missing.confirmed],
     ['add one line about it', !missing.summary],
@@ -429,6 +456,31 @@ function Editor({
           editing={Boolean(original)}
           onPick={pick}
         />
+        {remix && remixed && preview && (
+          <RemixCredit remix={remix} is={remixed}>
+            <p>
+              It&apos;s still the same as the original. Change a weapon, a piece of armor, a mod or
+              the subclass, then you can post it.
+            </p>
+            {store && (
+              <button
+                type="button"
+                className="dim-button"
+                onClick={() =>
+                  editLoadout(toLoadout(preview, preview.loadout, preview.title), store.id, {
+                    fromExternal: true,
+                  })
+                }
+              >
+                Change its gear
+              </button>
+            )}
+            <p className={styles.dim}>
+              Save it as a loadout there, then pick that loadout above. Any loadout of yours works
+              too.
+            </p>
+          </RemixCredit>
+        )}
         {before && (
           <div className={styles.notice}>
             <p>
@@ -526,9 +578,11 @@ function Editor({
         {form.auto.includes('howTo') && (
           <div className={styles.notice}>
             <p>
-              This is a starting point from {startedFrom(form.source)}. Put it in your own words.
-              Good things to add: how you start a fight, when you use your Super and what you do
-              when someone rushes you.
+              {remix
+                ? 'This is what the original says.'
+                : `This is a starting point from ${startedFrom(form.source)}.`}{' '}
+              Put it in your own words. Good things to add: how you start a fight, when you use your
+              Super and what you do when someone rushes you.
             </p>
             <label className={post.check}>
               <input

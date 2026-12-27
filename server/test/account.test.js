@@ -73,6 +73,12 @@ async function live() {
   );
   await run(`INSERT INTO overlays VALUES (?, 'overlay-key', '{}', 1)`, ID);
   await run(`INSERT INTO build_versions VALUES (?, '0.9', '{}', 'Leaver note', 1)`, theirs);
+  await run(
+    `INSERT INTO remixes VALUES ('kept', ?, '1.0', '{}', 1), (?, ?, '1.0', '{}', 1)`,
+    theirs,
+    theirs,
+    other,
+  );
   await run(`INSERT INTO beat_scores VALUES (?, ?, '78', 20, 20, 4, 1, 1, 1)`, other, ID);
   await run(`INSERT INTO channels VALUES (?, 'UCx', 1)`, ID);
   await run(`INSERT INTO page_links VALUES (?, '[]')`, ID);

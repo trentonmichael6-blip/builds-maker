@@ -38,6 +38,8 @@ export function sentence(n: Note) {
       return `${build} was tested in the video for ${challenge}`;
     case 'idea':
       return `${names(n)} ${n.what === 'filmed' ? 'filmed' : 'picked'} your idea: ${n.idea?.title ?? 'a build'}`;
+    case 'remix':
+      return `${names(n)} remixed your build into ${build}`;
     case 'challenge':
       return {
         start: `New weekly challenge: ${challenge}`,

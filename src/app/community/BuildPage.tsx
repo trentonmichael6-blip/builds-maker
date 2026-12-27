@@ -17,6 +17,7 @@ import Words, { Meaning } from 'app/learn/Words';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { showNotification } from 'app/notifications/notifications';
 import { showDone, showUndo } from 'app/notifications/undo';
+import { RemixButton, RemixCredit, RemixList } from 'app/remix/Remix';
 import BuildResults from 'app/results/BuildResults';
 import { shortStats } from 'app/results/stats';
 import NotFound from 'app/shell/NotFound';
@@ -340,6 +341,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
       {build.hidden && (
         <p className={styles.notice}>This build is hidden because people reported it.</p>
       )}
+      {build.remix && <RemixCredit remix={build.remix} is={build} />}
       <div className={styles.row}>
         <button
           type="button"
@@ -357,6 +359,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             Add what I need to wishlist ({missing.length})
           </button>
         )}
+        {!build.draft && communityOnline && <RemixButton build={build} />}
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
           Share
         </button>
@@ -525,6 +528,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           <BeatScore key={`beat-${build.id}`} build={build} account={account} />
           <BuildResults key={build.id} build={build} account={account} />
           <VersionHistory key={`versions-${build.id}`} build={build} />
+          {build.remixes && <RemixList remixes={build.remixes} />}
         </div>
       )}
       <div className={styles.guide}>

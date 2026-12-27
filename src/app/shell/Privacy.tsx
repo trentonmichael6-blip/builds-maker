@@ -21,7 +21,7 @@ const kept: [string, string][] = [
   ],
   [
     'Builds, comments, votes and follows',
-    'What you post, who you follow, and how you voted. When you post a new version of a build, older versions and your note about the change are kept too. Kept until you delete them. A deleted comment loses its words and, if you delete your account, your name.',
+    'What you post, who you follow, and how you voted. When you post a new version of a build, older versions and your note about the change are kept too. A remix also keeps which build it came from and the gear that build had. Kept until you delete them. A deleted comment loses its words and, if you delete your account, your name.',
   ],
   [
     'Synced data',

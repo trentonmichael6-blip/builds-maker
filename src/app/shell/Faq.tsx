@@ -115,6 +115,16 @@ const questions: { id: string; ask: string; answer: React.ReactNode }[] = [
     ),
   },
   {
+    id: 'remix',
+    ask: 'How do I remix a build?',
+    answer: (
+      <p>
+        Open it and press Remix. You get a copy as a draft, and nothing is posted yet. Change some
+        gear, then post it. It always says which build it came from, and its votes start fresh.
+      </p>
+    ),
+  },
+  {
     id: 'discord',
     ask: 'Is there a Discord?',
     answer: (

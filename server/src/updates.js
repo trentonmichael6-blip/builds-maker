@@ -8,6 +8,13 @@
  */
 export const UPDATES = [
   {
+    id: 'remix',
+    date: '2026-12-26',
+    title: 'Remix any build',
+    text: 'Press Remix on a build to make your own version. Change the gear, post it, and it credits the original with a link. The creator hears about it.',
+    path: 'builds',
+  },
+  {
     id: 'new-to-destiny',
     date: '2026-12-26',
     title: 'New to Destiny? Start here',

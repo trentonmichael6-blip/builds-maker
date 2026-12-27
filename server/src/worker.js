@@ -56,6 +56,7 @@ import {
   onComment,
   onFollow,
   onPost,
+  onRemix,
   onVotes,
 } from './notify.js';
 import { forgetOverlay, overlay } from './overlay.js';
@@ -63,6 +64,14 @@ import { changesPages, publicChanged } from './public/data.js';
 import { publicPage, publicVisit } from './public/index.js';
 import { forgetPreviews, forgetPreviewsPerson } from './public/previews.js';
 import { best, hot } from './rank.js';
+import {
+  addRemix,
+  checkRemix,
+  checkRemixEdit,
+  forgetRemix,
+  forgetRemixPerson,
+  withRemixes,
+} from './remix.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { searchList } from './search.js';
 import { parseSetup, setupOut } from './setups.js';
@@ -677,6 +686,7 @@ async function handle(req, env) {
       ...forgetVersionsPerson(ctx, me.id),
       ...forgetBeginnerPerson(ctx, me.id),
       ...forgetPreviewsPerson(ctx, me.id),
+      ...forgetRemixPerson(ctx, me.id),
       q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM challenge_entries WHERE user = ?', me.id),
@@ -798,10 +808,23 @@ async function handle(req, env) {
     const b = parseBuild(sent, me.creator);
     checkBuildLinks(ctx, b);
     const newId = id();
-    await saveBuild(ctx, newId, b, hot(1, 0, now));
+    const from = sent.remixOf ? await checkRemix(ctx, sent.remixOf, b.json) : undefined;
+    // The credit goes in first, so a remix is never up without it
+    if (from) {
+      await addRemix(ctx, newId, from).run();
+    }
+    try {
+      await saveBuild(ctx, newId, b, hot(1, 0, now));
+    } catch (e) {
+      if (from) {
+        await db.batch(forgetRemix(ctx, newId));
+      }
+      throw e;
+    }
     await db.batch([
       q('INSERT INTO votes (build, user, v) VALUES (?, ?, 1)', newId, me.id),
       ...onPost(ctx, newId),
+      ...(from ? onRemix(ctx, newId, from.author) : []),
     ]);
     await recount(newId);
     return { id: newId };
@@ -823,7 +846,8 @@ async function handle(req, env) {
     }
 
     if (!sub && m === 'GET') {
-      return (await withStats(ctx, await markBeginner(ctx, await mark(ctx, [card(row)]))))[0];
+      const [b] = await withStats(ctx, await markBeginner(ctx, await mark(ctx, [card(row)])));
+      return withRemixes(ctx, b);
     }
     if (!sub && m === 'PUT') {
       need();
@@ -834,6 +858,7 @@ async function handle(req, env) {
       const b = parseBuild(sent, me.creator);
       checkBuildLinks(ctx, b, sent.changes);
       await checkEdit(ctx, key, JSON.parse(b.json).loadout.equipped);
+      await checkRemixEdit(ctx, key, b.json);
       await db.batch([
         ...keepVersion(ctx, row, b, sent),
         ...recheck(ctx, key, row.body, b.json),
@@ -870,6 +895,7 @@ async function handle(req, env) {
         ...forgetBeat(ctx, key),
         ...forgetIdeaBuild(ctx, key),
         ...forgetPreviews(ctx, key),
+        ...forgetRemix(ctx, key),
         q(
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,

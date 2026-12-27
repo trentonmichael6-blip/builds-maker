@@ -151,8 +151,11 @@ export const getCatalog = (env) => cached(env, 'catalog', () => makeCatalog(env)
 export async function getBuild(env, id) {
   const r = await env.DB.prepare(
     `SELECT b.*, u.name, u.banned, (b.author = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator,
-       s.matches, s.decided, s.wins, s.k, s.d
-     FROM builds b JOIN users u ON u.id = b.author LEFT JOIN build_stats s ON s.build = b.id WHERE b.id = ?1`,
+       s.matches, s.decided, s.wins, s.k, s.d, r.build AS remixed, o.title AS from_title, o.id AS from_id,
+       a.id AS from_author, a.name AS from_name
+     FROM builds b JOIN users u ON u.id = b.author LEFT JOIN build_stats s ON s.build = b.id
+     LEFT JOIN remixes r ON r.build = b.id LEFT JOIN builds o ON o.id = r.parent AND o.hidden = 0
+     LEFT JOIN users a ON a.id = o.author AND a.banned = 0 WHERE b.id = ?1`,
   )
     .bind(id, env.ADMIN_ID ?? '')
     .first();
@@ -180,6 +183,15 @@ export async function getBuild(env, id) {
         ? { matches: r.matches, decided: r.decided, wins: r.wins, k: r.k, d: r.d }
         : undefined,
     author: { id: r.author, name: r.name, creator: Boolean(r.creator) },
+    ...(r.remixed && {
+      remix: r.from_name
+        ? {
+            id: r.from_id,
+            title: r.from_title,
+            author: { id: r.from_author, name: r.from_name },
+          }
+        : { gone: true },
+    }),
   };
 }
 

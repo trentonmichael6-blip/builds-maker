@@ -2,7 +2,6 @@
 import { complain } from 'app/community/VoteBox';
 import { signedOut, useSession } from 'app/community/client';
 import { Build } from 'app/community/types';
-import BungieImage from 'app/dim-ui/BungieImage';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { getResults } from 'app/results/results';
@@ -11,8 +10,9 @@ import { loadLite, useItemDefs } from 'app/sign-in/lite-defs';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { noop } from 'app/utils/functions';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Lines } from './Lines';
 import * as styles from './Versions.m.scss';
-import { Change, changesBetween, hashesIn, parts } from './changes';
+import { changesBetween, hashesIn } from './changes';
 import { getVersions, removeVersion } from './client';
 import { Entry, SavedVersion, VersionStats, historyOf } from './history';
 
@@ -126,31 +126,6 @@ function useNames(list: Entry[]) {
     }
   }, [hashes, lite]);
   return failed || !hashes.some((h) => defs.isLoading?.(h));
-}
-
-function Lines({ list }: { list: Change[] }) {
-  return (
-    list.length > 0 && (
-      <ul className={styles.changes}>
-        {list.map((c, n) => (
-          <li key={n}>
-            {parts(c).map((p, i) =>
-              typeof p === 'string' ? (
-                <span key={i} className={i ? styles.dim : styles.label}>
-                  {p}{' '}
-                </span>
-              ) : (
-                <span key={i} className={styles.thing}>
-                  {p.icon && <BungieImage src={p.icon} alt="" width={20} height={20} />}
-                  {p.name}{' '}
-                </span>
-              ),
-            )}
-          </li>
-        ))}
-      </ul>
-    )
-  );
 }
 
 function WhatChanged({

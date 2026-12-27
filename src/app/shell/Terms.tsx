@@ -57,6 +57,11 @@ export default function Terms() {
         username. This includes videos that earn money. Only post things you have the right to
         share. If you delete a post, it comes off the site, but videos already made may stay up.
       </p>
+      <p>
+        Other people can remix your builds: copy one, change it and post their version. It always
+        says which build it came from and links to it. If you delete the original, remixes of it
+        stay up without your name.
+      </p>
 
       <h2>5. Rules</h2>
       <p>Don&apos;t:</p>
