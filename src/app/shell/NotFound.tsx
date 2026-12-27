@@ -1,3 +1,4 @@
+import Code from 'app/extras/Code';
 import SearchBox from 'app/site-search/SearchBox';
 import { usePageTitle } from 'app/utils/hooks';
 import { Link } from 'react-router';
@@ -14,7 +15,7 @@ export default function NotFound({
   usePageTitle('Page not found');
   return (
     <div className={`dim-page ${styles.page}`}>
-      <p className={styles.code}>404</p>
+      <Code className={styles.code} />
       <h1>{title}</h1>
       <p>{children}</p>
       <SearchBox />

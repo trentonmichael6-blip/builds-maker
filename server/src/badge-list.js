@@ -59,7 +59,17 @@ export const BADGES = [
     count: 'early',
     need: 1,
   },
+  {
+    id: 'x',
+    name: 'Touched Grass? No.',
+    how: 'Find all 3 secrets',
+    count: 'found',
+    need: 3,
+    secret: true,
+  },
 ];
+/** What `found` can hold */
+export const FINDS = ['a', 'b', 'c'];
 export const known = new Map(BADGES.map((b) => [b.id, b]));
 export const badgeName = (id) => known.get(id)?.name;
 /** For any query that has the author as `u` */

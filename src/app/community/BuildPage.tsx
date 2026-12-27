@@ -9,6 +9,7 @@ import CopyButton from 'app/dim-ui/CopyButton';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import useConfirm from 'app/dim-ui/useConfirm';
+import { useCrouch } from 'app/extras/useCrouch';
 import Form, { Send } from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
@@ -33,7 +34,7 @@ import { usePageTitle } from 'app/utils/hooks';
 import VersionHistory from 'app/versions/VersionHistory';
 import { mergeWishlist, ownState, useWishlist } from 'app/wishlist-tab/wishlist';
 import clsx from 'clsx';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router';
 import { classNames } from './BuildsPage';
@@ -99,6 +100,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const defs = usePageReady(account, 'items', build ? itemsIn(build) : []);
   usePageTitle(build?.title ?? 'Build');
   usePrintOnePage();
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const load = useCallback(() => {
     setError('');
@@ -115,6 +117,8 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     }
   }, [buildId, local]);
   useEffect(load, [load]);
+
+  useCrouch(heading, Boolean(defs && build));
 
   if (gone || (!local && !communityOnline)) {
     return (
@@ -311,7 +315,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         </div>
         <VoteBox build={build} wide onChange={(v) => setRemote({ ...build, ...v })} />
         <div>
-          <h1>{name}</h1>
+          <h1 ref={heading}>{name}</h1>
           <p>
             <Words text={build.summary} />
           </p>

@@ -2,6 +2,7 @@
 import { complain } from 'app/community/VoteBox';
 import { communityOnline, ensureSession, signedOut, useSession } from 'app/community/client';
 import Progress from 'app/dim-ui/Progress';
+import { sendExtras } from 'app/extras/extras';
 import { showNotification } from 'app/notifications/notifications';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { errorMessage } from 'app/utils/errors';
@@ -24,10 +25,12 @@ export default function BadgesPage() {
   useEffect(() => {
     let canceled = false;
     if (communityOnline) {
-      getBadges().then(
-        (b) => !canceled && setMine(b),
-        (e) => !canceled && setError(errorMessage(e)),
-      );
+      sendExtras()
+        .then(getBadges)
+        .then(
+          (b) => !canceled && setMine(b),
+          (e) => !canceled && setError(errorMessage(e)),
+        );
     }
     return () => {
       canceled = true;
@@ -111,7 +114,7 @@ export default function BadgesPage() {
             <BadgeArt id={b.id} locked={known && !b.created} />
             <div>
               <h2>{b.name}</h2>
-              <p>{b.how}</p>
+              {b.how && <p>{b.how}</p>}
               {b.created ? (
                 <>
                   <p className={styles.dim}>Earned {new Date(b.created).toLocaleDateString()}</p>

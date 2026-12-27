@@ -72,13 +72,14 @@ export const kept: Kept[] = [
   },
   {
     what: 'Keeping features working',
-    why: 'Sync status, unread notifications, your match results, and overlay updates that haven’t been sent yet.',
+    why: 'Sync status, unread notifications, your match results, progress toward badges, and overlay updates that haven’t been sent yet.',
     keys: [
       'bm-sync',
       'bm-sync-shadow',
       'bm-notes',
       'bm-results',
       'bm-overlay-unsent',
+      'bm-extras',
       'dim-api-enabled',
       'dimApiToken',
     ],

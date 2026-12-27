@@ -34,7 +34,7 @@ const kept: [string, string][] = [
   ],
   [
     'Titles and badges',
-    'Which ones you earned and when, the title and badges you chose to show, and any the owner took away. Anyone can see your title and the badges on your page. They are worked out from your posts, votes you got and challenge places.',
+    'Which ones you earned and when, progress toward them, the title and badges you chose to show, and any the owner took away. Anyone can see your title and the badges on your page. They are worked out from your posts, votes you got and challenge places.',
   ],
   ['Build ideas and challenge entries', 'What you suggest or enter, and the votes it got.'],
   [

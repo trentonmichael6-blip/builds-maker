@@ -41,6 +41,8 @@ test('signed out it is only the list, with nothing about anyone', async () => {
   const r = await ok('GET', '/badges');
   assert.equal(r.badges.length, BADGES.length);
   assert.deepEqual(Object.keys(r.badges[0]).sort(), ['how', 'id', 'name', 'need']);
+  assert.deepEqual(r.badges.at(-1), { id: 'hidden', name: '???', how: '', need: 1 });
+  assert.equal((await call('POST', '/badges/found', { codes: ['a'] })).status, 401);
   assert.equal(r.title, undefined);
   assert.equal((await put(undefined, { title: '' })).status, 401);
 });
@@ -196,4 +198,18 @@ test('a banned person has no badges to see', async () => {
   await earned(2);
   await run("UPDATE users SET banned = 1 WHERE id = '2'");
   assert.deepEqual(await ok('GET', '/badges/2'), { status: 200, shown: [], count: 0 });
+});
+
+test('the last one says nothing until they have it', async () => {
+  const last = async () => (await mine(2)).badges.at(-1);
+  const send = (codes) => ok('POST', '/badges/found', { codes }, 2);
+  await send(['a', 'nope', 'a']);
+  await send(['c']);
+  assert.deepEqual(await last(), { id: 'hidden', name: '???', how: '', need: 1 });
+  await send('abc');
+  await send(['b']);
+  assert.ok((await last()).created);
+  assert.equal((await last()).id, 'x');
+  assert.equal((await news(2)).length, 1);
+  assert.equal((await mine(3)).badges.at(-1).name, '???');
 });

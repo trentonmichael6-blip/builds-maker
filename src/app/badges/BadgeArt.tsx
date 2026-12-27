@@ -64,6 +64,12 @@ const art: Record<string, React.ReactNode> = {
     </>
   ),
 };
+const last = (
+  <>
+    <path d="M12 36c1-8 0-12-3-16 5 2 7 6 8 11 0-8 1-13 5-19-1 8 0 12 1 18 1-6 3-10 7-13-2 6-2 9-2 14 2-4 4-6 8-7-3 4-4 7-4 12z" />
+    <path d="M11 11l26 26M37 11L11 37" className="line" />
+  </>
+);
 const unknown = (
   <>
     <path d="M18 19a6 6 0 1 1 9 5.2c-2 1.2-3 2.3-3 4.8" className="line" />
@@ -90,7 +96,7 @@ export default function BadgeArt({
     >
       <path d="M15 2h18l13 13v18L33 46H15L2 33V15z" className={styles.frame} />
       <path d="M16.2 5h15.6L43 16.2v15.6L31.8 43H16.2L5 31.8V16.2z" className={styles.inner} />
-      <g>{art[id] ?? unknown}</g>
+      <g>{id === 'x' ? last : (art[id] ?? unknown)}</g>
     </svg>
   );
 }

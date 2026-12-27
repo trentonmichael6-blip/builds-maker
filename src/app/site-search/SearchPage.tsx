@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the search parts share one stylesheet */
 import BungieImage from 'app/dim-ui/BungieImage';
+import Cave, { isCave } from 'app/extras/Cave';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
@@ -71,6 +72,7 @@ export default function SearchPage() {
         {words && !all && !groups.length && <p>Looking…</p>}
         {words && close && <p>Nothing is called exactly that. These come close.</p>}
       </div>
+      {isCave(words) && <Cave />}
       {groups.map((g) => {
         const open = more === g.title;
         return (
@@ -97,7 +99,7 @@ export default function SearchPage() {
           </section>
         );
       })}
-      {words && all && !groups.length && (
+      {words && all && !groups.length && !isCave(words) && (
         <section>
           <h2>No results for “{typed.trim()}”</h2>
           <p>

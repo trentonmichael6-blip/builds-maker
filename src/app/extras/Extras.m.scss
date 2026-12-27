@@ -1,0 +1,81 @@
+.wall {
+  position: relative;
+  display: inline-block;
+
+  > span {
+    display: inline-block;
+    transition:
+      transform 0.5s cubic-bezier(0.5, 0, 0.8, 0.4),
+      opacity 0.5s;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .gone {
+    opacity: 0.12;
+    transform: translateY(0.18em) rotate(4deg);
+  }
+
+  .behind {
+    position: absolute;
+    inset: 0;
+    width: max-content;
+    max-width: 80vw;
+    height: max-content;
+    margin: auto 0;
+    font:
+      600 17px/1.3 Archivo,
+      sans-serif;
+    letter-spacing: 0;
+    color: #ecd06a;
+  }
+}
+
+.cave {
+  max-width: 420px;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.eyes {
+  animation: peek 4s steps(1) 3;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.crouch {
+  transform-origin: bottom;
+  animation: crouch 0.28s ease-in-out 4;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes peek {
+  0% {
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 0;
+  }
+}
+
+@keyframes crouch {
+  50% {
+    transform: scaleY(0.72);
+  }
+}

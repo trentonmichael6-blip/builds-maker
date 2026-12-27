@@ -6,7 +6,7 @@
  * They are checked when someone posts a build or opens the Badges page, and a few people at a time
  * on the clock, so places, videos and votes are picked up too. All new ones make one notification.
  */
-import { BADGES, badgeName, known } from './badge-list.js';
+import { BADGES, FINDS, badgeName, known } from './badge-list.js';
 import { NEW } from './guard.js';
 import { tell } from './notify.js';
 import { honorsQuery } from './tested.js';
@@ -59,7 +59,11 @@ export async function checkBadges(ctx, users) {
     if (!n[0] || n[0].banned) {
       return undefined;
     }
-    const numbers = { ...n[0], videos: seen[0]?.videos ?? 0 };
+    const numbers = {
+      ...n[0],
+      videos: seen[0]?.videos ?? 0,
+      found: listOf(state[0]?.found).length,
+    };
     const mine = new Map(have.map((b) => [b.badge, b.created]));
     const taken = listOf(state[0]?.taken);
     const fresh = BADGES.filter(
@@ -131,16 +135,20 @@ export async function badges(ctx, key, sub, m) {
     Number((await q('SELECT value FROM settings WHERE key = ?', ENDS).first())?.value) || null;
 
   if (!key && m === 'GET') {
-    const all = BADGES.map(({ id, name, how, need: of }) => ({ id, name, how, need: of }));
     const [mine] = me && !me.banned ? await checkBadges(ctx, [me.id]) : [];
     return {
-      badges: all.map((b, i) => ({
-        ...b,
-        ...(mine && {
-          created: mine.mine.get(b.id),
-          now: Math.min(mine.numbers[BADGES[i].count], b.need),
-        }),
-      })),
+      badges: BADGES.map(({ id, name, how, need: of, count, secret }) =>
+        // Nothing about it until they have it, not even how far along they are
+        secret && !mine?.mine.has(id)
+          ? { id: 'hidden', name: '???', how: '', need: 1 }
+          : {
+              id,
+              name,
+              how,
+              need: of,
+              ...(mine && { created: mine.mine.get(id), now: Math.min(mine.numbers[count], of) }),
+            },
+      ),
       ...(mine && {
         title: mine.state?.title ?? '',
         shown:
@@ -149,6 +157,23 @@ export async function badges(ctx, key, sub, m) {
             : listOf(mine.state.shown),
       }),
     };
+  }
+  if (key === 'found' && !sub && m === 'POST') {
+    need();
+    const { codes } = await body(200);
+    const old = await q('SELECT found FROM badge_state WHERE user = ?', me.id).first();
+    const sent = Array.isArray(codes) ? codes : [];
+    const found = FINDS.filter((f) => sent.includes(f) || listOf(old?.found).includes(f)).join();
+    if (found !== (old?.found ?? '')) {
+      await q(
+        `INSERT INTO badge_state (user, found) VALUES (?1, ?2)
+         ON CONFLICT (user) DO UPDATE SET found = excluded.found`,
+        me.id,
+        found,
+      ).run();
+      await checkBadges(ctx, [me.id]);
+    }
+    return { ok: true };
   }
   if (!key && m === 'PUT') {
     need();
