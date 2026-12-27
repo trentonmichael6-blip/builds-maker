@@ -121,7 +121,8 @@ use Bungie's live item list, so new items can make one fail without any change h
   Use `useKept` for longer words people type.
 - Loading, empty and "didn't work" all use `Waiting`, `Empty` and `Problem` from `app/dim-ui/State`. Say what is
   missing in plain words, and give `Problem` an `onRetry`.
-- Page titles are 36px and section titles 22px, both in Archivo Narrow. Buttons are 40px tall with 14px text. Each
+- Text size and tap size come from `--text` (14px, 16px on phones) and `--tap` (40px, 44px on phones) in
+  `main.scss`. Page titles are 36px and section titles 22px, both in Archivo Narrow. Each
   page has one filled button at most in its first screen.
 - Ask "are you sure" only when something can't be undone. Otherwise do it and call `showUndo`.
 - A new page that needs a sign-in goes in the list in `src/app/sign-in/PublicPages.tsx`, or signed-out

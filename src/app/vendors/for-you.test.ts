@@ -37,6 +37,7 @@ test('what you own, cannot buy or only wear as a color does not count', () => {
     sale('Locked', { inReach: false, ...missing }),
     sale('Shader', missing, {}),
     sale('Had it before'),
+    sale('Legendary helmet', missing, { inArmor: true }),
   );
   expect(isUseful(forYou(v, no, no))).toBe(false);
 });

@@ -194,6 +194,7 @@ function Loadouts({ account }: { account: DestinyAccount }) {
         />
         <div className={styles.menuButtons}>
           <select
+            aria-label="Sort loadouts"
             value={byScore ? 'score' : loadoutSort}
             onChange={(e) => {
               setByScore(e.target.value === 'score');

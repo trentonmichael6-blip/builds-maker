@@ -11,8 +11,9 @@ export interface ForYou {
 }
 
 /**
- * What this vendor has for one person: things on their wishlist, guns with a good roll, and guns and
- * armor they never had. Shaders, bounties and materials don't count, or every vendor would.
+ * What this vendor has for one person: things on their wishlist, guns with a good roll, and guns
+ * and exotics they never had. Legendary armor they never had is on the vendor's own list, but it doesn't
+ * count here, and neither do shaders and bounties, or every vendor would be worth a visit.
  */
 export function forYou(
   vendor: D2Vendor,
@@ -30,7 +31,9 @@ export function forYou(
       ? found.wanted
       : isGoodRoll(item)
         ? found.rolls
-        : collectibleState !== undefined && collectibleState & DestinyCollectibleState.NotAcquired
+        : (item.isExotic || item.bucket.inWeapons) &&
+            collectibleState !== undefined &&
+            collectibleState & DestinyCollectibleState.NotAcquired
           ? found.missing
           : undefined;
     if (list && !list.includes(item.name)) {

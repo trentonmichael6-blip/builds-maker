@@ -488,7 +488,9 @@ export function BuildCard({
         {shortStats(b) && <span className={styles.record}>{shortStats(b)}</span>}
         <span className={styles.cardFoot}>
           <span>
-            by {b.author.name} <WornTitle title={b.author.title} />
+            by {b.author.name}
+            {b.author.title && ' '}
+            <WornTitle title={b.author.title} />
             {!b.draft && `, ${b.comments} comment${b.comments === 1 ? '' : 's'}`}
           </span>
           {have && <OwnMeter {...owned(defs, b, have)} />}

@@ -3,7 +3,7 @@
   margin: 48px auto 0;
   // The room below keeps the last line clear of the button that goes back up
   padding: 18px clamp(12px, 2.5vw, 28px) 72px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--theme-text-secondary);
   border-top: 1px solid #ffffff1f;
 
@@ -16,7 +16,7 @@
   a {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: var(--tap);
     color: var(--theme-text);
   }
 

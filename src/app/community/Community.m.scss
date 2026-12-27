@@ -408,7 +408,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 
 .arrow {
   width: 40px;
-  height: 32px;
+  height: calc(var(--tap) - 4px);
   padding: 6px;
   background: none;
   border: 0;
@@ -426,7 +426,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 }
 
 .fun {
-  min-height: 28px;
+  min-height: calc(var(--tap) - 4px);
   padding: 2px 8px;
   font: inherit;
   font-size: 13px;

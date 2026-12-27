@@ -18,10 +18,7 @@ export default function Account({
   className?: string;
 }) {
   return (
-    <div
-      className={clsx(styles.account, className, { [styles.selectedAccount]: selected })}
-      role="menuitem"
-    >
+    <div className={clsx(styles.account, className, { [styles.selectedAccount]: selected })}>
       Destiny {account.destinyVersion}
       {account.platforms
         .filter((p) => account.platforms.length === 1 || p !== BungieMembershipType.TigerStadia)

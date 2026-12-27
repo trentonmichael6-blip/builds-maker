@@ -80,8 +80,14 @@ $header-height: 44px;
   color: var(--theme-text);
   cursor: pointer;
 
+  // Finger sized, with the icon in the middle
   @include phone-portrait {
-    margin: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    margin: 0 2px;
   }
 
   @include interactive($hover: true) {
@@ -332,7 +338,7 @@ $header-height: 44px;
   display: none;
 
   @include phone-portrait {
-    display: inline-block;
+    display: inline-flex;
   }
 }
 

@@ -56,6 +56,8 @@ export default function StoreBucketDropTarget({
 
   // TODO: I don't like that we're managing the classes for sub-bucket here
   return (
+    // The press only hides the drag overlay, the gear inside has its own buttons
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       ref={(el) => {
         dropRef(el);
@@ -66,6 +68,7 @@ export default function StoreBucketDropTarget({
         [styles.grouped]: grouped,
       })}
       onClick={hideDragFixOverlay}
+      role="group"
       aria-label={bucket.name}
     >
       {children}

@@ -438,6 +438,8 @@ export default function Header() {
             {!needsLogin && (
               <button
                 type="button"
+                aria-label="Search my gear"
+                aria-expanded={showSearch}
                 className={clsx(styles.menuItem, styles.searchButton)}
                 onClick={toggleSearch}
               >
