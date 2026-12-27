@@ -285,6 +285,15 @@ CREATE TABLE IF NOT EXISTS links (
   label TEXT NOT NULL DEFAULT '',
   created INTEGER NOT NULL
 );
+-- What was posted to Discord, so nothing goes out twice (src/discord.js). sent is 0 until it worked.
+CREATE TABLE IF NOT EXISTS discord_posts (
+  key TEXT PRIMARY KEY,
+  channel TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  tries INTEGER NOT NULL,
+  next INTEGER NOT NULL,
+  sent INTEGER NOT NULL
+) WITHOUT ROWID;
 -- Tagged links the owner posts (src/stats.js)
 CREATE TABLE IF NOT EXISTS posts (
   name TEXT PRIMARY KEY,

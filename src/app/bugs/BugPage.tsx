@@ -1,6 +1,8 @@
 import { communityOnline } from 'app/community/client';
+import ExternalLink from 'app/dim-ui/ExternalLink';
 import Form, { Send } from 'app/forms/Form';
 import { useKept } from 'app/forms/kept';
+import { ourDiscord } from 'app/shell/links';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -58,6 +60,10 @@ export default function BugPage() {
             <Link className="dim-button" to="/builds">
               Go to Builds
             </Link>
+          </p>
+          <p>
+            Want to know when it&apos;s fixed? Nobody can write back here, but you can ask there.{' '}
+            <ExternalLink href={ourDiscord}>Join the Discord</ExternalLink>
           </p>
         </div>
       ) : (

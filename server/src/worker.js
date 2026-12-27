@@ -23,6 +23,7 @@ import {
   weeksOf,
 } from './challenge.js';
 import { dimLink, tooMany } from './dimlink.js';
+import { discord, tick, tickBugs } from './discord.js';
 import {
   DEVICES,
   NEW,
@@ -366,6 +367,9 @@ async function handle(req, env) {
   if (root === 'videos') {
     return videos(ctx, key, sub, m);
   }
+  if (root === 'discord') {
+    return discord(ctx, key, m);
+  }
   if (root === 'stats' && !key && m === 'GET') {
     return stats(ctx);
   }
@@ -400,7 +404,11 @@ async function handle(req, env) {
     return beat(ctx, key, sub, m);
   }
   if (root === 'bugs') {
-    return bugs(ctx, key, m, ip);
+    const done = await bugs(ctx, key, m, ip);
+    if (m === 'POST') {
+      waitUntil(tickBugs(ctx));
+    }
+    return done;
   }
   if (root === 'dimlink' && m === 'GET') {
     return dimLink(url.searchParams.get('url'), ip, Fail);
@@ -1283,6 +1291,11 @@ async function answer(req, env) {
 }
 
 export default {
+  /** Every 10 minutes. See deploy.mjs. */
+  async scheduled(_, env, run) {
+    const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
+    run.waitUntil(tick({ db: env.DB, q, env, now: Date.now(), id }));
+  },
   async fetch(req, env) {
     return (
       refuseHttp(req, publicVisit(req, new URL(req.url))) ??

@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import { FLAGS, PAINTER, painterParts } from './painter/parts.mjs';
+import { hookOf } from './src/discord.js';
 
 const env = process.env;
 for (const value of [env.SITE_URL, env.PUBLIC_URL, ...(env.SITE_ORIGIN ?? '').split(',')]) {
@@ -81,6 +82,19 @@ async function publishPainter() {
 }
 const painter = await publishPainter();
 
+const webhooks = ['DISCORD_NEWS_WEBHOOK', 'DISCORD_BUGS_WEBHOOK'].filter((name) => {
+  if (!env[name]?.trim()) {
+    console.log(`Discord: ${name} isn't saved, so nothing is posted there`);
+    return false;
+  }
+  if (!hookOf(env, name === 'DISCORD_BUGS_WEBHOOK' ? 'bugs' : 'news')) {
+    // Never print it
+    console.log(`::warning::${name} isn't a Discord webhook address. Copy it again from Discord.`);
+    return false;
+  }
+  return true;
+});
+
 const form = new FormData();
 form.set(
   'metadata',
@@ -116,6 +130,9 @@ form.set(
             namespace_id: '1001',
             simple: { limit: 30, period: 60 },
           },
+          // Optional. Where to post on Discord. Anyone who has one of these can post there.
+          ...webhooks.map((name) => ({ type: 'secret_text', name, text: env[name].trim() })),
+          { type: 'plain_text', name: 'DEPLOYED', text: String(Date.now()) },
           { type: 'plain_text', name: 'ADMIN_ID', text: env.ADMIN_ID ?? '' },
           { type: 'plain_text', name: 'SITE_ORIGIN', text: env.SITE_ORIGIN.toLowerCase() },
           { type: 'plain_text', name: 'SITE_URL', text: env.SITE_URL },
@@ -138,6 +155,8 @@ const modules = [
   'guard.js',
   'search.js',
   'stats.js',
+  'discord.js',
+  'updates.js',
   'sync.js',
   'setups.js',
   'notify.js',
@@ -167,6 +186,17 @@ for (const f of modules) {
   );
 }
 await cf('upload the server', 'PUT', `/workers/scripts/${NAME}`, form);
+// The clock for Discord and for finishing a week on time. The site works without it.
+const clock = await cf(
+  'turn on the clock',
+  'PUT',
+  `/workers/scripts/${NAME}/schedules`,
+  [{ cron: '*/10 * * * *' }],
+  true,
+);
+if (!clock) {
+  console.log('::warning::Discord posts wait until the clock can be turned on.');
+}
 
 // New accounts have no workers.dev name yet
 let sub = (await cf('read the address', 'GET', '/workers/subdomain', undefined, true))?.subdomain;

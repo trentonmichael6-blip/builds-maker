@@ -13,6 +13,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import BugList from './BugList';
+import Discord from './Discord';
 import IdeasToFilm from './IdeasToFilm';
 import * as styles from './Owner.m.scss';
 import { Overview, Report, ban, getOverview, getReports, hide } from './client';
@@ -198,6 +199,7 @@ export default function OwnerPage() {
             </ul>
           </section>
           <BugList />
+          <Discord />
           <section>
             <h2>Newest builds</h2>
             {!builds.length && <p>No builds yet.</p>}

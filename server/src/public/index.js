@@ -45,6 +45,7 @@ export const API = [
   'dimlink',
   'search',
   'stats',
+  'discord',
   'posts',
 ];
 const PAGES =

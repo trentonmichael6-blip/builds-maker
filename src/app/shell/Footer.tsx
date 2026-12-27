@@ -1,6 +1,8 @@
 import { communityOnline } from 'app/community/client';
+import ExternalLink from 'app/dim-ui/ExternalLink';
 import { Link, useLocation } from 'react-router';
 import * as styles from './Footer.m.scss';
+import { ourDiscord } from './links';
 
 /** Tools and feeds fill the whole screen, so the footer stays off them. */
 const reading =
@@ -16,6 +18,7 @@ export default function Footer() {
       <nav aria-label="About the site">
         <Link to="/faq">FAQ</Link>
         <Link to="/contact">Contact</Link>
+        <ExternalLink href={ourDiscord}>Join the Discord</ExternalLink>
         {communityOnline && (
           <Link to="/bug" state={{ from: pathname }}>
             Report a bug

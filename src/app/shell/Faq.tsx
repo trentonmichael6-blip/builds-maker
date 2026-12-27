@@ -1,9 +1,11 @@
 /* eslint css-modules/no-unused-class: off -- the reading pages share one stylesheet */
+import ExternalLink from 'app/dim-ui/ExternalLink';
 import StaticPage from 'app/dim-ui/StaticPage';
 import { usePageTitle } from 'app/utils/hooks';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import * as styles from './Legal.m.scss';
+import { ourDiscord } from './links';
 import { longDate, pageDates } from './page-dates';
 
 const questions: { id: string; ask: string; answer: React.ReactNode }[] = [
@@ -100,6 +102,17 @@ const questions: { id: string; ask: string; answer: React.ReactNode }[] = [
     ),
   },
   {
+    id: 'discord',
+    ask: 'Is there a Discord?',
+    answer: (
+      <p>
+        Yes. <ExternalLink href={ourDiscord}>Join the Discord</ExternalLink> to talk builds and see
+        each new Exotic Wheel spin, voting reminders, the top 5 and site updates. It is free, and
+        you need a Discord account, not a Bungie one.
+      </p>
+    ),
+  },
+  {
     id: 'delete',
     ask: 'How do I delete my data?',
     answer: (
@@ -139,7 +152,8 @@ export default function Faq() {
       ))}
       <h2>Still stuck?</h2>
       <p>
-        <Link to="/contact">Contact the owner</Link>.
+        <Link to="/contact">Contact the owner</Link>, or ask on{' '}
+        <ExternalLink href={ourDiscord}>Discord</ExternalLink>.
       </p>
     </StaticPage>
   );

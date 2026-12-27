@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const NAMES = ['WEB_OAUTH_CLIENT_SECRET', 'CLOUDFLARE_API_TOKEN'];
+/** Only looked for when they are set */
+const OPTIONAL = ['DISCORD_NEWS_WEBHOOK', 'DISCORD_BUGS_WEBHOOK'];
 
 /** The ways a key could be written in a file. */
 function forms(key) {
@@ -39,7 +41,7 @@ function unpack(file, data) {
 
 /** Which keys are in which files. */
 export function findSecrets(dir, env) {
-  const keys = NAMES.map((name) => {
+  const keys = [...NAMES, ...OPTIONAL.filter((name) => env[name]?.trim())].map((name) => {
     const key = env[name]?.trim();
     // Without the real key there is nothing to look for, and "nothing found" would mean nothing
     if (!key || key.length < 16) {

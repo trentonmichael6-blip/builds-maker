@@ -64,3 +64,8 @@ export interface Bug {
 export const getBugs = () => act<{ bugs: Bug[] }>('GET', '/bugs').then((r) => r.bugs);
 export const dropBug = (id: string) => act('DELETE', `/bugs/${id}`);
 export const ban = (id: string, on: boolean) => act('POST', `/ban/${id}`, { on });
+
+export type DiscordChannel = 'news' | 'bugs';
+export type DiscordState = Record<DiscordChannel, { on: boolean; problem?: string }>;
+export const getDiscord = () => act<DiscordState>('GET', '/discord');
+export const testDiscord = (channel: DiscordChannel) => act('POST', '/discord', { channel });

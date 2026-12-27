@@ -55,7 +55,7 @@ const kept: [string, string][] = [
   ],
   [
     'Bug reports',
-    'Your message, the page, and your kind of browser, system and screen. Not who sent it, so we can’t find yours later to delete it. The newest 500 are kept until they are dealt with.',
+    'Your message, the page, and your kind of browser, system and screen. Not who sent it, so we can’t find yours later to delete it. The newest 500 are kept until they are dealt with. A copy goes to a private channel on Discord that only the site owner can see.',
   ],
 ];
 
@@ -172,6 +172,13 @@ export default function Privacy() {
         <li>
           <b>GitHub</b> hosts the site, and says it logs visitors&apos; addresses for security. Wish
           lists come from there too.
+        </li>
+        <li>
+          <b>Discord</b> gets posts from our server: new Exotic Wheel spins, voting reminders, the
+          names and points of the top 5 builds with links to them, and site updates. Not who made
+          the builds. What is posted there stays there, even if a build is deleted here later. Bug
+          reports go to a private channel, after personal details are taken out. Your browser only
+          talks to Discord if you open a link to it.
         </li>
         <li>
           <b>YouTube</b> sends the small pictures for videos. Its player only loads after you say

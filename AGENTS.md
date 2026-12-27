@@ -140,6 +140,12 @@ Site:
     fixed lists or rows that exist. The owner is skipped (`bm-owner`). A new total needs a new line in the
     Privacy page.
   - The server's own pages (`/b/...`) count in `visitPage` and drop `utm_` tags with a redirect.
+- Discord: `server/src/discord.js`. A Cloudflare clock runs `tick` every 10 minutes and posts what is new:
+  wheel spins, a last-day reminder, the top 5, and entries in `server/src/updates.js` (add one for each big
+  update). Bug reports go to a private channel. Webhook addresses are GitHub secrets
+  (`DISCORD_NEWS_WEBHOOK`, `DISCORD_BUGS_WEBHOOK`). Never print, log or return them.
+  Anything a person typed goes through `safe` or `block`, `allowed_mentions` stays empty, and no player names
+  are sent. Nothing may wait on Discord or fail because of it.
 - One way to YouTube per page: `HomeTop` on Builds and Today, `WatchButton` under a page's own video, else
   `WatchBar` at the end. Never on pages where people write a post, and no pop-ups.
 - The owner's name and channel come from the database, never from the code.

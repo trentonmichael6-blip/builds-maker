@@ -1,6 +1,7 @@
 import MenuAccounts from 'app/accounts/MenuAccounts';
 import { currentAccountSelector } from 'app/accounts/selectors';
 import { communityOnline, useSession } from 'app/community/client';
+import ExternalLink from 'app/dim-ui/ExternalLink';
 import { PressTipRoot } from 'app/dim-ui/PressTip';
 import Sheet from 'app/dim-ui/Sheet';
 import { showCheatSheet$ } from 'app/hotkeys/HotkeysCheatSheet';
@@ -39,6 +40,7 @@ import RefreshButton from './RefreshButton';
 import { setSearchQuery } from './actions';
 import { installPrompt$ } from './app-install';
 import { AppIcon, faExternalLinkAlt, menuIcon, searchIcon, settingsIcon } from './icons';
+import { ourDiscord } from './links';
 import { useIsPhonePortrait } from './selectors';
 
 const logoStyles = {
@@ -163,6 +165,9 @@ export default function Header() {
       <NavLink to="/contact" className={navLinkClassName}>
         Contact
       </NavLink>
+      <ExternalLink href={ourDiscord} className={styles.menuItem}>
+        Join the Discord
+      </ExternalLink>
       <NavLink to="/about" className={navLinkClassName}>
         {t('Header.About')}
       </NavLink>

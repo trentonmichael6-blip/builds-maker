@@ -338,3 +338,17 @@ test('the owner gets it by week, without their own account and builds', async ()
   await call('DELETE', '/posts/clip', undefined, 'a');
   assert.equal((await counts())['post clip'], undefined);
 });
+
+test('only the owner can see and test Discord', async () => {
+  for (const [who, status] of [
+    [null, 401],
+    ['b', 403],
+  ]) {
+    assert.equal((await call('GET', '/discord', undefined, who)).status, status);
+    assert.equal((await call('POST', '/discord', { channel: 'news' }, who)).status, status);
+  }
+  const got = await call('GET', '/discord', undefined, 'a');
+  assert.deepEqual([got.news, got.bugs], [{ on: false }, { on: false }]);
+  assert.equal((await call('POST', '/discord', { channel: 'news' }, 'a')).status, 400);
+  assert.equal((await call('POST', '/discord', { channel: 'x' }, 'a')).status, 400);
+});

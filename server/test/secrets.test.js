@@ -54,3 +54,11 @@ test('it never passes without really checking', () => {
   assert.ok(!check({}).ok);
   assert.ok(!check({ 'a.js.br': 'not really packed' }).ok);
 });
+
+test('Discord webhooks are looked for once they are set', () => {
+  const hook = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz';
+  const r = check({ 'a.js': `x="${hook}"` }, { ...env, DISCORD_BUGS_WEBHOOK: hook });
+  assert.ok(!r.ok);
+  assert.ok(!r.said.includes(hook));
+  assert.ok(check({ 'a.js': 'x' }, { ...env, DISCORD_BUGS_WEBHOOK: '' }).ok);
+});
