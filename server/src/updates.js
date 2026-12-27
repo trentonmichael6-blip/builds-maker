@@ -6,4 +6,12 @@
  *
  * `id` is never reused. `path` is a page on the site, without the first slash.
  */
-export const UPDATES = [];
+export const UPDATES = [
+  {
+    id: 'new-to-destiny',
+    date: '2026-12-26',
+    title: 'New to Destiny? Start here',
+    text: 'Three quick questions, then an easy build and what to do first. Plus short guides in plain English and a first-week checklist.',
+    path: 'start',
+  },
+];

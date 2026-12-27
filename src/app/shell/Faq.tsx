@@ -27,6 +27,18 @@ const questions: { id: string; ask: string; answer: React.ReactNode }[] = [
     ),
   },
   {
+    id: 'new',
+    ask: 'I’m new to Destiny. Where do I start?',
+    answer: (
+      <p>
+        Open <Link to="/start">New to Destiny?</Link> and answer three quick questions. You get an
+        easy build, what to do first, and a checklist for your first week. The{' '}
+        <Link to="/learn">basics</Link> are explained in short guides, and you can tap dotted words
+        on any build to see what they mean.
+      </p>
+    ),
+  },
+  {
     id: 'safe',
     ask: 'Is it safe?',
     answer: (

@@ -3,9 +3,9 @@
  * not the date, and prints the new `words` value to put here.
  */
 export const pageDates = {
-  privacy: { updated: '2026-12-26', words: 'ced90c406ae2' },
+  privacy: { updated: '2026-12-26', words: 'c92ee8a43306' },
   terms: { updated: '2026-12-26', words: 'a2656d91f6f6' },
-  faq: { updated: '2026-12-26', words: 'fd0dca676987' },
+  faq: { updated: '2026-12-26', words: 'b16060dc43c8' },
 };
 
 export const longDate = (day: string) =>

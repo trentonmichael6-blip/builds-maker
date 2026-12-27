@@ -1,4 +1,5 @@
 import { communityOnline } from 'app/community/client';
+import { guides } from 'app/learn/guides';
 import { plain } from './fuzzy';
 
 const page = (to: string, title: string, about: string, more = '') => ({
@@ -12,6 +13,14 @@ const page = (to: string, title: string, about: string, more = '') => ({
 /** Every page worth finding, with other words people use for it. */
 export const pages = [
   page('/builds', 'Builds', 'Builds people posted, with votes', 'top popular community loadouts'),
+  page(
+    '/start',
+    'New to Destiny?',
+    '3 questions, then an easy build and what to do first',
+    'beginner new player light starter guide help first week checklist',
+  ),
+  page('/builds?beginner', 'Beginner builds', 'Easy to get, easy to play', 'starter free f2p'),
+  ...guides.map((g) => page(`/learn/${g.id}`, g.title, g.description, 'basics beginner guide')),
   page('/guns', 'Guns', 'Every gun, its best rolls and where to get it', 'weapons god rolls perks'),
   page('/scroll', 'Scroll Builds', 'Builds one at a time, like a feed', 'feed tiktok swipe videos'),
   page('/challenge', 'Weekly Challenge', "This week's exotic and the top 5", 'contest vote week'),

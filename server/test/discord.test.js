@@ -24,7 +24,7 @@ const at = (now, extra) => ({
   now,
   id: () => crypto.randomUUID(),
 });
-const run = (now = NOW, extra) => tick(at(now, extra));
+const run = (now = NOW, extra) => tick(at(now, extra), []);
 const texts = () => posts.map((p) => p.body.embeds[0].title);
 const challenge = (id, o = {}) =>
   q(

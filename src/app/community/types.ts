@@ -1,3 +1,4 @@
+import { type Expansion } from 'app/learn/expansions';
 import { type Filled } from 'app/post/autofill';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
 
@@ -82,11 +83,21 @@ export interface Build extends BuildContent, Votes {
   /** The newest challenge whose video it was tested in */
   tested?: { challenge: string; title: string; score: number | null };
   featured?: boolean;
+  /** Easy to get and easy to play. The owner checked it. */
+  beginner?: Beginner;
   stats?: BuildStats;
   /** Saved in this browser, not posted. */
   draft?: boolean;
   /** Drafts: fields that were filled in from the gear and not changed since. */
   auto?: (keyof Filled)[];
+}
+
+export interface Beginner {
+  why: string;
+  needs: Expansion[];
+  free: boolean;
+  /** An easier item, by item hash */
+  swaps: { [itemHash: string]: string };
 }
 
 export interface Comment {

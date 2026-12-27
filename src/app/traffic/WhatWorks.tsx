@@ -34,6 +34,7 @@ const pageNames: Record<string, string> = {
   setups: 'Setups',
   creators: 'Creator pages',
   today: 'Today',
+  start: 'New to Destiny',
   faq: 'FAQ',
   search: 'Search',
 };

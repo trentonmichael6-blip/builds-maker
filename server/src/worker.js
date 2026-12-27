@@ -9,6 +9,14 @@
 import { waitUntil } from 'cloudflare:workers';
 import { forgetTraces, myData } from './account.js';
 import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
+import {
+  RESERVED,
+  beginner,
+  forgetBeginner,
+  forgetBeginnerPerson,
+  markBeginner,
+  recheck,
+} from './beginner.js';
 import { bugs } from './bugs.js';
 import {
   banEntries,
@@ -232,7 +240,7 @@ function parseBuild(b, canVideo) {
   const cls = [0, 1, 2].includes(b.classType) ? b.classType : 3;
   const tags = (Array.isArray(b.tags) ? b.tags : [])
     .map((t) => text(t, 24, 'A tag'))
-    .filter((t) => /^[\w' -]+$/.test(t))
+    .filter((t) => /^[\w' -]+$/.test(t) && !RESERVED.test(t))
     .slice(0, 6);
   const title = text(b.title, 60, 'The name', true);
   const json = JSON.stringify(body);
@@ -366,6 +374,9 @@ async function handle(req, env) {
   }
   if (root === 'videos') {
     return videos(ctx, key, sub, m);
+  }
+  if (root === 'beginner' && !sub) {
+    return beginner(ctx, key, m);
   }
   if (root === 'discord') {
     return discord(ctx, key, m);
@@ -663,6 +674,7 @@ async function handle(req, env) {
       ...forgetIdeas(ctx, me.id),
       ...forgetBeatPerson(ctx, me.id),
       ...forgetVersionsPerson(ctx, me.id),
+      ...forgetBeginnerPerson(ctx, me.id),
       ...forgetPreviewsPerson(ctx, me.id),
       q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
@@ -747,6 +759,9 @@ async function handle(req, env) {
       where.push("b.search LIKE ? ESCAPE '\\'");
       args.push(`%${w.slice(0, 30).replace(/[%_\\]/g, '\\$&')}%`);
     }
+    if (p.get('beginner')) {
+      where.push('b.id IN (SELECT build FROM beginner WHERE ok = 1)');
+    }
     if (p.get('video')) {
       where.push(`b.body LIKE '%"video":"https%'`);
     }
@@ -767,7 +782,10 @@ async function handle(req, env) {
       page * PAGE,
     ).all();
     return {
-      builds: await withStats(ctx, await mark(ctx, rows.results.slice(0, PAGE).map(card))),
+      builds: await withStats(
+        ctx,
+        await markBeginner(ctx, await mark(ctx, rows.results.slice(0, PAGE).map(card))),
+      ),
       more: rows.results.length > PAGE,
     };
   }
@@ -804,7 +822,7 @@ async function handle(req, env) {
     }
 
     if (!sub && m === 'GET') {
-      return (await withStats(ctx, await mark(ctx, [card(row)])))[0];
+      return (await withStats(ctx, await markBeginner(ctx, await mark(ctx, [card(row)]))))[0];
     }
     if (!sub && m === 'PUT') {
       need();
@@ -817,6 +835,7 @@ async function handle(req, env) {
       await checkEdit(ctx, key, JSON.parse(b.json).loadout.equipped);
       await db.batch([
         ...keepVersion(ctx, row, b, sent),
+        ...recheck(ctx, key, row.body, b.json),
         q(
           'UPDATE builds SET title = ?, mode = ?, class = ?, tags = ?, version = ?, body = ?, search = ?, updated = ? WHERE id = ?',
           b.title,
@@ -846,6 +865,7 @@ async function handle(req, env) {
         ...forgetResults(ctx, key),
         ...forgetTested(ctx, key),
         ...forgetVersions(ctx, key),
+        ...forgetBeginner(ctx, key),
         ...forgetBeat(ctx, key),
         ...forgetIdeaBuild(ctx, key),
         ...forgetPreviews(ctx, key),

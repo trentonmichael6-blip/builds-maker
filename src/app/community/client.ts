@@ -119,6 +119,7 @@ export interface ListQuery {
   author?: string;
   video?: boolean;
   following?: boolean;
+  beginner?: boolean;
 }
 
 export interface Person {
@@ -150,6 +151,7 @@ export const listBuilds = (l: ListQuery) =>
       author: l.author ?? '',
       video: l.video ? '1' : '',
       following: l.following ? '1' : '',
+      beginner: l.beginner ? '1' : '',
     }).toString()}`,
   );
 /** What the signed-in person may do. Undefined when they haven't signed in here yet. */

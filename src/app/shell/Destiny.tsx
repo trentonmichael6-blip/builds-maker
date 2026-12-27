@@ -103,6 +103,7 @@ const ResultsPage = lazy(
 const TestedPage = lazy(() => import(/* webpackChunkName: "tested" */ 'app/tested/TestedPage'));
 const WheelPage = lazy(() => import(/* webpackChunkName: "wheel" */ 'app/wheel/WheelPage'));
 const EpisodePage = lazy(() => import(/* webpackChunkName: "episode" */ 'app/episode/EpisodePage'));
+const StartPage = lazy(() => import(/* webpackChunkName: "learn" */ 'app/learn/StartPage'));
 const IdeasPage = lazy(() => import(/* webpackChunkName: "ideas" */ 'app/ideas/IdeasPage'));
 const ThumbnailPage = lazy(
   () => import(/* webpackChunkName: "thumbnail" */ 'app/thumbnail/ThumbnailPage'),
@@ -442,6 +443,16 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="show" key="show">
                     <ShowPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="start"
+                element={
+                  <ErrorBoundary name="start" key="start">
+                    <StartPage account={account} />
                   </ErrorBoundary>
                 }
               />

@@ -22,6 +22,7 @@ import {
 } from './guns.js';
 import { day, html, jsonLd, plural, raw, shorten, slugify, youtubeId } from './html.js';
 import { lookup } from './items.js';
+import { PAGES as LEARN } from './learn-pages.js';
 import { mainPicture, previewFor, thisWeek, topFive } from './previews.js';
 import { CSS, LOGO } from './style.js';
 
@@ -95,7 +96,8 @@ export function page(site, p) {
           <div>
             <a class="logo" href="/" aria-label="Builds Maker home">${raw(LOGO)}Builds Maker</a>
             <nav aria-label="Main">
-              <a href="/">Builds</a><a href="/guns">Guns</a><a href="${site.home}setups">Setups</a
+              <a href="/">Builds</a><a href="/guns">Guns</a><a href="/new-to-destiny">New?</a
+              ><a href="${site.home}setups">Setups</a
               ><a href="${p.open ?? `${site.home}builds`}">Open the app</a>
             </nav>
           </div>
@@ -1078,6 +1080,71 @@ async function wheelPage(site) {
   });
 }
 
+/** The same words as in the app: src/app/learn/content.json */
+function startPage(site) {
+  return page(site, {
+    path: '/new-to-destiny',
+    title: 'New to Destiny 2? Start here | Builds Maker',
+    description:
+      'Answer 3 quick questions and get an easy Destiny 2 build, what to do first, and short guides in plain English.',
+    open: `${site.home}start`,
+    body: html`<h1>New to Destiny 2?</h1>
+      <p class="lead">Three quick questions, then an easy build and what to do first.</p>
+      ${openButton(`${site.home}start`, 'Start here')}
+      <h2>Learn the basics</h2>
+      <ul>
+        ${LEARN.map(
+          (p) => html`<li><a href="/learn/${p.id}">${p.title}</a>. ${p.description}</li>`,
+        )}
+      </ul>`,
+  });
+}
+
+function learnPage(site, id) {
+  const p = LEARN.find((x) => x.id === id);
+  if (!p) {
+    return undefined;
+  }
+  return page(site, {
+    path: `/learn/${p.id}`,
+    title: `${p.title}: Destiny 2 for beginners | Builds Maker`,
+    description: p.description,
+    article: true,
+    crumbs: [
+      ['New to Destiny', '/new-to-destiny'],
+      [p.title, ''],
+    ],
+    open: `${site.home}learn/${p.id}`,
+    body: html`<h1>${p.title}</h1>
+      <p class="muted">Updated ${day(Date.parse(`${p.updated}T12:00:00Z`))}</p>
+      <p class="lead">${p.intro}</p>
+      ${p.sections.map(
+        (s) =>
+          html`<h2>${s.h}</h2>
+            ${(s.p ?? []).map((x) => html`<p>${x}</p>`)}
+            ${
+              s.list &&
+              html`<ul>
+                ${s.list.map((x) => html`<li>${x}</li>`)}
+              </ul>`
+            }`,
+      )}
+      <h2>More basics</h2>
+      <ul>
+        ${LEARN.filter((x) => x !== p).map(
+          (x) => html`<li><a href="/learn/${x.id}">${x.title}</a></li>`,
+        )}
+      </ul>
+      <p class="muted">
+        Checked against Bungie's own guides:
+        ${p.sources.map(
+          ([name, url], i) => html`${i > 0 && ', '}<a href="${url}" rel="noopener">${name}</a>`,
+        )}.
+      </p>
+      ${openButton(`${site.home}start`, 'Get a starter build')}`,
+  });
+}
+
 /** Where shared links to a week's results go. */
 async function topFivePage(site, id) {
   const week = await topFive(site.env, id || undefined);
@@ -1118,6 +1185,12 @@ export async function route(site, path, query) {
   }
   if (path === '/all-builds') {
     return allBuildsPage(site, Number(query.get('page') ?? 1));
+  }
+  if (path === '/new-to-destiny' || path === '/learn') {
+    return path === '/learn' ? { redirect: '/new-to-destiny' } : startPage(site);
+  }
+  if (a === 'learn' && c === undefined) {
+    return learnPage(site, b);
   }
   if (path === '/exotic-wheel') {
     return wheelPage(site);
@@ -1167,6 +1240,8 @@ export async function indexable(site) {
     ...[...guns.values()]
       .filter((g) => worthFinding(g) && !Object.hasOwn(catalog.items, g.slug))
       .map((g) => [`/gun/${g.slug}`, GUNS]),
+    ['/new-to-destiny', Math.max(...LEARN.map((p) => Date.parse(p.updated)))],
+    ...LEARN.map((p) => [`/learn/${p.id}`, Date.parse(p.updated)]),
     ...creatorsIn(catalog).map((c) => [`/creator/${c.id}`, c.updated]),
     ...(catalog.builds.length > FRONT ? [['/all-builds', latest(catalog.builds)]] : []),
     ...(setups.length ? [['/game-setups', latest(setups)]] : []),

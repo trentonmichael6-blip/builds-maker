@@ -111,6 +111,7 @@ export default function PostLinks({
             <option value="wheel">Exotic Wheel</option>
             <option value="ideas">Build ideas</option>
             <option value="guns">Guns</option>
+            <option value="start">New to Destiny</option>
             {builds.length > 0 && (
               <optgroup label="Newest builds">
                 {builds.map((b) => (

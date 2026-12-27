@@ -156,6 +156,7 @@ const modules = [
   'search.js',
   'stats.js',
   'discord.js',
+  'beginner.js',
   'updates.js',
   'sync.js',
   'setups.js',

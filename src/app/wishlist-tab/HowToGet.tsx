@@ -26,7 +26,7 @@ const unknown: HowTo = {
 };
 
 /** Signed out, the answer is already worked out in a small file. */
-function useHowTo(hash: number) {
+export function useHowTo(hash: number) {
   const full = useD2Definitions();
   const [lite, setLite] = useState<HowTo>();
   useEffect(() => {

@@ -209,7 +209,10 @@ test('an empty site still has working pages', async () => {
   assert.equal(home.status, 200);
   assert.match(home.text, /No builds yet/);
   assert.equal((await get('/feed.xml')).status, 200);
-  assert.deepEqual(await locs(), ['/', '/guns', '/guns/pulse-rifle', '/gun/gridskipper']);
+  assert.deepEqual(
+    (await locs()).filter((p) => !/^\/(?:learn\/|new-to-destiny$)/.test(p)),
+    ['/', '/guns', '/guns/pulse-rifle', '/gun/gridskipper'],
+  );
   assert.equal((await get('/b/starter-daybreak')).status, 404);
 });
 

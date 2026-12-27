@@ -26,7 +26,7 @@ const DAY_MAX = 10_000;
 const VIDEO = /^[\w-]{11}$/;
 const SLUG = /^[a-z][a-z-]{0,18}\d{1,4}$/;
 const TARGET =
-  /^(?:builds|challenge|tested|wheel|ideas|setups|guns|scroll|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
+  /^(?:builds|challenge|tested|wheel|ideas|setups|guns|scroll|start|learn|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
 const MAX_LINKS = 4;
 /** Where a creator's own links may go */
 const LINK_HOSTS = new Set([
@@ -688,7 +688,7 @@ export async function links(ctx, slug, sub, m, ip = '') {
 
 /** Kinds of pages with a button to YouTube */
 const CLICK_PAGES = new Set(
-  'builds build guns gun challenge results wheel tested ideas setups creators today faq search'.split(
+  'builds build guns gun challenge results wheel tested ideas setups creators today faq search start learn'.split(
     ' ',
   ),
 );

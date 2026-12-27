@@ -65,6 +65,7 @@ const Support = lazy(
 const Faq = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Faq'),
 );
+const LearnPage = lazy(() => import(/* webpackChunkName: "learn" */ './learn/LearnPage'));
 const Contact = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Contact'),
 );
@@ -134,6 +135,22 @@ export default function App() {
                   }
                 />
                 <Route path="support" element={<Support />} />
+                <Route
+                  path="learn"
+                  element={
+                    <ErrorBoundary name="learn" key="learn">
+                      <LearnPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="learn/:topic"
+                  element={
+                    <ErrorBoundary name="learn" key="learn">
+                      <LearnPage />
+                    </ErrorBoundary>
+                  }
+                />
                 <Route
                   path="search"
                   element={

@@ -7,6 +7,7 @@ import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { allItemsSelector } from 'app/inventory/selectors';
+import StartLink from 'app/learn/StartLink';
 import { shortStats } from 'app/results/stats';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { useItemDefs } from 'app/sign-in/lite-defs';
@@ -38,7 +39,14 @@ const sorts: { key: Sort; name: string }[] = [
   { key: 'new', name: 'New' },
 ];
 
-const plainList = { sort: 'popular', mode: '', classType: '', q: '', page: 0 } as const;
+const plainList = {
+  sort: 'popular',
+  mode: '',
+  classType: '',
+  q: '',
+  page: 0,
+  beginner: false,
+} as const;
 const isPlain = (l: { [K in keyof typeof plainList]: unknown }) =>
   (Object.keys(plainList) as (keyof typeof plainList)[]).every((k) => l[k] === plainList[k]);
 
@@ -73,13 +81,14 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const [typed, setTyped] = useState(params.get('q') ?? '');
   const [q, setQ] = useState(typed);
   const [ready, setReady] = useState(false);
+  const [beginner, setBeginner] = useState(params.has('beginner'));
   const have = useOwned();
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ builds: Build[]; more: boolean }>();
   const [error, setError] = useState('');
   const [newHere] = useState(() => !account && isFirstVisit());
   const first = newHere && !account;
-  const [looking, setLooking] = useState(Boolean(typed));
+  const [looking, setLooking] = useState(Boolean(typed) || beginner);
   const [all, setAll] = useState(false);
   // The builds wait for it a moment, so they never get pushed down. If it's late it goes below.
   const [video, setVideo] = useState<'wait' | 'top' | 'late' | 'none'>(
@@ -126,7 +135,16 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     }
     let canceled = false;
     setError('');
-    const query = { sort, mode, classType, q, page, author, following: tab === 'following' };
+    const query = {
+      sort,
+      mode,
+      classType,
+      q,
+      page,
+      author,
+      following: tab === 'following',
+      beginner,
+    };
     const plainQuery = !author && !query.following && isPlain(query);
     const asked = plainQuery && !signedIn ? early : undefined;
     early = undefined;
@@ -147,7 +165,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     return () => {
       canceled = true;
     };
-  }, [sort, mode, classType, q, page, author, tab, signedIn]);
+  }, [sort, mode, classType, q, page, author, tab, signedIn, beginner]);
 
   if (!defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
@@ -178,7 +196,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   };
   const shown = (data ? [...data.builds, ...local] : []).filter((b) => !ready || canMake(b));
   // One big build up top, unless someone is looking for something
-  const plain = tab === 'all' && !mode && !classType && !q && !ready;
+  const plain = tab === 'all' && !mode && !classType && !q && !ready && !beginner;
   const onVote = (id: string) => (v: Votes) =>
     setData((d) => d && { ...d, builds: d.builds.map((b) => (b.id === id ? { ...b, ...v } : b)) });
 
@@ -213,6 +231,9 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
           </option>
         ))}
       </select>
+      <Toggle on={beginner} onClick={() => change(setBeginner)(!beginner)}>
+        Beginner friendly
+      </Toggle>
       {have && (
         <Toggle on={ready} onClick={() => setReady(!ready)}>
           I have all of it
@@ -293,6 +314,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     }
     const stopLooking = () => {
       setLooking(false);
+      change(setBeginner)(false);
       setTyped('');
       change(setMode)('');
       change(setClassType)('');
@@ -301,6 +323,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     return (
       <div className={clsx('dim-page', styles.page)}>
         {whatItIs}
+        <StartLink />
         {video === 'top' && <HomeTop only="video" />}
         <div className={styles.titleRow}>
           <h2>{plain ? 'Top builds' : 'Builds'}</h2>
@@ -352,6 +375,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
           equip it on your character. <SignInLink>Sign in with Bungie</SignInLink>
         </p>
       )}
+      <StartLink />
       <HomeTop />
       <Highlights />
       {account && (

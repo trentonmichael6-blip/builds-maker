@@ -6,7 +6,7 @@ import { ourDiscord } from './links';
 
 /** Tools and feeds fill the whole screen, so the footer stays off them. */
 const reading =
-  /^(?:\/\d+\/d2)?\/(?:builds|guns|creators|challenge|wheel|tested|ideas|setups|search|faq|contact|about|privacy|terms|cookies|bug|support)(?:\/|$)/;
+  /^(?:\/\d+\/d2)?\/(?:builds|guns|creators|challenge|wheel|tested|ideas|setups|search|faq|contact|about|privacy|terms|cookies|bug|support|start|learn)(?:\/|$)/;
 
 export default function Footer() {
   const { pathname } = useLocation();

@@ -8,6 +8,7 @@ import { showCheatSheet$ } from 'app/hotkeys/HotkeysCheatSheet';
 import { Hotkey } from 'app/hotkeys/hotkeys';
 import { useHotkeys } from 'app/hotkeys/useHotkey';
 import { t } from 'app/i18next-t';
+import { useStartLink } from 'app/learn/hidden';
 import Bell from 'app/notify/Bell';
 import { accountRoute } from 'app/routes';
 import { SearchFilterRef } from 'app/search/SearchBar';
@@ -150,6 +151,7 @@ export default function Header() {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const [showStart] = useStartLink();
   const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
     clsx(styles.menuItem, { [styles.active]: isActive });
 
@@ -224,6 +226,7 @@ export default function Header() {
       {
         title: 'Play',
         links: compact([
+          showStart && link('start', 'New to Destiny?'),
           link('today', 'Today'),
           link('goals', 'Goals'),
           link('inventory', t('Header.Inventory')),
@@ -268,6 +271,7 @@ export default function Header() {
       {
         title: 'Look around',
         links: [
+          ...(showStart ? [{ to: '/start', text: 'New to Destiny?' }] : []),
           { to: '/builds', text: 'Builds' },
           { to: '/guns', text: 'Guns' },
           { to: '/scroll', text: 'Scroll Builds' },

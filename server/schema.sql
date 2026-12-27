@@ -285,6 +285,14 @@ CREATE TABLE IF NOT EXISTS links (
   label TEXT NOT NULL DEFAULT '',
   created INTEGER NOT NULL
 );
+-- "Beginner friendly" builds (src/beginner.js). ok is 1 once the owner agreed.
+CREATE TABLE IF NOT EXISTS beginner (
+  build TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  found TEXT NOT NULL,
+  ok INTEGER NOT NULL,
+  updated INTEGER NOT NULL
+) WITHOUT ROWID;
 -- What was posted to Discord, so nothing goes out twice (src/discord.js). sent is 0 until it worked.
 CREATE TABLE IF NOT EXISTS discord_posts (
   key TEXT PRIMARY KEY,

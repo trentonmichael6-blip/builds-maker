@@ -146,6 +146,13 @@ Site:
   (`DISCORD_NEWS_WEBHOOK`, `DISCORD_BUGS_WEBHOOK`). Never print, log or return them.
   Anything a person typed goes through `safe` or `block`, `allowed_mentions` stays empty, and no player names
   are sent. Nothing may wait on Discord or fail because of it.
+- New players: `src/app/learn`. `content.json` holds the guides. Write only what Bungie's own pages or data
+  confirm, in plain words. After a change set `updated`, run `node scripts/learn.mjs`, and commit the server
+  copy. `checked` holds fingerprints of the game data (`scripts/basics.mjs`). When Bungie changes it, the
+  Owner page lists the guides to read again; fix them, then copy the new values from `lite/basics.json`.
+  `words.ts` has the one-line meanings. "Beginner friendly" (`server/src/beginner.js`) is asked for by the
+  author, blocked for raid, dungeon and rare gear, and needs the owner's yes. "Free to play" only shows when
+  nothing in the build needs an expansion. Never make example builds: no build means "coming soon".
 - One way to YouTube per page: `HomeTop` on Builds and Today, `WatchButton` under a page's own video, else
   `WatchBar` at the end. Never on pages where people write a post, and no pop-ups.
 - The owner's name and channel come from the database, never from the code.

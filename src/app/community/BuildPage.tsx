@@ -11,6 +11,9 @@ import useConfirm from 'app/dim-ui/useConfirm';
 import Form, { Send } from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
+import AskBeginner from 'app/learn/AskBeginner';
+import BeginnerBox from 'app/learn/BeginnerBox';
+import Words, { Meaning } from 'app/learn/Words';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { showNotification } from 'app/notifications/notifications';
 import { showDone, showUndo } from 'app/notifications/undo';
@@ -227,11 +230,19 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     const d = defs.InventoryItem.getOptional(hash)?.displayProperties;
     return (
       d?.name && (
-        <span key={hash} className={styles.plug} title={d.description}>
+        <Meaning
+          key={hash}
+          className={styles.plug}
+          title={d.name}
+          meaning={
+            d.description.replace(/\[[^\]]{1,24}\]\s*/g, '') ||
+            'Bungie has no description for this one.'
+          }
+        >
           {d.hasIcon && <BungieImage src={d.icon} height={36} width={36} alt="" />}
           {d.name}
           {count > 1 && ` x${count}`}
-        </span>
+        </Meaning>
       )
     );
   };
@@ -239,7 +250,9 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     body && (
       <section>
         <h2>{title}</h2>
-        <p className={styles.prose}>{body}</p>
+        <p className={styles.prose}>
+          <Words text={body} />
+        </p>
       </section>
     );
   const loading = shared.equipped.some((i) => defs.isLoading?.(i.hash));
@@ -297,10 +310,14 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         <VoteBox build={build} wide onChange={(v) => setRemote({ ...build, ...v })} />
         <div>
           <h1>{name}</h1>
-          <p>{build.summary}</p>
+          <p>
+            <Words text={build.summary} />
+          </p>
           <span className={styles.tags}>
             {[build.mode, classNames[build.classType], ...build.tags].map((x) => (
-              <span key={x}>{x}</span>
+              <span key={x}>
+                <Words text={x} />
+              </span>
             ))}
             <Marks build={build} />
           </span>
@@ -471,6 +488,21 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           <VideoEmbed video={video} title={build.title} />
           <WatchButton id={video.id} />
         </div>
+      )}
+      {build.beginner && !wish && (
+        <BeginnerBox
+          build={build}
+          gear={[...weapons, ...armor]}
+          missing={account && [...weapons, ...armor].filter((h) => own(h) === 'none')}
+        />
+      )}
+      {mine && remote && !wish && (
+        <AskBeginner
+          key={`beginner-${build.id}`}
+          build={build}
+          gear={[...weapons, ...armor]}
+          onChange={load}
+        />
       )}
       {cards('Weapons', weapons, 3)}
       {cards('Armor', armor, 5)}

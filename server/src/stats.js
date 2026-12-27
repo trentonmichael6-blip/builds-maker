@@ -19,7 +19,7 @@ export const weekOf = (day) => Math.floor((day + 3) / 7);
 export const PLACES = ['youtube', 'shorts', 'tiktok', 'discord', 'x'];
 const NAME = /^[a-z\d][a-z\d-]{0,39}$/;
 const TARGET =
-  /^(?:|builds|challenge|tested|wheel|ideas|setups|guns|scroll|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
+  /^(?:|builds|challenge|tested|wheel|ideas|setups|guns|scroll|start|learn|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
 
 const TAGS = {
   ...Object.fromEntries(PLACES.map((p) => [p, p])),

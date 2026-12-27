@@ -4,6 +4,7 @@ import { complain } from 'app/community/VoteBox';
 import { ensureSession, listBuilds, setCreator, useSession } from 'app/community/client';
 import { Build } from 'app/community/types';
 import useConfirm from 'app/dim-ui/useConfirm';
+import OwnerBeginner from 'app/learn/OwnerBeginner';
 import { ago } from 'app/notify/words';
 import VideosAndLinks from 'app/traffic/VideosAndLinks';
 import WhatWorks from 'app/traffic/WhatWorks';
@@ -138,6 +139,7 @@ export default function OwnerPage() {
       <h1>Owner Page</h1>
       {error && <p className={styles.error}>{error}</p>}
       <WhatWorks />
+      <OwnerBeginner />
       <VideosAndLinks me={session!.user.id} />
       <IdeasToFilm />
       {!overview && !error && <p>Loading…</p>}

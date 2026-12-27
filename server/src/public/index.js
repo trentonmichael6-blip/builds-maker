@@ -46,10 +46,11 @@ export const API = [
   'search',
   'stats',
   'discord',
+  'beginner',
   'posts',
 ];
 const PAGES =
-  /^\/(?:$|(?:b|gun|guns|exotic|creator|top-5|i)(?:\/|$)|(?:all-builds|game-setups|exotic-wheel)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
+  /^\/(?:$|(?:b|gun|guns|exotic|creator|top-5|i)(?:\/|$)|learn(?:\/[a-z-]{1,30})?$|(?:all-builds|game-setups|exotic-wheel|new-to-destiny)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
 const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 /** The names without a number are for programs that only ask for those. */
 const ICONS = new Map(

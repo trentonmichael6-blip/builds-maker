@@ -255,11 +255,11 @@ export const tickBugs = (ctx) =>
     : Promise.resolve();
 
 /** What the clock runs. */
-export async function tick(ctx) {
+export async function tick(ctx, all = UPDATES) {
   // Results come out on time even when nobody opens the site
   await quietly(settleDue(ctx));
   if (hookOf(ctx.env, 'news')) {
-    await quietly(news(ctx).then((list) => post(ctx, 'news', [...updates(ctx), ...list])));
+    await quietly(news(ctx).then((list) => post(ctx, 'news', [...updates(ctx, all), ...list])));
   }
   await tickBugs(ctx);
   await quietly(ctx.q('DELETE FROM discord_posts WHERE created < ?', ctx.now - 60 * DAY).run());
