@@ -11,7 +11,6 @@ interface CssExports {
   'frame': string;
   'kicker': string;
   'latest': string;
-  'lost': string;
   'open': string;
   'player': string;
   'primary': string;

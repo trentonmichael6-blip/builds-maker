@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the wheel's parts share one stylesheet */
 import { ChallengeInfo, Plan, forgetHub, getChallenge, planChallenge } from 'app/challenge/client';
 import { WEEK, openWeeks, thisWeek, twistText, weekName } from 'app/challenge/rules';
+import Form, { Send } from 'app/forms/Form';
 import { errorMessage } from 'app/utils/errors';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
@@ -26,7 +27,6 @@ export default function MakeChallenge({
   const [words, setWords] = useState('');
   const [starts, setStarts] = useState<number>();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<number>();
 
   const load = async () => {
@@ -71,10 +71,9 @@ export default function MakeChallenge({
 
   const weeks = info ? openWeeks(info) : [];
   const now = info && thisWeek(info.now);
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     if (starts === undefined) {
-      return;
+      throw new Error('The weeks are still loading. Try again in a second.');
     }
     const plan: Plan = {
       title,
@@ -82,31 +81,30 @@ export default function MakeChallenge({
       starts,
       ...planRule(rule, words),
     };
-    setBusy(true);
     setError('');
     try {
       await planChallenge(plan);
-      forgetHub();
-      setMade(starts);
-      onMade();
     } catch (err) {
       if ((err as { status?: number }).status === 409) {
         // Someone, or another tab, got there first. Show what is free now.
         await load().catch(() => undefined);
-        setError(
-          'That week already has a challenge, so nothing was saved. The next free week is picked below.',
+        throw Object.assign(
+          new Error(
+            'That week already has a challenge, so nothing was saved. The next free week is picked above.',
+          ),
+          { status: 409 },
         );
-      } else {
-        setError(errorMessage(err));
       }
-    } finally {
-      setBusy(false);
+      throw err;
     }
+    forgetHub();
+    setMade(starts);
+    onMade();
   };
   return (
     <section className={styles.panel}>
       <h2>Make this the challenge</h2>
-      <form className={styles.form} onSubmit={save}>
+      <Form className={styles.form} onSend={save}>
         <dl>
           <div>
             <dt>Everyone has to use</dt>
@@ -130,7 +128,14 @@ export default function MakeChallenge({
         </dl>
         <label>
           <span>Title</span>
-          <input required maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            name="title"
+            data-missing="Give it a title."
+            required
+            maxLength={60}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
         </label>
         <label>
           <span>Your own words (optional)</span>
@@ -171,18 +176,14 @@ export default function MakeChallenge({
           </p>
         )}
         <div className={styles.row}>
-          <button
-            type="submit"
-            disabled={busy || starts === undefined}
-            className={clsx('dim-button', styles.primary)}
-          >
+          <Send className={styles.primary} busy="Saving…">
             {starts !== undefined && starts === now ? 'Start it now' : 'Schedule it'}
-          </button>
+          </Send>
           <button type="button" className="dim-button" onClick={() => setOpen(false)}>
             Cancel
           </button>
         </div>
-      </form>
+      </Form>
     </section>
   );
 }

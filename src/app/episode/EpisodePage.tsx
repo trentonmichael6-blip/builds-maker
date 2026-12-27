@@ -1,8 +1,8 @@
 /* eslint css-modules/no-unused-class: off -- shares its stylesheet with Timing */
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, useSession } from 'app/community/client';
-import useConfirm from 'app/dim-ui/useConfirm';
 import { showNotification } from 'app/notifications/notifications';
+import { showUndo } from 'app/notifications/undo';
 import { TestedWeek, getWeek } from 'app/tested/client';
 import { ShortLink, getHome, listLinks } from 'app/traffic/client';
 import { errorMessage } from 'app/utils/errors';
@@ -172,7 +172,6 @@ function Ready({
 }) {
   const [stored, setEdits] = useLocalSetting<unknown>(`bm-episode-text-${id}`, null);
   const edits: Edits = readEdits(stored);
-  const [dialog, confirm] = useConfirm();
   const { builds } = week;
   const results = `../challenge/${id}`;
   const videoId = /[\w-]{11}(?=$|[?&#])/.exec(week.video)?.[0];
@@ -192,10 +191,9 @@ function Ready({
   const now = (key: Key) => edits[key]?.text ?? made[key];
   const change = (key: Key, text: string) =>
     setEdits({ ...edits, [key]: text === made[key] ? undefined : { text, from: made[key] } });
-  const reset = async (key: Key) => {
-    if (await confirm('Throw away your changes and use the new text?')) {
-      setEdits({ ...edits, [key]: undefined });
-    }
+  const reset = (key: Key) => {
+    setEdits({ ...edits, [key]: undefined });
+    showUndo('Using the new text', () => setEdits(edits));
   };
   const block = (key: Key, name: string, about: string, limit?: number) => (
     <Block
@@ -234,7 +232,6 @@ function Ready({
 
   return (
     <div className={clsx('dim-page', styles.page)}>
-      {dialog}
       <h1>{week.challenge.title} episode</h1>
       <p>
         Text to paste on YouTube, made from the week&apos;s results. Change anything you like. Your

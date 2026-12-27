@@ -69,7 +69,10 @@ export default function ItemCard({
           </b>
           <span className={styles.dim}>{def.itemTypeDisplayName}</span>
           <RollText roll={roll} />
-          <span className={own === 'have' ? styles.have : own ? styles.need : styles.dim}>
+          <span
+            data-print="no"
+            className={own === 'have' ? styles.have : own ? styles.need : styles.dim}
+          >
             {!own
               ? 'Tap to see where to farm it'
               : own === 'have'

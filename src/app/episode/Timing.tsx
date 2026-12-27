@@ -1,5 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- shares its stylesheet with EpisodePage */
-import useConfirm from 'app/dim-ui/useConfirm';
+import { showUndo } from 'app/notifications/undo';
 import { TestedBuild, TestedWeek, saveWeek } from 'app/tested/client';
 import { errorMessage } from 'app/utils/errors';
 import { useLocalSetting } from 'app/utils/local-setting';
@@ -38,7 +38,6 @@ export default function Timing({
   );
   const [now, setNow] = useState(Date.now);
   const [error, setError] = useState('');
-  const [dialog, confirm] = useConfirm();
   const sending = useRef(false);
   const running = saved.since !== null;
 
@@ -114,12 +113,11 @@ export default function Timing({
   const next = order.find((b) => startOf(b) === null);
   const started = running || saved.before > 0;
 
-  const restart = async () => {
+  const restart = () => {
     const some = week.builds.some((b) => startOf(b) !== null);
-    if (some && !(await confirm('Start over? This clears the times you have.'))) {
-      return;
-    }
     if (some) {
+      const old = Object.fromEntries(week.builds.map((b) => [b.build.id, startOf(b)]));
+      showUndo('Started over. The old times are cleared', () => setStarts(old));
       setStarts(Object.fromEntries(week.builds.map((b) => [b.build.id, null])));
     }
     setNow(Date.now());
@@ -128,7 +126,6 @@ export default function Timing({
 
   return (
     <section>
-      {dialog}
       <h2>Times</h2>
       <p className={styles.dim}>
         Play the finished video and press Start at the same moment. Press the next build&apos;s

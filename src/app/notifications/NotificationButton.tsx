@@ -14,8 +14,8 @@ export default function NotificationButton({
   onClick: (e: React.MouseEvent) => void;
 }) {
   return (
-    <span className={styles.button} onClick={onClick}>
+    <button type="button" className={styles.button} onClick={onClick}>
       {children}
-    </span>
+    </button>
   );
 }

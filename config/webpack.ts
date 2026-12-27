@@ -230,6 +230,7 @@ export default (env: Env) => {
                   'tested',
                   'ideas',
                   'guns',
+                  'site-search',
                 ].includes(c.name),
               ),
             name: 'public',

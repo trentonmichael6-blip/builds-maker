@@ -1,3 +1,4 @@
+/* eslint css-modules/no-unused-class: off -- the reading pages share one stylesheet */
 import { communityOnline } from 'app/community/client';
 import StaticPage from 'app/dim-ui/StaticPage';
 import { getHome } from 'app/traffic/client';
@@ -7,7 +8,8 @@ import { usePageTitle } from 'app/utils/hooks';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import * as styles from './Legal.m.scss';
-import { contactEmail, legalUpdated, minimumAge, state } from './legal';
+import { contactEmail, minimumAge, state } from './legal';
+import { longDate, pageDates } from './page-dates';
 
 /** The owner's name comes from the server, never from the code. */
 function useOwner() {
@@ -27,7 +29,7 @@ export default function Terms() {
   return (
     <StaticPage className={styles.legal}>
       <h1>Terms and Conditions</h1>
-      <p className={styles.date}>Last updated: {legalUpdated}</p>
+      <p className={styles.date}>Last updated: {longDate(pageDates.terms.updated)}</p>
 
       <h2>1. Agreeing to these terms</h2>
       <p>

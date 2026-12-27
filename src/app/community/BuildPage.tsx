@@ -4,15 +4,20 @@ import BeatScore from 'app/beat/BeatScore';
 import { Marks } from 'app/challenge/Marks';
 import { featureBuild } from 'app/challenge/client';
 import BungieImage from 'app/dim-ui/BungieImage';
+import CopyButton from 'app/dim-ui/CopyButton';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import useConfirm from 'app/dim-ui/useConfirm';
+import Form, { Send } from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
 import { showNotification } from 'app/notifications/notifications';
+import { showDone, showUndo } from 'app/notifications/undo';
 import BuildResults from 'app/results/BuildResults';
 import { shortStats } from 'app/results/stats';
+import NotFound from 'app/shell/NotFound';
+import { usePrintOnePage } from 'app/shell/print-page';
 import { itemsIn, usePageReady } from 'app/sign-in/page-ready';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
@@ -21,7 +26,7 @@ import { usePageTitle } from 'app/utils/hooks';
 import VersionHistory from 'app/versions/VersionHistory';
 import { mergeWishlist, ownState, useWishlist } from 'app/wishlist-tab/wishlist';
 import clsx from 'clsx';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router';
 import { classNames } from './BuildsPage';
@@ -42,6 +47,7 @@ import {
   useDrafts,
   useSession,
 } from './client';
+import { buildLink, dimLink, videoCredit } from './links';
 import { buildArt, buildColor } from './look';
 import { armorBuckets, bucketOf, toLoadout, weaponBuckets } from './share-loadout';
 import { Build } from './types';
@@ -74,6 +80,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const [wishlist, setWishlist] = useWishlist();
   const [remote, setRemote] = useState<Build>();
   const [error, setError] = useState('');
+  const [gone, setGone] = useState(false);
   const [wish, setWish] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [open, setOpen] = useState<number>();
@@ -84,22 +91,41 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const build = local ?? remote;
   const defs = usePageReady(account, 'items', build ? itemsIn(build) : []);
   usePageTitle(build?.title ?? 'Build');
+  usePrintOnePage();
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
+    setGone(false);
     if (!local && communityOnline) {
       getBuild(buildId)
         .then(setRemote)
-        .catch((e) => setError(errorMessage(e)));
+        .catch((e) =>
+          (e as { status?: number }).status === 404 ? setGone(true) : setError(errorMessage(e)),
+        );
     }
   }, [buildId, local]);
+  useEffect(load, [load]);
 
-  if (error || (!local && !communityOnline)) {
+  if (gone || (!local && !communityOnline)) {
+    return (
+      <NotFound title="That build isn't here anymore">
+        It was deleted or hidden, or the link has a typo.
+      </NotFound>
+    );
+  }
+  if (error) {
     return (
       <div className={clsx('dim-page', styles.page)}>
-        <h1>{error || "That build isn't here anymore."}</h1>
-        <p>
-          <Link to="../builds">Back to builds</Link>
-        </p>
+        <h1>The build didn&apos;t load</h1>
+        <p>{error}</p>
+        <div className={styles.row}>
+          <button type="button" className={clsx('dim-button', styles.primary)} onClick={load}>
+            Try again
+          </button>
+          <Link className="dim-button" to="../builds">
+            All builds
+          </Link>
+        </div>
       </div>
     );
   }
@@ -154,28 +180,42 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     });
   };
   const remove = async () => {
-    if (!(await confirm(`Delete ${build.title}? This can't be undone.`))) {
+    if (build.draft) {
+      const rest = drafts.filter((d) => d.id !== build.id);
+      setDrafts(rest);
+      navigate('../builds');
+      showUndo(`${build.title} was deleted`, () => setDrafts([build, ...rest]));
+      return;
+    }
+    if (
+      !(await confirm(
+        `Delete ${build.title}? Its votes and comments go too. This can't be undone.`,
+      ))
+    ) {
       return;
     }
     try {
-      if (build.draft) {
-        setDrafts(drafts.filter((d) => d.id !== build.id));
-      } else {
-        await deleteBuild(build.id);
-      }
+      await deleteBuild(build.id);
       navigate('../builds');
+      showDone(`${build.title} was deleted`);
     } catch (e) {
       complain(e);
     }
   };
-  const admin = async (question: string, fn: () => Promise<unknown>) => {
-    if (await confirm(question)) {
+  /** Owner tools that can be put back right away, so they don't ask first */
+  const admin = async (done: string, fn: () => Promise<unknown>, undo: () => Promise<unknown>) => {
+    const run = async (job: () => Promise<unknown>) => {
       try {
-        await fn();
+        await job();
         setRemote(await getBuild(build.id));
+        return true;
       } catch (e) {
         complain(e);
+        return false;
       }
+    };
+    if (await run(fn)) {
+      showUndo(done, () => run(undo));
     }
   };
   const plug = (hash: number, count = 1) => {
@@ -228,9 +268,11 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     );
 
   return (
-    <div className={clsx('dim-page', styles.page)}>
+    <div className={clsx('dim-page', styles.page)} data-print="page">
       {dialog}
-      <Link to="../builds">All builds</Link>
+      <Link data-print="no" to="../builds">
+        All builds
+      </Link>
       <div
         className={styles.hero}
         style={{ '--build': buildColor(defs, build) } as React.CSSProperties}
@@ -260,7 +302,9 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           <p className={styles.dim}>
             by <AuthorLink build={build} />
             {build.author.creator && ' (creator)'}, updated{' '}
-            {new Date(build.updated).toLocaleDateString()}
+            <time dateTime={new Date(build.updated).toISOString()}>
+              {new Date(build.updated).toLocaleDateString()}
+            </time>
           </p>
           {shortStats(build) && <p className={styles.record}>{shortStats(build)}</p>}
           {account && (
@@ -293,6 +337,16 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         )}
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
           Share
+        </button>
+        {!build.draft && <CopyButton text={buildLink(build)}>Copy link</CopyButton>}
+        <CopyButton text={() => dimLink(build, shared, name)}>Copy DIM link</CopyButton>
+        {!build.draft && (
+          <CopyButton text={videoCredit(build)} label="Copy a credit line for a video description">
+            Copy video credit
+          </CopyButton>
+        )}
+        <button type="button" className="dim-button" onClick={() => window.print()}>
+          Print
         </button>
         <Link className="dim-button" to={`../show/${build.id}${wish ? '?wishlist=1' : ''}`}>
           Recording view
@@ -341,8 +395,10 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
               type="button"
               className="dim-button"
               onClick={() =>
-                admin(build.hidden ? 'Show this build again?' : 'Hide this build?', () =>
-                  hideBuild(build.id, !build.hidden),
+                admin(
+                  build.hidden ? 'Everyone can see it again' : 'The build is hidden',
+                  () => hideBuild(build.id, !build.hidden),
+                  () => hideBuild(build.id, Boolean(build.hidden)),
                 )
               }
             >
@@ -353,8 +409,10 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
                 type="button"
                 className="dim-button"
                 onClick={() =>
-                  admin(build.featured ? 'Stop featuring this build?' : 'Feature this build?', () =>
-                    featureBuild(build.id, !build.featured),
+                  admin(
+                    build.featured ? 'It is no longer featured' : 'The build is featured',
+                    () => featureBuild(build.id, !build.featured),
+                    () => featureBuild(build.id, Boolean(build.featured)),
                   )
                 }
               >
@@ -368,9 +426,10 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
                 onClick={() =>
                   admin(
                     build.author.creator
-                      ? `Stop ${build.author.name} from adding videos?`
-                      : `Make ${build.author.name} a creator, so they can add videos?`,
+                      ? `${build.author.name} can't add videos anymore`
+                      : `${build.author.name} can add videos now`,
                     () => setCreator(build.author.id, !build.author.creator),
+                    () => setCreator(build.author.id, Boolean(build.author.creator)),
                   )
                 }
               >
@@ -381,11 +440,20 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
               <button
                 type="button"
                 className="dim-button"
-                onClick={() =>
-                  admin(`Ban ${build.author.name} and hide everything they posted?`, () =>
-                    banUser(build.author.id),
-                  )
-                }
+                onClick={async () => {
+                  if (
+                    await confirm(
+                      `Ban ${build.author.name} and hide everything they posted? Votes they gave are taken back.`,
+                    )
+                  ) {
+                    try {
+                      await banUser(build.author.id);
+                      setRemote(await getBuild(build.id));
+                    } catch (e) {
+                      complain(e);
+                    }
+                  }
+                }}
               >
                 Ban author
               </button>
@@ -393,7 +461,11 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           </>
         )}
       </div>
-      {video && <VideoEmbed video={video} title={build.title} />}
+      {video && (
+        <div data-print="no">
+          <VideoEmbed video={video} title={build.title} />
+        </div>
+      )}
       {cards('Weapons', weapons, 3)}
       {cards('Armor', armor, 5)}
       {subclass && (
@@ -411,11 +483,11 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         </section>
       )}
       {remote && communityOnline && !build.draft && (
-        <>
+        <div data-print="no">
           <BeatScore key={`beat-${build.id}`} build={build} account={account} />
           <BuildResults key={build.id} build={build} account={account} />
           <VersionHistory key={`versions-${build.id}`} build={build} />
-        </>
+        </div>
       )}
       <div className={styles.guide}>
         {section('How to play it', build.howTo)}
@@ -430,40 +502,47 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           </section>
         )}
       </div>
+      <p className={styles.printed}>{buildLink(build)}</p>
       {remote && communityOnline && (
         <>
           <Comments build={build} onCount={(comments) => setRemote({ ...build, comments })} />
           {!mine &&
             (reason === undefined ? (
-              <button type="button" className={styles.linkButton} onClick={() => setReason('')}>
+              <button
+                type="button"
+                data-print="no"
+                className={styles.linkButton}
+                onClick={() => setReason('')}
+              >
                 Report this build
               </button>
             ) : (
-              <form
-                className={styles.row}
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  try {
-                    await report('build', build.id, reason);
-                    showNotification({ type: 'success', title: 'Thanks. It was reported.' });
-                    setReason(undefined);
-                  } catch (err) {
-                    complain(err);
-                  }
+              <Form
+                className={styles.why}
+                onSend={async () => {
+                  await report('build', build.id, reason);
+                  setReason(undefined);
+                  showDone('Thanks. The owner will look at it.');
                 }}
               >
-                <input
-                  aria-label="What's wrong with it"
-                  placeholder="What's wrong with it?"
-                  maxLength={300}
-                  required
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-                <button type="submit" className="dim-button">
-                  Send report
+                <label>
+                  <input
+                    name="reason"
+                    aria-label="What's wrong with it"
+                    placeholder="What's wrong with it?"
+                    data-missing="Say what is wrong with it."
+                    maxLength={300}
+                    required
+                    autoFocus
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+                <Send busy="Sending…">Send report</Send>
+                <button type="button" className="dim-button" onClick={() => setReason(undefined)}>
+                  Cancel
                 </button>
-              </form>
+              </Form>
             ))}
         </>
       )}

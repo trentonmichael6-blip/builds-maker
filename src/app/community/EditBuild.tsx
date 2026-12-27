@@ -1,7 +1,9 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import { D2ManifestDefinitions } from 'app/destiny2/d2-definitions';
+import Progress from 'app/dim-ui/Progress';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import Form, { Send } from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { DimItem } from 'app/inventory/item-types';
 import { allItemsSelector } from 'app/inventory/selectors';
@@ -10,13 +12,14 @@ import { Loadout } from 'app/loadout/loadout-types';
 import { loadoutsSelector } from 'app/loadout/loadouts-selector';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
+import { showDone } from 'app/notifications/undo';
 import BatchPost from 'app/post/BatchPost';
 import PickSource from 'app/post/PickSource';
 import * as post from 'app/post/Post.m.scss';
 import Posted, { editLink } from 'app/post/Posted';
 import {
   FieldKey,
-  Form,
+  Form as Words,
   asDraft,
   blankForm,
   editField,
@@ -24,7 +27,7 @@ import {
   formFrom,
   hasOwnWords,
   makeBuild,
-  notReady,
+  problemsIn,
 } from 'app/post/form';
 import { DAILY_POSTS, useMyPosts } from 'app/post/my-posts';
 import { PostState, Source, toSource } from 'app/post/source';
@@ -47,7 +50,6 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { BuildCard } from './BuildsPage';
 import * as styles from './Community.m.scss';
 import Trap from './Trap';
-import { complain } from './VoteBox';
 import {
   communityOnline,
   getBuild,
@@ -61,11 +63,12 @@ import { Build, modes } from './types';
 import { youtube } from './video';
 
 const autosaveKey = 'bm-build-form';
+/** Boxes that are folded away until someone opens them */
 const inMore: FieldKey[] = ['summary', 'tags', 'why', 'strengths', 'weaknesses', 'swaps', 'video'];
 
-function unfinished(): Form {
+function unfinished(): Words {
   try {
-    const saved = JSON.parse(localStorage.getItem(autosaveKey) ?? '{}') as Partial<Form>;
+    const saved = JSON.parse(localStorage.getItem(autosaveKey) ?? '{}') as Partial<Words>;
     return { ...blankForm, ...saved };
   } catch {
     return blankForm;
@@ -82,7 +85,7 @@ const startedFrom = (source?: Source) =>
         : 'your loadout notes';
 
 /** New gear for a post that is already up. The words stay, the version goes up. */
-const withNewGear = (form: Form, source: Source, posted: Build): Form => ({
+const withNewGear = (form: Words, source: Source, posted: Build): Words => ({
   ...form,
   source,
   version: versionAfter(posted.version, splitVersion(source.name).version ?? ''),
@@ -141,7 +144,6 @@ function Editor({
   const { posts, left } = useMyPosts();
   // The draft this is saved as, so saving twice doesn't make two
   const draftId = useRef(draft?.id);
-  const formRef = useRef<HTMLFormElement>(null);
 
   // What to start with: a "Post this" button, a draft, or whatever was left unfinished
   const [start] = useState(() => {
@@ -174,10 +176,9 @@ function Editor({
         };
   });
   const [original, setOriginal] = useState<Build | undefined>(draft);
-  const [form, setForm] = useState<Form>(start.form);
+  const [form, setForm] = useState<Words>(start.form);
   const [error, setError] = useState(start.problem);
   const [creator, setCreator] = useState(!communityOnline);
-  const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
   const [posted, setPosted] = useState<Build>();
   const [versions, setVersions] = useState<SavedVersion[]>([]);
@@ -235,9 +236,11 @@ function Editor({
     .split(',')
     .map((id) => drafts.find((d) => d.id === id))
     .filter((d) => d !== undefined);
+  /** How many builds they picked to post in a row */
+  const of = Number(params.get('of')) || 0;
 
   if (posted) {
-    return <Posted build={posted} next={queue} />;
+    return <Posted build={posted} next={queue} of={of} />;
   }
   if (buildId && !original) {
     return error ? (
@@ -288,63 +291,59 @@ function Editor({
     try {
       const id = keepDraft();
       showNotification({ type: 'success', title: 'Draft saved' });
-      navigate(queue.length ? editLink(queue) : `../builds/${id}`);
+      navigate(queue.length ? editLink(queue, of) : `../builds/${id}`);
     } catch (e) {
       setError(errorMessage(e));
     }
   };
   const publish = async () => {
     setError('');
-    const missing = main
-      ? notReady(form)
-      : { field: undefined, message: 'Pick the loadout for this build first.' };
-    if (missing) {
-      setError(missing.message);
-      const { field } = missing;
-      if (field && inMore.includes(field)) {
-        setMore(true);
-      }
-      if (field) {
-        requestAnimationFrame(() =>
-          formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`)?.focus(),
-        );
-      }
+    if (!main) {
+      throw new Error('Pick the loadout for this build first. It is the first step at the top.');
+    }
+    const b = make();
+    if (editingPosted) {
+      await updateBuild(original!.id, {
+        ...b,
+        ...((newVersion || changes !== undefined) && { changes: note }),
+      });
+      navigate(`../builds/${original!.id}`);
+      showDone('Your changes are up');
       return;
     }
-    setBusy(true);
+    let id;
     try {
-      const b = make();
-      if (editingPosted) {
-        await updateBuild(original!.id, {
-          ...b,
-          ...((newVersion || changes !== undefined) && { changes: note }),
-        });
-        navigate(`../builds/${original!.id}`);
-        return;
-      }
-      const { id } = await publishBuild(b);
-      if (draftId.current) {
-        setDrafts(drafts.filter((d) => d.id !== draftId.current));
-      }
-      localStorage.removeItem(autosaveKey);
-      if (new URLSearchParams(window.location.search).has('challenge')) {
-        navigate(`../challenge?enter=${id}`);
-        return;
-      }
-      setPosted({ ...b, id, created: Date.now() });
-      window.scrollTo(0, 0);
+      ({ id } = await publishBuild(b));
     } catch (e) {
       if ((e as { status?: number }).status === 429) {
         keepDraft();
-        setError(`${errorMessage(e)} This one is saved in your drafts.`);
-      } else {
-        setError(errorMessage(e));
-        complain(e);
+        throw Object.assign(new Error(`${errorMessage(e)} This one is saved in your drafts.`), {
+          status: 429,
+        });
       }
-    } finally {
-      setBusy(false);
+      throw e;
     }
+    if (draftId.current) {
+      setDrafts(drafts.filter((d) => d.id !== draftId.current));
+    }
+    localStorage.removeItem(autosaveKey);
+    if (new URLSearchParams(window.location.search).has('challenge')) {
+      navigate(`../challenge?enter=${id}`);
+      showDone('Your build is posted. Now enter it.');
+      return;
+    }
+    setPosted({ ...b, id, created: Date.now() });
+    window.scrollTo(0, 0);
   };
+
+  const missing = problemsIn(form);
+  const parts: [name: string, done: boolean][] = [
+    ['pick a loadout', Boolean(main)],
+    ['name it', !missing.title],
+    ['say how to play it', !missing.howTo && !missing.confirmed],
+    ['add one line about it', !missing.summary],
+  ];
+  const partsDone = parts.filter(([, done]) => done).length;
 
   const mark = (key: FieldKey) =>
     (form.auto as string[]).includes(key) && <span className={post.filled}>Filled in for you</span>;
@@ -381,11 +380,18 @@ function Editor({
           </Link>
         )}
         {queue.length > 0 && (
-          <Link className="dim-button" to={editLink(queue)}>
+          <Link className="dim-button" to={editLink(queue, of)}>
             Skip for now ({queue.length} more)
           </Link>
         )}
       </div>
+      {of > 1 && (
+        <Progress
+          now={of - queue.length - 1}
+          max={of}
+          label={`Build ${of - queue.length} of ${of}`}
+        />
+      )}
       {left === 0 && !editingPosted && (
         <p className={styles.notice}>
           You&apos;ve posted {DAILY_POSTS} builds in the last day, which is the limit. Save this as
@@ -400,17 +406,21 @@ function Editor({
           </div>
         </div>
       )}
-      <form
-        ref={formRef}
-        className={styles.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (communityOnline) {
-            publish();
-          } else {
-            saveDraft();
+      {!editingPosted && (
+        <Progress
+          now={partsDone}
+          max={parts.length}
+          label={
+            partsDone === parts.length
+              ? 'Ready to post'
+              : `${partsDone} of ${parts.length} done. Next: ${parts.find(([, done]) => !done)![0]}`
           }
-        }}
+        />
+      )}
+      <Form
+        className={styles.form}
+        check={() => (communityOnline ? problemsIn(form) : {})}
+        onSend={communityOnline ? publish : saveDraft}
       >
         <Trap />
         <PickSource
@@ -614,9 +624,9 @@ function Editor({
         )}
         <div className={styles.row}>
           {communityOnline && (
-            <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
-              {editingPosted ? 'Save changes' : busy ? 'Posting…' : 'Post build'}
-            </button>
+            <Send className={styles.primary} busy={editingPosted ? 'Saving…' : 'Posting…'}>
+              {editingPosted ? 'Save changes' : 'Post build'}
+            </Send>
           )}
           {!editingPosted && (
             <button
@@ -634,7 +644,7 @@ function Editor({
         <p className={styles.dim}>
           People see the items, perks and mods, not anything else in your account.
         </p>
-      </form>
+      </Form>
     </>
   );
 }

@@ -4,6 +4,7 @@ import { readPool } from 'app/build-finder/facts';
 import { complain } from 'app/community/VoteBox';
 import { D2ManifestDefinitions } from 'app/destiny2/d2-definitions';
 import useConfirm from 'app/dim-ui/useConfirm';
+import Form, { Send } from 'app/forms/Form';
 import {
   allItemsSelector,
   currentStoreSelector,
@@ -61,7 +62,7 @@ export default function OwnerPanel({
     await onChange();
   };
   const remove = async (c: Challenge) => {
-    if (await confirm(`Delete ${c.title}?`)) {
+    if (await confirm(`Delete ${c.title}? This can't be undone.`)) {
       try {
         await dropChallenge(c.id);
         await onChange();
@@ -158,7 +159,6 @@ function PlanForm({
   const [plan, setPlan] = useState<Plan>(
     editing ?? { title: '', rules: '', items: [], twists: [], starts: weeks[0] },
   );
-  const [busy, setBusy] = useState(false);
   const set = (change: Partial<Plan>) => setPlan((p) => ({ ...p, ...change }));
 
   const choose = (c: Choice) => {
@@ -188,21 +188,13 @@ function PlanForm({
     const others = fair.filter((x) => !plan.twists.includes(x));
     set({ twists: others.length ? [others[Math.floor(Math.random() * others.length)]] : [] });
   };
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await planChallenge(plan, editing?.id);
-      await onDone();
-    } catch (err) {
-      complain(err);
-    } finally {
-      setBusy(false);
-    }
+  const save = async () => {
+    await planChallenge(plan, editing?.id);
+    await onDone();
   };
 
   return (
-    <form className={styles.form} onSubmit={save}>
+    <Form className={styles.form} onSend={save}>
       {running ? (
         <p className={styles.dim}>
           This one has started, so the gear and the dates are fixed. You can still change the words.
@@ -267,6 +259,8 @@ function PlanForm({
             <span>Title</span>
             <input
               required
+              name="title"
+              data-missing="Give it a title."
               maxLength={60}
               value={plan.title}
               onChange={(e) => set({ title: e.target.value })}
@@ -275,6 +269,7 @@ function PlanForm({
           <label>
             <span>Your own words (optional)</span>
             <textarea
+              name="rules"
               rows={3}
               maxLength={600}
               placeholder="What makes this one fun, or anything people should know"
@@ -300,14 +295,14 @@ function PlanForm({
       )}
       <div className={styles.row}>
         {plan.items.length > 0 && (
-          <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
+          <Send className={styles.primary} busy="Saving…">
             {editing ? 'Save changes' : plan.starts === thisWeek ? 'Start it now' : 'Schedule it'}
-          </button>
+          </Send>
         )}
         <button type="button" className="dim-button" onClick={onCancel}>
           Cancel
         </button>
       </div>
-    </form>
+    </Form>
   );
 }

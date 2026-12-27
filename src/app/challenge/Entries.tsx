@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the challenge pages share one stylesheet */
 import { classNames } from 'app/community/BuildsPage';
 import { complain } from 'app/community/VoteBox';
+import Form, { Send } from 'app/forms/Form';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -82,25 +83,21 @@ export default function Entries({
               </button>
             ))}
           {why?.user === e.author.id && (
-            <form
-              className={styles.why}
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                out(e.author.id, true, why.text);
-              }}
-            >
-              <input
-                aria-label="Reason"
-                placeholder="Reason. They will see it."
-                required
-                maxLength={200}
-                value={why.text}
-                onChange={(ev) => setWhy({ ...why, text: ev.target.value })}
-              />
-              <button type="submit" className="dim-button">
-                Take it out
-              </button>
-            </form>
+            <Form className={styles.why} onSend={() => out(e.author.id, true, why.text)}>
+              <label>
+                <input
+                  name="why"
+                  aria-label="Reason"
+                  placeholder="Reason. They will see it."
+                  data-missing="Say why. They will see it."
+                  required
+                  maxLength={200}
+                  value={why.text}
+                  onChange={(ev) => setWhy({ ...why, text: ev.target.value })}
+                />
+              </label>
+              <Send>Take it out</Send>
+            </Form>
           )}
         </li>
       ))}

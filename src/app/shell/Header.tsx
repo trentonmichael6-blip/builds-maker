@@ -154,6 +154,15 @@ export default function Header() {
   // Generic links about DIM
   const dimLinks = (
     <>
+      <NavLink to="/search" className={navLinkClassName}>
+        Search the site
+      </NavLink>
+      <NavLink to="/faq" className={navLinkClassName}>
+        FAQ
+      </NavLink>
+      <NavLink to="/contact" className={navLinkClassName}>
+        Contact
+      </NavLink>
       <NavLink to="/about" className={navLinkClassName}>
         {t('Header.About')}
       </NavLink>
@@ -269,7 +278,8 @@ export default function Header() {
   const quickRoutes = ['/today', '/goals', '/inventory', '/builds', '/finder', '/loadouts'];
   const quickLinks = groups
     .flatMap((g) => g.links)
-    .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)));
+    .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)))
+    .concat(needsLogin || !groups.length ? [] : [{ to: '/search', text: 'Search' }]);
 
   const linkNodes = links.map((link) => (
     <NavLink className={navLinkClassName} key={link.to} to={link.to}>
@@ -439,6 +449,15 @@ export default function Header() {
             {streamDeckEnabled && <StreamDeckButton />}
             {communityOnline && account?.destinyVersion === 2 && !needsLogin && (
               <Bell to={`${accountRoute(account)}/notifications`} className={styles.menuItem} />
+            )}
+            {needsLogin && (
+              <Link
+                className={clsx(styles.menuItem, styles.siteSearch)}
+                to="/search"
+                aria-label="Search the site"
+              >
+                <AppIcon icon={searchIcon} />
+              </Link>
             )}
             {needsLogin ? (
               <SignInLink className={styles.signIn}>Sign in</SignInLink>

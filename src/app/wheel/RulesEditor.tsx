@@ -1,9 +1,9 @@
 /* eslint css-modules/no-unused-class: off -- the wheel's parts share one stylesheet */
 import { twists } from 'app/challenge/rules';
 import { complain } from 'app/community/VoteBox';
-import useConfirm from 'app/dim-ui/useConfirm';
+import Form, { Send } from 'app/forms/Form';
 import { showNotification } from 'app/notifications/notifications';
-import clsx from 'clsx';
+import { showUndo } from 'app/notifications/undo';
 import { useState } from 'react';
 import * as styles from './Wheel.m.scss';
 import { WheelRule, getRules, saveRules } from './client';
@@ -25,19 +25,10 @@ export default function RulesEditor({
 }) {
   const [rows, setRows] = useState<Row[]>();
   const [busy, setBusy] = useState(false);
-  const [dialog, confirm] = useConfirm();
   const save = async (list: WheelRule[]) => {
-    setBusy(true);
-    try {
-      await saveRules(list.map(({ text, twist }) => ({ text, ...(twist && { twist }) })));
-      onSaved(await getRules());
-      setRows(undefined);
-      showNotification({ type: 'success', title: 'Rules saved' });
-    } catch (e) {
-      complain(e);
-    } finally {
-      setBusy(false);
-    }
+    await saveRules(list.map(({ text, twist }) => ({ text, ...(twist && { twist }) })));
+    onSaved(await getRules());
+    setRows(undefined);
   };
   if (!rows) {
     return (
@@ -49,26 +40,28 @@ export default function RulesEditor({
   const change = (id: number, to: Partial<WheelRule>) =>
     setRows(rows.map((r) => (r.id === id ? { ...r, ...to } : r)));
   return (
-    <form
+    <Form
       className={styles.editor}
-      onSubmit={(e) => {
-        e.preventDefault();
-        save(rows);
+      onSend={async () => {
+        await save(rows);
+        showNotification({ type: 'success', title: 'Rules saved' });
       }}
     >
-      {dialog}
       <p className={styles.dim}>Only you can see this part. Everyone spins the list you save.</p>
       <ul>
         {rows.map((r, i) => (
           <li key={r.id}>
-            <input
-              aria-label={`Rule ${i + 1}`}
-              required
-              maxLength={80}
-              placeholder="No super"
-              value={r.text}
-              onChange={(e) => change(r.id, { text: e.target.value })}
-            />
+            <label>
+              <input
+                data-missing="Write the rule, or remove it."
+                aria-label={`Rule ${i + 1}`}
+                required
+                maxLength={80}
+                placeholder="No super"
+                value={r.text}
+                onChange={(e) => change(r.id, { text: e.target.value })}
+              />
+            </label>
             <select
               aria-label={`How rule ${i + 1} is checked`}
               value={r.twist ?? ''}
@@ -101,13 +94,9 @@ export default function RulesEditor({
         >
           Add a rule
         </button>
-        <button
-          type="submit"
-          className={clsx('dim-button', styles.primary)}
-          disabled={busy || !rows.length}
-        >
+        <Send className={styles.primary} busy="Saving…" disabled={!rows.length}>
           Save rules
-        </button>
+        </Send>
         <button type="button" className="dim-button" onClick={() => setRows(undefined)}>
           Cancel
         </button>
@@ -116,14 +105,20 @@ export default function RulesEditor({
           className="dim-button"
           disabled={busy}
           onClick={async () => {
-            if (await confirm('Replace your list with the one the site came with?')) {
+            setBusy(true);
+            try {
               await save([]);
+              showUndo('The original list is back', () => save(rules).catch(complain));
+            } catch (e) {
+              complain(e);
+            } finally {
+              setBusy(false);
             }
           }}
         >
           Use the original list
         </button>
       </div>
-    </form>
+    </Form>
   );
 }

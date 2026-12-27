@@ -1,7 +1,7 @@
 import { Armor, Picks, Plug, Weapon, noStats } from 'app/build-finder/engine';
 import { Build } from 'app/community/types';
 import { autofill, guessMode, guessTags, noteSteps } from './autofill';
-import { blankForm, editField, hasOwnWords, notReady } from './form';
+import { blankForm, editField, hasOwnWords, problemsIn } from './form';
 import { newer, nextVersion, sameBuild, sameGear, splitVersion, versionAfter } from './version';
 
 const gun = (o: Partial<Weapon>): Weapon => ({
@@ -148,13 +148,13 @@ test('filled-in how to play has to be read or changed first', () => {
     howTo: '1. Use it.',
     auto: ['title', 'summary', 'howTo'] as (typeof blankForm)['auto'],
   };
-  expect(notReady(form)?.field).toBe('howTo');
+  expect(problemsIn(form).confirmed).toMatch(/tick/);
   expect(hasOwnWords(form)).toBe(false);
-  expect(notReady({ ...form, confirmed: true })).toBeUndefined();
+  expect(Object.values(problemsIn({ ...form, confirmed: true })).filter(Boolean)).toEqual([]);
   const edited = editField(form, 'howTo', 'Mine');
-  expect(notReady(edited)).toBeUndefined();
+  expect(Object.values(problemsIn(edited)).filter(Boolean)).toEqual([]);
   expect(hasOwnWords(edited)).toBe(true);
-  expect(notReady(editField(form, 'howTo', ' '))?.field).toBe('howTo');
+  expect(problemsIn(editField(form, 'howTo', ' ')).howTo).toBeTruthy();
 });
 
 test('knows when gear is the same in another order', () => {

@@ -30,6 +30,7 @@ import { getManifest as d2GetManifest } from '../bungie-api/destiny2-api';
 import { showNotification } from '../notifications/notifications';
 import { settingsReady } from '../settings/settings';
 import { reportException } from '../utils/sentry';
+import { manifestProgress$ } from './download-progress';
 import { batchJsonEntries } from './json-batch-stream';
 import { loadTable as loadSavedTable, saveTable } from './manifest-table-storage';
 
@@ -277,6 +278,7 @@ function loadManifestRemote(
       }
       return manifest;
     } finally {
+      manifestProgress$.next(undefined);
       dispatch(loadingEnd(t('Manifest.Download')));
     }
   };
@@ -314,6 +316,8 @@ export async function downloadManifestComponents(
   ];
 
   const manifest: Partial<AllDestinyManifestComponents> = {};
+  let done = 0;
+  manifestProgress$.next({ done, of: tableAllowList.length });
 
   const loadTable = async (tableShort: TableShortName) => {
     const table = `Destiny${tableShort}Definition` as DestinyManifestComponentName;
@@ -361,6 +365,7 @@ export async function downloadManifestComponents(
 
     (manifest as Record<string, unknown>)[table] = records;
     await onTableLoaded?.(tableShort, records);
+    manifestProgress$.next({ done: ++done, of: tableAllowList.length });
   };
 
   for (const tableShort of hugeTables) {

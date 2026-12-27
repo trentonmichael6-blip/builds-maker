@@ -4,10 +4,10 @@ import { ChallengeInfo, getChallenge } from 'app/challenge/client';
 import { communityOnline, useSession } from 'app/community/client';
 import { bungieNetPath } from 'app/dim-ui/BungieImage';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
-import useConfirm from 'app/dim-ui/useConfirm';
 import { t } from 'app/i18next-t';
 import { allItemsSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
+import { showUndo } from 'app/notifications/undo';
 import CopyLink from 'app/share-card/CopyLink';
 import { useNoChrome } from 'app/shell/chrome';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
@@ -88,7 +88,6 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
   const [challenges, setChallenges] = useState<ChallengeInfo>();
   const [round, setRound] = useState<Round>();
   const [recording, setRecording] = useState(false);
-  const [dialog, confirm] = useConfirm();
   const calm = useCalm();
 
   const load = useCallback(() => {
@@ -232,7 +231,6 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
 
   return (
     <div className={clsx('dim-page', styles.page)}>
-      {dialog}
       <header className={styles.head}>
         <h1>Exotic Wheel</h1>
         <p>Every exotic in the game. The pick is random and made before the wheel moves.</p>
@@ -462,10 +460,9 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
                   type="button"
                   className="dim-button"
                   disabled={spinning}
-                  onClick={async () => {
-                    if (await confirm('Clear your past spins?')) {
-                      setSaved({ ...saved, spins: [] });
-                    }
+                  onClick={() => {
+                    setSaved({ ...saved, spins: [] });
+                    showUndo('Your past spins are cleared', () => setSaved(saved));
                   }}
                 >
                   Clear them

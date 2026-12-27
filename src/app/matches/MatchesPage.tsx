@@ -4,13 +4,14 @@ import { communityOnline, getBuild, useDrafts } from 'app/community/client';
 import { Build } from 'app/community/types';
 import FileUpload from 'app/dim-ui/FileUpload';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
-import useConfirm from 'app/dim-ui/useConfirm';
+import Form from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { sortedStoresSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
 import { loadoutsSelector } from 'app/loadout/loadouts-selector';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { showNotification } from 'app/notifications/notifications';
+import { showUndo } from 'app/notifications/undo';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -81,7 +82,6 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
   const [loaded, setLoaded] = useState<{ filter: ModeFilter; matches: Match[] }>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [dialog, confirm] = useConfirm();
   /** The session whose results are open */
   const [open, setOpen] = useState<{ build: string; start: number }>();
 
@@ -192,15 +192,14 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
       }
     }
   };
-  const forget = async (b: TrackedBuild) => {
-    if (
-      await confirm(
-        `Stop tracking ${label(b)}? Its test sessions go too. Your matches stay, but they won't count for it.`,
-      )
-    ) {
-      save((l) => ({ ...l, builds: l.builds.filter((x) => x.id !== b.id) }));
+  const forget = (b: TrackedBuild) => {
+    if (save((l) => ({ ...l, builds: l.builds.filter((x) => x.id !== b.id) }))) {
       setOnly('');
       overlay.changed();
+      showUndo(`${label(b)} isn't tracked anymore`, () => {
+        save((l) => (l.builds.some((x) => x.id === b.id) ? l : { ...l, builds: [...l.builds, b] }));
+        overlay.changed();
+      });
     }
   };
   const importFile = async (files: File[]) => {
@@ -222,7 +221,6 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
 
   return (
     <div className={clsx('dim-page', styles.page)}>
-      {dialog}
       <h1>Match Log</h1>
       <p>See which version of a build really does better. Matches come from Bungie.net.</p>
       {running ? (
@@ -463,11 +461,10 @@ function StartForm({
     });
   };
   return (
-    <form
+    <Form
       className={styles.start}
       aria-label={`Start testing on ${account.displayName}`}
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSend={() => {
         const id = form.source.slice(2);
         onStart({
           name: form.name.trim(),
@@ -503,6 +500,8 @@ function StartForm({
         <span>Build name</span>
         <input
           required
+          name="title"
+          data-missing="Name what you are testing."
           maxLength={60}
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -523,7 +522,7 @@ function StartForm({
         Press Start before you load into a match, and Stop when you&apos;re done. The matches in
         between become one results card.
       </p>
-    </form>
+    </Form>
   );
 }
 

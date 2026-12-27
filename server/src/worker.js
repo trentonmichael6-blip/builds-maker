@@ -53,6 +53,7 @@ import { publicPage, publicVisit } from './public/index.js';
 import { forgetPreviews, forgetPreviewsPerson } from './public/previews.js';
 import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
+import { searchList } from './search.js';
 import { parseSetup, setupOut } from './setups.js';
 import { isSignIn, signIn } from './signin.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
@@ -68,14 +69,16 @@ const PAGE = 24;
 const HIDE_AT = 3;
 
 class Fail extends Error {
-  constructor(status, message) {
+  /** `field` is the name of the box on the site's form that has to be fixed */
+  constructor(status, message, field) {
     super(message);
     this.status = status;
+    this.field = field;
   }
 }
 
-const fail = (status, message) => {
-  throw new Fail(status, message);
+const fail = (status, message, field) => {
+  throw new Fail(status, message, field);
 };
 
 const id = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
@@ -84,21 +87,50 @@ const sha = async (s) =>
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 
+/** Which box on the form each of these is */
+const FIELDS = {
+  'The name': 'title',
+  'The title': 'title',
+  'The idea': 'title',
+  'The version': 'version',
+  'The short description': 'summary',
+  'How to play it': 'howTo',
+  'Why it works': 'why',
+  Strengths: 'strengths',
+  Weaknesses: 'weaknesses',
+  Swaps: 'swaps',
+  'A tag': 'tags',
+  'What changed': 'changes',
+  'The video link': 'video',
+  'The details': 'text',
+  'The comment': 'text',
+  'The build link': 'build',
+  'The reason': 'reason',
+  'The rules': 'rules',
+  'What went wrong': 'message',
+  'The page': 'page',
+  'The notes': 'notes',
+  'The note': 'label',
+  'The bio': 'bio',
+  'The YouTube link': 'youtube',
+  'The channel link': 'url',
+};
+
 function text(value, max, name, required = false) {
   if (value === undefined || value === null) {
     value = '';
   }
   if (typeof value !== 'string') {
-    throw new Fail(400, `${name} must be text.`);
+    throw new Fail(400, `${name} must be text.`, FIELDS[name]);
   }
   // Drop control characters, keep line breaks
   // eslint-disable-next-line no-control-regex
   value = value.replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim();
   if (required && !value) {
-    throw new Fail(400, `${name} is missing.`);
+    throw new Fail(400, `${name} is missing.`, FIELDS[name]);
   }
   if (value.length > max) {
-    throw new Fail(400, `${name} is too long. The limit is ${max} characters.`);
+    throw new Fail(400, `${name} is too long. The limit is ${max} characters.`, FIELDS[name]);
   }
   return value;
 }
@@ -163,10 +195,14 @@ function parseBuild(b, canVideo) {
     video &&
     !/^https:\/\/(www\.)?(youtube\.com|youtu\.be|twitch\.tv|clips\.twitch\.tv)\//.test(video)
   ) {
-    throw new Fail(400, 'The video link has to be a YouTube or Twitch link.');
+    throw new Fail(400, 'The video link has to be a YouTube or Twitch link.', 'video');
   }
   if (video && !canVideo) {
-    throw new Fail(403, 'Only creators can add a video. Remove the link to post this build.');
+    throw new Fail(
+      403,
+      'Only creators can add a video. Remove the link to post this build.',
+      'video',
+    );
   }
   const body = {
     summary: text(b.summary, 240, 'The short description', true),
@@ -300,6 +336,9 @@ async function handle(req, env) {
   }
   if (root === 'challenge') {
     return challenge(ctx, key, sub, m);
+  }
+  if (root === 'search' && !key && m === 'GET') {
+    return searchList(ctx);
   }
   if (root === 'hub' && m === 'GET') {
     return hub(ctx);
@@ -438,7 +477,11 @@ async function handle(req, env) {
       youtube &&
       !/^https:\/\/(www\.)?youtube\.com\/(@[\w.-]+|channel\/[\w-]+|c\/[\w-]+)\/?$/.test(youtube)
     ) {
-      throw new Fail(400, 'Use the link to your channel, like https://youtube.com/@name');
+      throw new Fail(
+        400,
+        'Use the link to your channel, like https://youtube.com/@name',
+        'youtube',
+      );
     }
     await q(
       'INSERT INTO profiles (id, bio, youtube) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET bio = excluded.bio, youtube = excluded.youtube',
@@ -938,7 +981,7 @@ async function handle(req, env) {
   if (root === 'setups' && !key && m === 'PUT') {
     need();
     const sent = await body();
-    const s = parseSetup(sent, text, (message) => new Fail(400, message));
+    const s = parseSetup(sent, text, (message, field) => new Fail(400, message, field));
     // Every box in it that takes words
     checkLinks(ctx, 2, ...Object.values(JSON.parse(s.json)));
     await q(
@@ -1195,6 +1238,7 @@ async function answer(req, env) {
     return new Response(
       JSON.stringify({
         error: status === 500 ? 'Something broke on our side. Try again.' : e.message,
+        ...(status !== 500 && e.field && { field: e.field }),
       }),
       { status, headers },
     );

@@ -75,23 +75,15 @@ export const hasOwnWords = (form: Form) =>
     (k) => form[k] !== texts[k] && !(form.auto as string[]).includes(k),
   );
 
-/** What still has to happen before this can be posted, or undefined. */
-export function notReady(form: Form): { field?: FieldKey; message: string } | undefined {
-  if (!form.title.trim()) {
-    return { field: 'title', message: 'Give the build a name.' };
-  }
-  if (!form.howTo.trim()) {
-    return { field: 'howTo', message: 'Say how to play it.' };
-  }
-  if (form.auto.includes('howTo') && !form.confirmed) {
-    return {
-      field: 'howTo',
-      message: 'How to play was filled in for you. Change it, or tick the box if it is right.',
-    };
-  }
-  if (!form.summary.trim()) {
-    return { field: 'summary', message: 'Add one line about it under More details.' };
-  }
+/** What still has to be done before this can be posted, by the name of the box. */
+export function problemsIn(form: Form): Record<string, string | undefined> {
+  const filled = form.auto.includes('howTo') && form.howTo.trim() !== '' && !form.confirmed;
+  return {
+    title: form.title.trim() ? undefined : 'Give the build a name.',
+    howTo: form.howTo.trim() ? undefined : 'Say how to play it.',
+    confirmed: filled ? 'Change the words above, or tick this if they are right.' : undefined,
+    summary: form.summary.trim() ? undefined : 'Add one line about it.',
+  };
 }
 
 export type NewBuild = Omit<Build, 'id' | 'created'> & { itemNames: string };

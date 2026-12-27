@@ -246,3 +246,42 @@ test('reports: banned people do not count, and they go away with a comment', asy
   await ok('DELETE', `/comments/${c}`, undefined, 6);
   assert.equal((await ok('GET', '/reports', undefined, 1)).reports.length, 0);
 });
+
+test('the search list has nothing hidden, and mistakes say which box they are in', async () => {
+  const shown = await post(2, 'Shown one');
+  const hidden = await post(3, 'Hidden one');
+  await run('UPDATE builds SET hidden = 1 WHERE id = ?', hidden);
+  await post(4, 'By a banned one');
+  await run("UPDATE users SET banned = 1 WHERE id = '4'");
+  const list = await ok('GET', '/search');
+  assert.deepEqual(
+    list.builds.map((b) => b.id),
+    [shown],
+  );
+  assert.deepEqual(
+    list.people.map((p) => [p.id, p.builds]),
+    [['2', 1]],
+  );
+  assert.deepEqual(Object.keys(list.builds[0]).sort(), [
+    'by',
+    'id',
+    'kind',
+    'title',
+    'version',
+    'words',
+  ]);
+  for (const [path, body, field] of [
+    ['/builds', build({ title: '' }), 'title'],
+    ['/builds', build({ howTo: ' ' }), 'howTo'],
+    ['/builds', build({ summary: 'x'.repeat(300) }), 'summary'],
+    [`/builds/${shown}/comments`, { text: '' }, 'text'],
+    ['/ideas', { title: '' }, 'title'],
+    ['/reports', { kind: 'build', target: shown, reason: '' }, 'reason'],
+  ]) {
+    const r = await call('POST', path, body, 7);
+    assert.equal(r.status, 400, path);
+    assert.equal(r.field, field, path);
+  }
+  const setup = { platform: 'PC', input: 'Controller', fov: 500 };
+  assert.equal((await call('PUT', '/setups', setup, 7)).field, 'fov');
+});

@@ -450,7 +450,7 @@ export async function videos(ctx, key, sub, m) {
     onlyHttps(url, fail);
     const link = readChannelLink(url);
     if (!link) {
-      fail(400, 'Use the link to the channel, like https://youtube.com/@name');
+      fail(400, 'Use the link to the channel, like https://youtube.com/@name', 'url');
     }
     if (tooMany(`channel ${me.id}`)) {
       fail(429, 'That is a lot of tries at once. Wait a minute and try again.');
@@ -489,7 +489,7 @@ export async function videos(ctx, key, sub, m) {
     onlyHttps(url, fail);
     const video = readVideoLink(url);
     if (!video) {
-      fail(400, 'Use a link to a YouTube video, like https://youtu.be/ and the video ID.');
+      fail(400, 'Use a link to a YouTube video, like https://youtu.be/ and the video ID.', 'url');
     }
     const n = await q(
       'SELECT COUNT(*) AS n FROM videos WHERE owner = ? AND manual = 1 AND id != ?',
@@ -650,7 +650,7 @@ export async function links(ctx, slug, sub, m, ip = '') {
 
   if (slug && m === 'PUT') {
     if (!SLUG.test(slug)) {
-      fail(400, 'A short link is small letters and then a number, like ep12.');
+      fail(400, 'A short link is small letters and then a number, like ep12.', 'slug');
     }
     const b = await body();
     const target = text(b.target, 120, 'The page', true).replace(/^\//, '');

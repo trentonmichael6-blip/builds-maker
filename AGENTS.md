@@ -37,7 +37,7 @@ computer, inventory data, keys or tokens.
   - Recording and viewers: `overlay` (a see-through page for OBS, fed by the test sessions in `matches`),
     `thumbnail`, `versions` (what changed in each version of a build), `ideas` (builds people want the
     owner to play), `beat` (a score to beat, checked with Bungie), `bugs` (bug reports)
-  - Site: `cookies` (what is saved and what needs a yes), `sign-in`, `sync`, `notify`, `owner`, `sounds`
+  - Site: `forms` (every form uses it), `site-search`, `cookies` (what is saved and what needs a yes), `sign-in`, `sync`, `notify`, `owner`, `sounds`
 - `src/app/shell/`: header, bottom bar, privacy page, and `Destiny.tsx`, which has the signed-in routes.
 - `server/`: the community server, a Cloudflare Worker with a D1 database.
   - `src/worker.js` routes the API. The other files in `src/` each handle one feature.
@@ -51,7 +51,7 @@ computer, inventory data, keys or tokens.
   - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
 - `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one,
   and the wheel's list of exotics. `check-secrets.mjs` stops a publish that has a secret key in it.
-  `icons.mjs` makes every tab and app icon from `icons/icon.svg`. `check-https.mjs` asks the live http:// addresses after a publish.
+  `check-links.mjs` stops a publish that has a broken link between our pages. `icons.mjs` makes every tab and app icon from `icons/icon.svg`. `check-https.mjs` asks the live http:// addresses after a publish.
 - `.github/workflows/deploy.yml`: publishes everything.
 
 ## Test
@@ -112,6 +112,14 @@ use Bungie's live item list, so new items can make one fail without any change h
 - Addresses that end in a number, like `/ep12`, are short links. Don't give a page such a name.
 - Jest's stand-in for `crypto.getRandomValues` only gives 0 to 255. Tests of random picks need Node's
   `webcrypto`.
+- Forms use `Form` and `Send` from `src/app/forms`, never a bare `<form>`. Give each box a `name`, so
+  the server can say which one is wrong (`fail(400, words, 'name')`). Keep the send button pressable.
+  Use `useKept` for longer words people type.
+- Ask "are you sure" only when something can't be undone. Otherwise do it and call `showUndo`.
+- A new page that needs a sign-in goes in the list in `src/app/sign-in/PublicPages.tsx`, or signed-out
+  people get the 404 page. A page worth finding also goes in `src/app/site-search/pages.ts`.
+- When the words on the Privacy, Terms or FAQ page change, a test asks for a new date in
+  `src/app/shell/page-dates.ts`.
 - Links between pages are relative (`../builds`), so they work signed in and signed out.
 
 ## The owner's rules

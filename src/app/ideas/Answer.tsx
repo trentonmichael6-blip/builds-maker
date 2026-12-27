@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the idea parts share one stylesheet */
 import { complain } from 'app/community/VoteBox';
 import { youtube } from 'app/community/video';
+import Form, { Send } from 'app/forms/Form';
 import { useState } from 'react';
 import * as styles from './Ideas.m.scss';
 import { Idea, Status, hideIdea, markIdea } from './client';
@@ -38,19 +39,24 @@ export default function Answer({ idea, onDone }: { idea: Idea; onDone: () => unk
     );
   }
   if (filming) {
-    const bad = video.trim() && !youtube(video.trim());
     return (
-      <form
+      <Form
         className={styles.film}
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() => markIdea(idea.id, 'filmed', video.trim()));
+        check={() => ({
+          video:
+            video.trim() && !youtube(video.trim()) && "That isn't a link to one YouTube video.",
+        })}
+        onSend={async () => {
+          await markIdea(idea.id, 'filmed', video.trim());
+          setFilming(false);
+          await onDone();
         }}
       >
         <label>
           YouTube link of the video
           <input
             type="url"
+            name="video"
             autoFocus
             required
             maxLength={200}
@@ -59,18 +65,11 @@ export default function Answer({ idea, onDone }: { idea: Idea; onDone: () => unk
             onChange={(e) => setVideo(e.target.value)}
           />
         </label>
-        {bad && <p>That isn&apos;t a link to one YouTube video.</p>}
         <div className={styles.row}>
-          <button
-            type="submit"
-            className="dim-button"
-            disabled={busy || Boolean(bad) || !video.trim()}
-          >
-            Save
-          </button>
+          <Send>Save</Send>
           {button('Cancel', () => setFilming(false))}
         </div>
-      </form>
+      </Form>
     );
   }
   return (

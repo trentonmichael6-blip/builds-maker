@@ -1,16 +1,18 @@
 /* eslint css-modules/no-unused-class: off -- the setups pages share one stylesheet */
 import { complain } from 'app/community/VoteBox';
 import { listSetups, saveSetup, useSession } from 'app/community/client';
+import Form, { Send } from 'app/forms/Form';
+import { useKept } from 'app/forms/kept';
 import { showNotification } from 'app/notifications/notifications';
-import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import * as styles from './Setups.m.scss';
 import { Setup, aims, inputs, models, platforms, videoFor } from './options';
 
-type Form = Record<string, string>;
-const blank: Form = { platform: 'PC', input: 'Mouse and keyboard', aim: '' };
+type Words = Record<string, string>;
+const noVideo: Words = {};
+const blank: Words = { platform: 'PC', input: 'Mouse and keyboard', aim: '' };
 
-function toForm(s: Setup): { form: Form; video: Record<string, string> } {
+function toForm(s: Setup): { form: Words; video: Words } {
   const { video, author: _a, ...rest } = s;
   return {
     form: Object.fromEntries(
@@ -26,9 +28,10 @@ function toForm(s: Setup): { form: Form; video: Record<string, string> } {
 export default function SetupForm({ onSaved }: { onSaved: () => void }) {
   const session = useSession();
   const [saved, setSaved] = useState<Setup[]>([]);
-  const [form, setForm] = useState<Form>(blank);
-  const [video, setVideo] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [{ form, video }, setWords, clear] = useKept('setup', { form: blank, video: noVideo });
+  const [untouched] = useState(form === blank || JSON.stringify(form) === JSON.stringify(blank));
+  const setForm = (next: Words) => setWords((w) => ({ ...w, form: next }));
+  const setVideo = (next: Words) => setWords((w) => ({ ...w, video: next }));
   const signedIn = Boolean(session);
 
   // Start from what they posted before
@@ -39,22 +42,25 @@ export default function SetupForm({ onSaved }: { onSaved: () => void }) {
     listSetups({ mine: '1' })
       .then((mine) => {
         setSaved(mine);
-        if (mine[0]) {
-          const f = toForm(mine[0]);
-          setForm(f.form);
-          setVideo(f.video);
+        // Unless they were in the middle of changing it
+        if (mine[0] && untouched) {
+          setWords(toForm(mine[0]));
         }
       })
       .catch(complain);
-  }, [signedIn]);
+  }, [signedIn, untouched, setWords]);
 
   const set = (key: string) => (e: { target: { value: string } }) =>
     setForm({ ...form, [key]: e.target.value });
   const setPlatform = (platform: string) => {
     const old = saved.find((s) => s.platform === platform);
     const f = old && toForm(old);
-    setForm(f?.form ?? { ...blank, platform, input: platform === 'PC' ? inputs[0] : inputs[1] });
-    setVideo(f?.video ?? {});
+    setWords(
+      f ?? {
+        form: { ...blank, platform, input: platform === 'PC' ? inputs[0] : inputs[1] },
+        video: {},
+      },
+    );
   };
   const pc = form.platform === 'PC';
   const mouse = form.input === inputs[0];
@@ -62,7 +68,7 @@ export default function SetupForm({ onSaved }: { onSaved: () => void }) {
   const field = (key: string, label: string, props: React.ComponentProps<'input'> = {}) => (
     <label>
       <span>{label}</span>
-      <input value={form[key] ?? ''} onChange={set(key)} maxLength={50} {...props} />
+      <input name={key} value={form[key] ?? ''} onChange={set(key)} maxLength={50} {...props} />
     </label>
   );
   const number = (key: string, label: string, min: number, max: number, step = 1) =>
@@ -80,20 +86,17 @@ export default function SetupForm({ onSaved }: { onSaved: () => void }) {
   );
 
   return (
-    <form
+    <Form
       className={styles.form}
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        try {
-          await saveSetup({ ...form, video });
-          showNotification({ type: 'success', title: 'Your setup is posted' });
-          onSaved();
-        } catch (err) {
-          complain(err);
-        } finally {
-          setBusy(false);
-        }
+      onSend={async () => {
+        await saveSetup({ ...form, video });
+        clear();
+        showNotification({
+          type: 'success',
+          title: 'Your setup is posted',
+          body: 'Everyone can see it in the list. Come back here to change it.',
+        });
+        onSaved();
       }}
     >
       <p>
@@ -165,6 +168,7 @@ export default function SetupForm({ onSaved }: { onSaved: () => void }) {
       <label>
         <span>Anything else</span>
         <textarea
+          name="notes"
           rows={3}
           maxLength={600}
           placeholder="What made the biggest difference for you?"
@@ -173,10 +177,10 @@ export default function SetupForm({ onSaved }: { onSaved: () => void }) {
         />
       </label>
       <div>
-        <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
+        <Send className={styles.primary} busy="Posting…">
           Post my setup
-        </button>
+        </Send>
       </div>
-    </form>
+    </Form>
   );
 }

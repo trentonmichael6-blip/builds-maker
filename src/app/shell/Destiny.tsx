@@ -40,6 +40,7 @@ import ItemPickerContainer from '../item-picker/ItemPickerContainer';
 import ItemPopupContainer from '../item-popup/ItemPopupContainer';
 import * as styles from './Destiny.m.scss';
 import ErrorPanel from './ErrorPanel';
+import NotFound from './NotFound';
 
 // TODO: Could be slightly better to group these a bit, but for now we break them each into a separate chunk.
 const Inventory = lazy(
@@ -639,7 +640,8 @@ export default function Destiny() {
                 </ErrorBoundary>
               }
             />
-            <Route path="*" element={<Navigate to="../inventory" />} />
+            <Route index element={<Navigate to="inventory" replace />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </div>
         <LoadoutDrawerContainer account={account} />

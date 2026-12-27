@@ -50,6 +50,11 @@ export const kept: Kept[] = [
     ],
   },
   {
+    what: 'Words you haven’t sent yet',
+    why: 'What you typed in a form, so a refresh or a lost connection doesn’t erase it. Gone when you send it or close the tab.',
+    keys: ['bm-typed-'],
+  },
+  {
     what: 'Your settings',
     why: 'Language, sounds, layout, sorting, aim, armor picker, thumbnail options and the picture you add there.',
     keys: [

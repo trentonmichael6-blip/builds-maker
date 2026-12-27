@@ -1,0 +1,23 @@
+.form {
+  // Boxes with something to fix
+  :global([aria-invalid='true']) {
+    border-color: #ff8f86 !important;
+  }
+
+  button[aria-disabled='true'] {
+    opacity: 0.6;
+  }
+}
+
+.problem {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: #ff8f86;
+}
+
+.error {
+  padding: 10px 14px;
+  background: #0b0f14b8;
+  border-left: 3px solid #ff8f86;
+}

@@ -17,8 +17,10 @@ import HotkeysCheatSheet from './hotkeys/HotkeysCheatSheet';
 import { t } from './i18next-t';
 import Login from './login/Login';
 import NotificationsContainer from './notifications/NotificationsContainer';
+import BackToTop from './shell/BackToTop';
 import { useNoChrome } from './shell/chrome';
 import DefaultAccount from './shell/DefaultAccount';
+import Footer from './shell/Footer';
 import GATracker from './shell/GATracker';
 import Header from './shell/Header';
 import ScrollToTop from './shell/ScrollToTop';
@@ -58,6 +60,15 @@ const OverlayPage = lazy(() => import(/* webpackChunkName: "overlay" */ 'app/ove
 const BugPage = lazy(() => import(/* webpackChunkName: "bug" */ 'app/bugs/BugPage'));
 const Support = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Support'),
+);
+const Faq = lazy(
+  () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Faq'),
+);
+const Contact = lazy(
+  () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Contact'),
+);
+const SearchPage = lazy(
+  () => import(/* webpackChunkName: "site-search" */ './site-search/SearchPage'),
 );
 const About = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/About'),
@@ -122,6 +133,30 @@ export default function App() {
                   }
                 />
                 <Route path="support" element={<Support />} />
+                <Route
+                  path="search"
+                  element={
+                    <ErrorBoundary name="search" key="search">
+                      <SearchPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="faq"
+                  element={
+                    <ErrorBoundary name="faq" key="faq">
+                      <Faq />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="contact"
+                  element={
+                    <ErrorBoundary name="contact" key="contact">
+                      <Contact />
+                    </ErrorBoundary>
+                  }
+                />
                 <Route
                   path="privacy"
                   element={
@@ -216,6 +251,8 @@ export default function App() {
             )}
           </Suspense>
         </ErrorBoundary>
+        <Footer />
+        <BackToTop />
         <NotificationsContainer />
         <Sounds />
         <SignInPrompt />

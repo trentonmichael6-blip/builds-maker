@@ -44,10 +44,14 @@ async function request<T>(method: string, path: string, body?: unknown, session?
   } catch {
     throw new Error("Can't reach the community server. Check your connection and try again.");
   }
-  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
+  const data = (await response.json().catch(() => ({}))) as T & {
+    error?: string;
+    field?: string;
+  };
   if (!response.ok) {
     throw Object.assign(new Error(data.error ?? 'Something went wrong. Try again.'), {
       status: response.status,
+      field: data.field,
     });
   }
   return data;

@@ -1,8 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the forms for videos and links share one stylesheet */
-import { complain } from 'app/community/VoteBox';
 import { Person, saveMyPage } from 'app/community/client';
+import Form, { Send } from 'app/forms/Form';
 import { showNotification } from 'app/notifications/notifications';
-import clsx from 'clsx';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import * as styles from './Manage.m.scss';
@@ -27,46 +26,44 @@ export default function PageForm({
   const [bio, setBio] = useState(person.bio);
   const [channel, setChannel] = useState(person.youtube);
   const [links, setLinks] = useState<PageLink[]>(page.links);
-  const [busy, setBusy] = useState(false);
   const change = (i: number, part: Partial<PageLink>) =>
     setLinks(links.map((l, x) => (x === i ? { ...l, ...part } : l)));
 
   const save = async () => {
-    setBusy(true);
-    try {
-      const youtube = channel.trim();
-      await saveMyPage({ bio, youtube });
-      await savePageLinks(links.filter((l) => l.label.trim() || l.url.trim()));
-      // The owner's channel is set on the Owner page
-      if (!page.owner && (youtube !== person.youtube || (youtube && !page.channel))) {
-        await saveChannel(youtube);
-      }
-      await onSaved();
-      onClose();
-      showNotification({ type: 'success', title: 'Your page is saved' });
-    } catch (e) {
-      complain(e);
-      setBusy(false);
+    const youtube = channel.trim();
+    await saveMyPage({ bio, youtube });
+    await savePageLinks(links.filter((l) => l.label.trim() || l.url.trim()));
+    // The owner's channel is set on the Owner page
+    if (!page.owner && (youtube !== person.youtube || (youtube && !page.channel))) {
+      await saveChannel(youtube);
     }
+    await onSaved();
+    onClose();
+    showNotification({
+      type: 'success',
+      title: 'Your page is saved',
+      body: 'This is how it looks.',
+    });
   };
 
   return (
     <div className={styles.section}>
-      <form
-        className={styles.form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
+      <Form className={styles.form} onSend={save}>
         <label>
           <span>About you</span>
-          <textarea rows={3} maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} />
+          <textarea
+            name="bio"
+            rows={3}
+            maxLength={300}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+          />
         </label>
         <label>
           <span>YouTube channel link</span>
           <input
             type="url"
+            name="youtube"
             maxLength={120}
             placeholder="https://youtube.com/@name"
             value={channel}
@@ -80,23 +77,27 @@ export default function PageForm({
           <legend>Other links, up to {MAX_LINKS}</legend>
           {links.map((l, i) => (
             <div key={i} className={styles.linkRow}>
-              <input
-                required
-                aria-label={`Name of link ${i + 1}`}
-                maxLength={30}
-                placeholder="Twitch"
-                value={l.label}
-                onChange={(e) => change(i, { label: e.target.value })}
-              />
-              <input
-                required
-                type="url"
-                aria-label={`Address of link ${i + 1}`}
-                maxLength={200}
-                placeholder="https://twitch.tv/name"
-                value={l.url}
-                onChange={(e) => change(i, { url: e.target.value })}
-              />
+              <label>
+                <input
+                  required
+                  aria-label={`Name of link ${i + 1}`}
+                  maxLength={30}
+                  placeholder="Twitch"
+                  value={l.label}
+                  onChange={(e) => change(i, { label: e.target.value })}
+                />
+              </label>
+              <label>
+                <input
+                  required
+                  type="url"
+                  aria-label={`Address of link ${i + 1}`}
+                  maxLength={200}
+                  placeholder="https://twitch.tv/name"
+                  value={l.url}
+                  onChange={(e) => change(i, { url: e.target.value })}
+                />
+              </label>
               <button
                 type="button"
                 className="dim-button"
@@ -121,14 +122,14 @@ export default function PageForm({
           </span>
         </fieldset>
         <div className={styles.row}>
-          <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
+          <Send className={styles.primary} busy="Saving…">
             Save
-          </button>
+          </Send>
           <button type="button" className="dim-button" onClick={onClose}>
             Close
           </button>
         </div>
-      </form>
+      </Form>
       <h3>Your videos</h3>
       {page.owner ? (
         <p>

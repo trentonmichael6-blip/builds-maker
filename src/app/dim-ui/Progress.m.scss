@@ -1,0 +1,24 @@
+.progress {
+  display: grid;
+  gap: 6px;
+  max-width: 860px;
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+
+  > div {
+    height: 6px;
+    overflow: hidden;
+    background: #0b0f14;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: var(--theme-accent-primary);
+      transition: width 0.2s ease-out;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
+}

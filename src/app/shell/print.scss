@@ -1,0 +1,68 @@
+// Paper: dark words on white, no menus or buttons. print-page.ts shrinks a build to fit one page.
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  :root,
+  body,
+  #app {
+    min-height: 0 !important;
+    padding: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  [data-chrome],
+  [data-print='no'],
+  .dim-button,
+  button[aria-label],
+  .tippy-box,
+  .sheet {
+    display: none !important;
+  }
+
+  .dim-page {
+    max-width: none !important;
+    padding: 0 !important;
+    animation: none !important;
+  }
+
+  .dim-page * {
+    color: #000 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  .dim-page * {
+    background-color: transparent !important;
+  }
+
+  // Browsers leave out pictures that are backgrounds, and item icons are
+  [style*='background'] {
+    print-color-adjust: exact;
+  }
+
+  section,
+  li {
+    break-inside: avoid;
+  }
+
+  [data-print='page'] {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+
+    h1 {
+      font-size: 28px !important;
+    }
+
+    h2 {
+      margin-bottom: 4px !important;
+      font-size: 16px !important;
+    }
+
+    section {
+      margin-top: 10px !important;
+    }
+  }
+}

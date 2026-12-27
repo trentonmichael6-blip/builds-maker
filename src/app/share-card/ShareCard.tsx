@@ -1,16 +1,15 @@
+import { buildLink } from 'app/community/links';
 import { Build, SharedLoadout } from 'app/community/types';
+import CopyButton from 'app/dim-ui/CopyButton';
 import Sheet from 'app/dim-ui/Sheet';
 import { showNotification } from 'app/notifications/notifications';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { errorMessage } from 'app/utils/errors';
-import { siteOrigin } from 'app/utils/site-origin';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import * as styles from './ShareCard.m.scss';
 import { cardAlt, cardFor } from './card';
 import { cardSize, drawCard } from './draw-card';
-
-const siteUrl = () => siteOrigin() + $PUBLIC_PATH;
 
 /** Make a picture of a build to post anywhere. */
 export default function ShareCard({
@@ -82,10 +81,6 @@ export default function ShareCard({
       });
     }
   };
-  // The server's page has the preview that chat apps show.
-  const link = $BUILDS_API_URL
-    ? `${$BUILDS_API_URL}/b/${build.id}`
-    : `${siteUrl()}builds/${build.id}`;
 
   return (
     <Sheet onClose={onClose} header={<h1 className={styles.title}>Share {build.title}</h1>}>
@@ -133,17 +128,7 @@ export default function ShareCard({
               </button>
             </>
           )}
-          {!build.draft && (
-            <button
-              type="button"
-              className="dim-button"
-              onClick={() =>
-                copy('Link', () => navigator.clipboard.writeText(link), `Copy it here: ${link}`)
-              }
-            >
-              Copy link
-            </button>
-          )}
+          {!build.draft && <CopyButton text={buildLink(build)}>Copy link</CopyButton>}
         </div>
         {build.draft && (
           <p>There&apos;s no link yet because this build is a draft in your browser.</p>

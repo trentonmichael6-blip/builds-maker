@@ -101,7 +101,7 @@ async function post(ctx) {
     text(typeof value === 'string' ? value.replace(unseen, '') : value, max, name, required);
   const title = clean(p.title, 80, 'The idea', true).replace(/\s+/g, ' ');
   if (!sameAs(title)) {
-    fail(400, 'Write the idea in words.');
+    fail(400, 'Write the idea in words.', 'title');
   }
   const more = clean(p.text, 500, 'The details');
   checkLinks(ctx, 2, title, more);
@@ -111,7 +111,11 @@ async function post(ctx) {
     typed &&
     !(build && (await q('SELECT id FROM builds WHERE id = ? AND hidden = 0', build).first()))
   ) {
-    fail(400, "That build isn't on this site. Copy the address of its page here and try again.");
+    fail(
+      400,
+      "That build isn't on this site. Copy the address of its page here and try again.",
+      'build',
+    );
   }
   const used = await q(
     `SELECT COUNT(*) FILTER (WHERE created > ?2) AS today,
@@ -152,7 +156,7 @@ async function post(ctx) {
     now - DAY,
   ).run();
   if (!saved.meta.changes) {
-    fail(409, 'You already posted that.');
+    fail(409, 'You already posted that.', 'title');
   }
   return { id: newId };
 }
@@ -206,7 +210,7 @@ async function change(ctx, idea) {
   const video = p.status === 'filmed' ? text(p.video, 200, 'The video link', true) : '';
   onlyHttps(video, fail);
   if (video && !isYoutube(video)) {
-    fail(400, 'Use a link to one YouTube video, like https://youtu.be/ and its ID.');
+    fail(400, 'Use a link to one YouTube video, like https://youtu.be/ and its ID.', 'video');
   }
   await db.batch([
     q(

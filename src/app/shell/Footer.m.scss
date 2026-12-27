@@ -1,0 +1,26 @@
+.footer {
+  max-width: 1240px;
+  margin: 48px auto 0;
+  // The room below keeps the last line clear of the button that goes back up
+  padding: 18px clamp(12px, 2.5vw, 28px) 72px;
+  font-size: 13px;
+  color: var(--theme-text-secondary);
+  border-top: 1px solid #ffffff1f;
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: var(--theme-text);
+  }
+
+  p {
+    margin: 8px 0 0;
+  }
+}

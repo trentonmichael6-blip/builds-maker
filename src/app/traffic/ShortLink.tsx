@@ -1,15 +1,13 @@
-/* eslint css-modules/no-unused-class: off -- the home block and short links share one stylesheet */
 import { currentAccountMembershipIdSelector, destinyVersionSelector } from 'app/accounts/selectors';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { accountRoute } from 'app/routes';
+import NotFound from 'app/shell/NotFound';
 import { RootState } from 'app/store/types';
 import { usePageTitle } from 'app/utils/hooks';
-import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link, Navigate } from 'react-router';
-import * as styles from './Traffic.m.scss';
+import { Navigate } from 'react-router';
 import { openLink } from './client';
 
 /** One visit is one count, however many times React runs the effect. */
@@ -53,14 +51,8 @@ export default function ShortLink({ slug }: { slug: string }) {
     return <Navigate to={`${base}/${found.target}`} replace />;
   }
   return (
-    <div className={clsx('dim-page', styles.lost)}>
-      <h1>This link doesn&apos;t go anywhere</h1>
-      <p>/{slug} may have a typo, or it was taken down.</p>
-      <p>
-        <Link className="dim-button" to="/builds">
-          See the builds
-        </Link>
-      </p>
-    </div>
+    <NotFound title="This link doesn't go anywhere">
+      /{slug} may have a typo, or it was taken down.
+    </NotFound>
   );
 }

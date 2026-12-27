@@ -57,7 +57,7 @@ export function parseSetup(s, text, bad) {
     }
     const n = Number(s[k]);
     if (!Number.isFinite(n) || n < low || n > high) {
-      throw bad(`The ${k} number has to be between ${low} and ${high}.`);
+      throw bad(`The ${k} number has to be between ${low} and ${high}.`, k);
     }
     body[k] = Number(n.toFixed(places));
   }

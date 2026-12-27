@@ -21,6 +21,7 @@ interface CssExports {
   'searchButton': string;
   'searchLink': string;
   'signIn': string;
+  'siteSearch': string;
   'wordmark': string;
 }
 export const cssExports: CssExports;

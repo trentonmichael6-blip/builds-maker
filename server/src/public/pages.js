@@ -1042,9 +1042,13 @@ export const missingPage = (site, gone) =>
     description: 'This page is not here.',
     body: html`<h1>${gone ? 'This build was taken down' : "That page isn't here"}</h1>
       <p class="lead">
-        ${gone ? 'It is no longer on Builds Maker.' : 'It may have been deleted, or the link has a typo.'}
+        ${gone ? 'It is no longer on Builds Maker.' : "It's probably in a loot pool that got sunset. Or the link has a typo."}
       </p>
-      <div class="actions"><a class="go" href="/">See the builds</a></div>`,
+      <div class="actions">
+        <a class="go" href="/">See the builds</a>
+        <a href="/guns">All guns</a>
+        <a href="${site.home}search">Search</a>
+      </div>`,
   });
 
 /** Returns html, { redirect }, { status }, or undefined when there is nothing at that address. */

@@ -2,6 +2,7 @@
 import { complain } from 'app/community/VoteBox';
 import { youtube } from 'app/community/video';
 import ExternalLink from 'app/dim-ui/ExternalLink';
+import Form, { Send } from 'app/forms/Form';
 import clsx from 'clsx';
 import { useState } from 'react';
 import * as styles from './Manage.m.scss';
@@ -97,43 +98,46 @@ export default function VideoList({
         )}
       </div>
       {adding && (
-        <form
+        <Form
           className={styles.form}
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await run(() => addVideo(adding.url.trim(), adding.title.trim()))) {
-              setAdding(undefined);
-            }
+          check={() => ({
+            url: !youtube(adding.url.trim()) && 'Paste a link to one YouTube video.',
+          })}
+          onSend={async () => {
+            await addVideo(adding.url.trim(), adding.title.trim());
+            setAdding(undefined);
+            await onChange();
           }}
         >
           <label>
             <span>YouTube link</span>
             <input
               required
+              name="url"
               maxLength={300}
               placeholder="https://youtu.be/..."
               value={adding.url}
-              aria-invalid={Boolean(adding.url) && !youtube(adding.url.trim())}
               onChange={(e) => setAdding({ ...adding, url: e.target.value })}
             />
           </label>
           <label>
             <span>Title (leave empty to use YouTube&apos;s)</span>
             <input
+              name="title"
               maxLength={120}
               value={adding.title}
               onChange={(e) => setAdding({ ...adding, title: e.target.value })}
             />
           </label>
           <div className={styles.row}>
-            <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
+            <Send className={styles.primary} busy="Adding…">
               Add video
-            </button>
+            </Send>
             <button type="button" className="dim-button" onClick={() => setAdding(undefined)}>
               Cancel
             </button>
           </div>
-        </form>
+        </Form>
       )}
     </>
   );

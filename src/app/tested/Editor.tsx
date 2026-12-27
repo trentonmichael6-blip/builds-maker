@@ -2,6 +2,7 @@
 import { ordinal, plural } from 'app/challenge/places';
 import { complain } from 'app/community/VoteBox';
 import useConfirm from 'app/dim-ui/useConfirm';
+import Form from 'app/forms/Form';
 import { showNotification } from 'app/notifications/notifications';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
@@ -71,19 +72,17 @@ export default function Editor({
   };
   const save = async () => {
     if (typeof edited === 'string') {
-      setError(edited);
-      return;
+      throw Object.assign(new Error(edited), { status: 400 });
     }
-    if (await send({ ...(newVideo && { video: video.trim() }), builds: edited })) {
-      change(nothing);
-      showNotification({
-        type: 'success',
-        title: 'Saved',
-        body: video.trim()
-          ? 'Everyone can see it now.'
-          : 'Only you can see the scores until you add the video link.',
-      });
-    }
+    onSaved(await saveWeek(id, { ...(newVideo && { video: video.trim() }), builds: edited }));
+    change(nothing);
+    showNotification({
+      type: 'success',
+      title: 'Saved',
+      body: video.trim()
+        ? 'Everyone can see it now.'
+        : 'Only you can see the scores until you add the video link.',
+    });
   };
   const add = async () => {
     const build = buildId(pick);
@@ -116,18 +115,23 @@ export default function Editor({
       {dialog}
       <h2>Your test results</h2>
       <p>Only you see this form. Everyone else sees the scores once there is a video link.</p>
-      <form
+      <Form
         // What is typed while a save runs would be lost when it's done
         inert={busy}
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
+        onSend={async () => {
+          setBusy(true);
+          try {
+            await save();
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         <label className={styles.wide}>
           Link to the video
           <input
             type="url"
+            name="video"
             placeholder="https://youtu.be/..."
             maxLength={200}
             value={video}
@@ -229,7 +233,7 @@ export default function Editor({
           </button>
           {dirty && <span className={styles.live}>You have unsaved changes.</span>}
         </div>
-      </form>
+      </Form>
     </section>
   );
 }

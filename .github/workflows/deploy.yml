@@ -58,6 +58,9 @@ jobs:
           restore-keys: manifest-
       - name: Get the item list for the tests
         run: bash build/download-manifest.sh || ls manifest-cache/*.json
+      # A broken link between our own pages stops here. Other sites only get a warning.
+      - name: Check the links
+        run: node scripts/check-links.mjs --outside
       - name: Test the site
         env:
           CLEAN_MANIFEST_CACHE: '1'
@@ -138,3 +141,6 @@ jobs:
           node scripts/check-https.mjs
           https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
           ${{ steps.api.outputs.url }}
+      - name: Check the live links
+        continue-on-error: true
+        run: node scripts/check-links.mjs --live ${{ steps.api.outputs.url }}

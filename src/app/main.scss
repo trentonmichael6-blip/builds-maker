@@ -16,6 +16,7 @@
 @use 'themes/theme-buildsmaker';
 @use 'themes/theme-europa';
 @use 'app/dim-ui/dim-button.scss';
+@use 'app/shell/print.scss';
 
 @layer base {
   @font-face {

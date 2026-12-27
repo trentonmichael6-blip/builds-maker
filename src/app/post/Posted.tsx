@@ -1,30 +1,35 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import * as styles from 'app/community/Community.m.scss';
+import { buildLink } from 'app/community/links';
 import { Build } from 'app/community/types';
-import { showNotification } from 'app/notifications/notifications';
+import CopyButton from 'app/dim-ui/CopyButton';
+import Progress from 'app/dim-ui/Progress';
 import ShareCard from 'app/share-card/ShareCard';
-import clsx from 'clsx';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import * as post from './Post.m.scss';
 
 /** What you see right after posting. */
-export default function Posted({ build, next }: { build: Build; next: Build[] }) {
+export default function Posted({
+  build,
+  next,
+  of,
+}: {
+  build: Build;
+  next: Build[];
+  /** How many were picked to post in a row */
+  of: number;
+}) {
   const [sharing, setSharing] = useState(false);
-  const link = `${$BUILDS_API_URL}/b/${build.id}`;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      showNotification({ type: 'success', title: 'Link copied' });
-    } catch {
-      showNotification({ type: 'error', title: "Couldn't copy the link", body: link });
-    }
-  };
+  const link = buildLink(build);
   return (
     <div className={post.done}>
       <h1>
         {build.title} {build.version} is posted
       </h1>
+      {of > 1 && (
+        <Progress now={of - next.length} max={of} label={`${of - next.length} of ${of} done`} />
+      )}
       <p>Anyone with the link can see it, even without signing in.</p>
       <input
         readOnly
@@ -33,9 +38,9 @@ export default function Posted({ build, next }: { build: Build; next: Build[] })
         onFocus={(e) => e.target.select()}
       />
       <div className={styles.row}>
-        <button type="button" className={clsx('dim-button', styles.primary)} onClick={copy}>
+        <CopyButton text={link} className={styles.primary}>
           Copy link
-        </button>
+        </CopyButton>
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
           Share image
         </button>
@@ -43,7 +48,7 @@ export default function Posted({ build, next }: { build: Build; next: Build[] })
           See the post
         </Link>
         {next.length ? (
-          <Link className="dim-button" to={editLink(next)}>
+          <Link className="dim-button" to={editLink(next, of)}>
             Next: {next[0].title} ({next.length} left)
           </Link>
         ) : (
@@ -65,7 +70,7 @@ export default function Posted({ build, next }: { build: Build; next: Build[] })
 }
 
 /** The edit page for the first draft, which then offers the rest one by one. */
-export function editLink(drafts: { id: string }[]) {
+export function editLink(drafts: { id: string }[], of = drafts.length) {
   const [first, ...rest] = drafts;
-  return `../builds/${first.id}/edit${rest.length ? `?next=${rest.map((d) => d.id).join(',')}` : ''}`;
+  return `../builds/${first.id}/edit${of > 1 ? `?of=${of}&next=${rest.map((d) => d.id).join(',')}` : ''}`;
 }

@@ -50,3 +50,8 @@
 .date {
   color: #a9b5bf;
 }
+
+// The header stays on top, so a link to one question stops below it
+.answer {
+  scroll-margin-top: calc(var(--header-height) + 8px);
+}

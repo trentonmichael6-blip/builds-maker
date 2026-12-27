@@ -3,6 +3,8 @@ import Trap, { trapped } from 'app/community/Trap';
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, getBuild } from 'app/community/client';
 import { Build } from 'app/community/types';
+import Form, { Send } from 'app/forms/Form';
+import { useKept } from 'app/forms/kept';
 import { showNotification } from 'app/notifications/notifications';
 import { usePageReady } from 'app/sign-in/page-ready';
 import { useEffect, useState } from 'react';
@@ -47,12 +49,13 @@ export default function IdeaForm({
   onPosted: () => void;
   onCancel: () => void;
 }) {
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
-  const [link, setLink] = useState('');
+  const [{ title, text, link }, setWords, clear] = useKept('idea', {
+    title: '',
+    text: '',
+    link: '',
+  });
   const [titles, setTitles] = useState<Title[]>([]);
   const [voted, setVoted] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
   const build = useBuild(link);
   const found = typeof build === 'object' ? build : undefined;
   usePageReady(undefined, 'cards', found?.loadout.equipped.map((i) => i.hash) ?? []);
@@ -73,31 +76,34 @@ export default function IdeaForm({
     }
   };
   const post = async () => {
-    setBusy(true);
-    try {
-      await ensureSession();
-      await postIdea({
-        title: title.trim(),
-        text: text.trim(),
-        build: found?.id ?? '',
-        ...trapped(),
-      });
-      showNotification({ type: 'success', title: 'Your idea is up' });
-      onPosted();
-    } catch (e) {
-      complain(e);
-    } finally {
-      setBusy(false);
-    }
+    await ensureSession();
+    await postIdea({
+      title: title.trim(),
+      text: text.trim(),
+      build: found?.id ?? '',
+      ...trapped(),
+    });
+    clear();
+    showNotification({
+      type: 'success',
+      title: 'Your idea is up',
+      body: 'It is in your list below. People can vote for it now.',
+    });
+    onPosted();
   };
 
   return (
-    <form
+    <Form
       className={styles.form}
-      onSubmit={(e) => {
-        e.preventDefault();
-        post();
-      }}
+      check={() => ({
+        title: same && 'This idea is already here. Vote for it instead.',
+        build:
+          build === 'looking'
+            ? 'Still looking for that build. Try again in a second.'
+            : build === 'missing' &&
+              "That build isn't on this site. Copy the address of its page and paste it here.",
+      })}
+      onSend={post}
     >
       <Trap />
       <h2>Post an idea</h2>
@@ -106,12 +112,14 @@ export default function IdeaForm({
         <input
           type="text"
           dir="auto"
+          name="title"
           autoFocus
           required
+          data-missing="Write your idea first."
           maxLength={80}
           placeholder="A sword build that never uses a gun"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => setWords((w) => ({ ...w, title: e.target.value }))}
         />
         <small>{title.length} of 80</small>
       </label>
@@ -156,10 +164,11 @@ export default function IdeaForm({
         More about it, if it needs it
         <textarea
           dir="auto"
+          name="text"
           rows={3}
           maxLength={500}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setWords((w) => ({ ...w, text: e.target.value }))}
         />
         <small>{text.length} of 500</small>
       </label>
@@ -167,21 +176,17 @@ export default function IdeaForm({
         A build on this site, if there is one
         <input
           type="text"
+          name="build"
           inputMode="url"
           autoComplete="off"
           maxLength={300}
           placeholder="Paste the address of its page"
           value={link}
-          onChange={(e) => setLink(e.target.value)}
+          onChange={(e) => setWords((w) => ({ ...w, link: e.target.value }))}
         />
       </label>
       <div role="status">
         {build === 'looking' && <p className={styles.dim}>Looking for that build…</p>}
-        {build === 'missing' && (
-          <p>
-            That build isn&apos;t on this site. Copy the address of its page here and try again.
-          </p>
-        )}
         {found && (
           <BuildLink
             build={{
@@ -193,18 +198,21 @@ export default function IdeaForm({
         )}
       </div>
       <div className={styles.row}>
-        <button
-          type="submit"
-          className={`dim-button ${styles.primary}`}
-          disabled={busy || !title.trim() || Boolean(same) || (Boolean(link.trim()) && !found)}
-        >
+        <Send className={styles.primary} busy="Posting…">
           Post idea
-        </button>
-        <button type="button" className="dim-button" onClick={onCancel}>
+        </Send>
+        <button
+          type="button"
+          className="dim-button"
+          onClick={() => {
+            clear();
+            onCancel();
+          }}
+        >
           Cancel
         </button>
         <span className={styles.dim}>3 a day. Your name shows on it.</span>
       </div>
-    </form>
+    </Form>
   );
 }

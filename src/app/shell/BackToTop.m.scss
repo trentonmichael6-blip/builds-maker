@@ -1,0 +1,28 @@
+.top {
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(var(--bottom-bar) + 14px);
+  // Over the page, under sheets, menus and messages
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #0b0f14;
+  background: var(--theme-accent-primary);
+  border: 0;
+  cursor: pointer;
+
+  svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.4;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}

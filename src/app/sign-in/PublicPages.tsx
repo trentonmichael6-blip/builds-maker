@@ -1,5 +1,6 @@
 import { hasValidAuthTokens } from 'app/bungie-api/oauth-tokens';
 import ErrorBoundary from 'app/dim-ui/ErrorBoundary';
+import NotFound from 'app/shell/NotFound';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { noop } from 'app/utils/functions';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
@@ -46,6 +47,37 @@ if (!hasValidAuthTokens()) {
   load().catch(noop); // the page shows any error when it gets there
 }
 
+/** Pages that need someone's gear. scripts/check-links.mjs makes sure none is missing. */
+const needAccount = [
+  'activities',
+  'armor',
+  'armory/*',
+  'drops',
+  'episode/:challengeId',
+  'finder',
+  'goals',
+  'inventory',
+  'item-feed',
+  'loadouts',
+  'matches',
+  'notifications',
+  'optimizer',
+  'organizer',
+  'owner',
+  'progress',
+  'record-books',
+  'records',
+  'search-history',
+  'tiers',
+  'today',
+  'vendors/*',
+  'wishlist',
+];
+const signInFirst = [
+  ...needAccount,
+  ...needAccount.map((p) => `:membershipId/:destinyVersion/${p}`),
+];
+
 /** What people can look at without signing in. Everything else sends them to sign in. */
 export default function PublicPages() {
   const { pathname, search } = useLocation();
@@ -79,13 +111,14 @@ export default function PublicPages() {
       <Route path="guns/:gunId" element={page('gun', <GunPage />)} />
       <Route path="scroll" element={page('scroll', <ScrollPage />)} />
       <Route path="setups" element={page('setups', <SetupsPage />)} />
-      {['builds/new', 'builds/:buildId/edit', '*'].map((path) => (
+      {['builds/new', 'builds/:buildId/edit', ...signInFirst].map((path) => (
         <Route
           key={path}
           path={path}
           element={<Navigate to="/login" replace state={{ path: `${pathname}${search}` }} />}
         />
       ))}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

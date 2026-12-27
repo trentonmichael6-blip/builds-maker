@@ -3,9 +3,12 @@ import { ChallengeInfo, getChallenge } from 'app/challenge/client';
 import { complain } from 'app/community/VoteBox';
 import { listBuilds } from 'app/community/client';
 import { Build } from 'app/community/types';
+import CopyButton from 'app/dim-ui/CopyButton';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import useConfirm from 'app/dim-ui/useConfirm';
+import Form, { Send } from 'app/forms/Form';
 import { showNotification } from 'app/notifications/notifications';
+import { showUndo } from 'app/notifications/undo';
 import { errorMessage } from 'app/utils/errors';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
@@ -53,29 +56,23 @@ export default function VideosAndLinks({ me }: { me: string }) {
   }, [me, loadVideos, loadLinks]);
 
   const save = async (url: string) => {
+    const saved = await saveChannel(url);
+    forgetHome();
+    setData(saved);
+    setChannel(undefined);
+    return saved;
+  };
+  const takeOff = async (old: string) => {
     setBusy(true);
     try {
-      const saved = await saveChannel(url);
-      forgetHome();
-      setData(saved);
-      setChannel(undefined);
-      showNotification({
-        type: 'success',
-        title: saved.channel ? 'Your channel is saved' : 'Your channel is off the site',
-      });
+      await save('');
+      showUndo('Your channel is off the site', () =>
+        save(`https://www.youtube.com/channel/${old}`).catch(complain),
+      );
     } catch (e) {
       complain(e);
     } finally {
       setBusy(false);
-    }
-  };
-  const copy = async (slug: string) => {
-    const address = siteUrl() + slug;
-    try {
-      await navigator.clipboard.writeText(address);
-      showNotification({ type: 'success', title: 'Copied', body: address });
-    } catch {
-      showNotification({ type: 'info', title: 'Copy it here', body: address, duration: 15000 });
     }
   };
   const remove = async (l: ShortLink) => {
@@ -144,43 +141,47 @@ export default function VideosAndLinks({ me }: { me: string }) {
             type="button"
             className="dim-button"
             disabled={busy}
-            onClick={async () => {
-              if (await confirm('Take your channel and its videos off the site?')) {
-                save('');
-              }
-            }}
+            onClick={() => takeOff(data.channel!.id)}
           >
             Take it off
           </button>
         </div>
       ) : (
         data && (
-          <form
+          <Form
             className={styles.channel}
-            onSubmit={(e) => {
-              e.preventDefault();
-              save((channel ?? '').trim());
+            onSend={async () => {
+              await save((channel ?? '').trim());
+              showNotification({
+                type: 'success',
+                title: 'Your channel is saved',
+                body: 'Your newest video shows on top of Builds now.',
+              });
             }}
           >
-            <input
-              required
-              aria-label="Link to your YouTube channel"
-              maxLength={200}
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="https://youtube.com/@name"
-              value={channel ?? ''}
-              onChange={(e) => setChannel(e.target.value)}
-            />
-            <button type="submit" disabled={busy} className={clsx('dim-button', styles.primary)}>
-              {busy ? 'Looking…' : 'Save'}
-            </button>
+            <label>
+              <input
+                required
+                name="url"
+                data-missing="Paste the link to your channel."
+                aria-label="Link to your YouTube channel"
+                maxLength={200}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="https://youtube.com/@name"
+                value={channel ?? ''}
+                onChange={(e) => setChannel(e.target.value)}
+              />
+            </label>
+            <Send className={styles.primary} busy="Looking…">
+              Save
+            </Send>
             {data.channel && (
               <button type="button" className="dim-button" onClick={() => setChannel(undefined)}>
                 Cancel
               </button>
             )}
-          </form>
+          </Form>
         )
       )}
 
@@ -217,9 +218,9 @@ export default function VideosAndLinks({ me }: { me: string }) {
                     )}
                   </dl>
                   <div className={styles.actions}>
-                    <button type="button" className="dim-button" onClick={() => copy(l.slug)}>
+                    <CopyButton text={siteUrl() + l.slug} label={`Copy the link /${l.slug}`}>
                       Copy
-                    </button>
+                    </CopyButton>
                     <button
                       type="button"
                       className="dim-button"

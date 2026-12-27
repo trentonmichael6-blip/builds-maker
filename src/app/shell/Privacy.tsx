@@ -1,3 +1,4 @@
+/* eslint css-modules/no-unused-class: off -- the reading pages share one stylesheet */
 import MyData from 'app/account/MyData';
 import { kept as savedHere } from 'app/cookies/list';
 import StaticPage from 'app/dim-ui/StaticPage';
@@ -5,7 +6,8 @@ import { usePageTitle } from 'app/utils/hooks';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import * as styles from './Legal.m.scss';
-import { contactEmail, legalUpdated, minimumAge } from './legal';
+import { contactEmail, minimumAge } from './legal';
+import { longDate, pageDates } from './page-dates';
 
 /** What the server keeps, what for, and until when. Keep this in step with server/schema.sql. */
 const kept: [string, string][] = [
@@ -65,7 +67,7 @@ export default function Privacy() {
   return (
     <StaticPage className={styles.legal}>
       <h1>Privacy Policy</h1>
-      <p className={styles.date}>Last updated {legalUpdated}</p>
+      <p className={styles.date}>Last updated {longDate(pageDates.privacy.updated)}</p>
       <p>
         You can look around without an account. We don&apos;t show ads, sell data, use analytics or
         keep track of what you look at. The <Link to="/terms">Terms and Conditions</Link> are on

@@ -177,7 +177,7 @@ async function save(ctx, week) {
   const video = p.video === undefined ? week.video : text(p.video, 200, 'The video link');
   onlyHttps(video, fail);
   if (video && !isYoutube(video)) {
-    fail(400, 'Use a link to one YouTube video, like https://youtu.be/ and its ID.');
+    fail(400, 'Use a link to one YouTube video, like https://youtu.be/ and its ID.', 'video');
   }
   const changes = p.builds === undefined ? [] : p.builds;
   if (!Array.isArray(changes) || changes.length > 10) {

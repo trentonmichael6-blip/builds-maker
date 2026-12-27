@@ -1,5 +1,9 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
+import useConfirm from 'app/dim-ui/useConfirm';
+import Form, { Send } from 'app/forms/Form';
+import { useKept } from 'app/forms/kept';
 import { showNotification } from 'app/notifications/notifications';
+import { showDone } from 'app/notifications/undo';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { errorMessage } from 'app/utils/errors';
@@ -31,6 +35,7 @@ export default function Comments({
   const [sort, setSort] = useState<'top' | 'new'>('top');
   const [replyTo, setReplyTo] = useState<string>();
   const session = useSession();
+  const [dialog, confirm] = useConfirm();
 
   const load = useCallback(
     () =>
@@ -46,10 +51,15 @@ export default function Comments({
   const order = (a: Comment, b: Comment) =>
     (sort === 'top' ? b.up - b.down - (a.up - a.down) : 0) || b.created - a.created;
   const send = async (text: string, parent?: string) => {
-    await postComment(build.id, text, parent);
+    const { id } = await postComment(build.id, text, parent);
     setReplyTo(undefined);
-    await load();
     onCount(build.comments + 1);
+    // It is posted either way, so a list that doesn't load must not look like a failure
+    await load();
+    showDone(parent ? 'Your reply is up' : 'Your comment is up', {
+      label: 'View',
+      go: () => document.getElementById(`comment-${id}`)?.scrollIntoView({ block: 'center' }),
+    });
   };
   const run = (fn: () => Promise<unknown>) => async () => {
     try {
@@ -71,7 +81,11 @@ export default function Comments({
     }
     const my = (v: number) => run(() => voteComment(c.id, c.myVote === v ? 0 : v));
     return (
-      <div key={c.id} className={clsx(styles.comment, c.parent && styles.reply)}>
+      <div
+        key={c.id}
+        id={`comment-${c.id}`}
+        className={clsx(styles.comment, c.parent && styles.reply)}
+      >
         <p className={styles.dim}>
           {c.author ? `${c.author.name}, ${new Date(c.created).toLocaleString()}` : 'Removed'}
           {c.hidden && ' (hidden)'}
@@ -112,7 +126,11 @@ export default function Comments({
                 <button
                   type="button"
                   className={styles.linkButton}
-                  onClick={run(() => deleteComment(c.id))}
+                  onClick={run(async () => {
+                    if (await confirm("Delete this comment? This can't be undone.")) {
+                      await deleteComment(c.id);
+                    }
+                  })}
                 >
                   Delete
                 </button>
@@ -130,7 +148,9 @@ export default function Comments({
                 </button>
               )}
             </div>
-            {replyTo === c.id && <Box label="Reply" onSend={(text) => send(text, c.id)} />}
+            {replyTo === c.id && (
+              <Box label="Reply" name={`reply-${c.id}`} onSend={(text) => send(text, c.id)} />
+            )}
           </>
         )}
         {kids.map(show)}
@@ -139,7 +159,8 @@ export default function Comments({
   };
 
   return (
-    <section>
+    <section data-print="no">
+      {dialog}
       <div className={styles.titleRow}>
         <h2>Comments ({build.comments})</h2>
         <select
@@ -156,7 +177,7 @@ export default function Comments({
           <SignInLink>Sign in to comment</SignInLink>
         </p>
       ) : (
-        <Box label="Comment" onSend={(text) => send(text)} />
+        <Box label="Comment" name={`comment-${build.id}`} onSend={(text) => send(text)} />
       )}
       {error && <p className={styles.notice}>{error}</p>}
       {comments
@@ -168,38 +189,40 @@ export default function Comments({
   );
 }
 
-function Box({ label, onSend }: { label: string; onSend: (text: string) => Promise<void> }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
+function Box({
+  label,
+  name,
+  onSend,
+}: {
+  label: string;
+  /** What this box is for, so the words survive a refresh */
+  name: string;
+  onSend: (text: string) => Promise<void>;
+}) {
+  const [text, setText, clear] = useKept(name, '');
   return (
-    <form
+    <Form
       className={styles.box}
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        try {
-          await onSend(text);
-          setText('');
-        } catch (err) {
-          complain(err);
-        } finally {
-          setBusy(false);
-        }
+      onSend={async () => {
+        await onSend(text);
+        clear();
       }}
     >
-      <textarea
-        aria-label={label}
-        placeholder={label === 'Reply' ? 'Write a reply' : 'Tried it? Say how it went'}
-        rows={3}
-        maxLength={1500}
-        required
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <label className={styles.wideLabel}>
+        <textarea
+          name="text"
+          aria-label={label}
+          data-missing={`Write your ${label.toLowerCase()} first.`}
+          placeholder={label === 'Reply' ? 'Write a reply' : 'Tried it? Say how it went'}
+          rows={3}
+          maxLength={1500}
+          required
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
       <Trap />
-      <button type="submit" className="dim-button" disabled={busy || !text.trim()}>
-        {label === 'Reply' ? 'Post reply' : 'Post comment'}
-      </button>
-    </form>
+      <Send busy="Posting…">{label === 'Reply' ? 'Post reply' : 'Post comment'}</Send>
+    </Form>
   );
 }

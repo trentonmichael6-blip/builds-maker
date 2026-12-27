@@ -1,5 +1,6 @@
 import { communityOnline } from 'app/community/client';
-import { errorMessage } from 'app/utils/errors';
+import Form, { Send } from 'app/forms/Form';
+import { useKept } from 'app/forms/kept';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -22,12 +23,11 @@ function usePageBefore() {
 export default function BugPage() {
   usePageTitle('Report a bug');
   const before = usePageBefore();
-  const [message, setMessage] = useState('');
+  const [message, setMessage, clear] = useKept('bug', '');
   const [page, setPage] = useState(before);
   const [website, setWebsite] = useState('');
   const [device] = useState(deviceLine);
-  const [state, setState] = useState<'writing' | 'sending' | 'sent'>('writing');
-  const [error, setError] = useState('');
+  const [state, setState] = useState<'writing' | 'sent'>('writing');
 
   const report = {
     message: cleanText(message.trim()).trim(),
@@ -38,15 +38,9 @@ export default function BugPage() {
   const removed = report.message !== message.trim();
 
   const send = async () => {
-    setState('sending');
-    setError('');
-    try {
-      await sendReport({ ...report, website });
-      setState('sent');
-    } catch (e) {
-      setError(errorMessage(e));
-      setState('writing');
-    }
+    await sendReport({ ...report, website });
+    clear();
+    setState('sent');
   };
 
   return (
@@ -58,14 +52,7 @@ export default function BugPage() {
         <div role="status">
           <p>Thanks. Your report was sent.</p>
           <p className={styles.row}>
-            <button
-              type="button"
-              className="dim-button"
-              onClick={() => {
-                setMessage('');
-                setState('writing');
-              }}
-            >
+            <button type="button" className="dim-button" onClick={() => setState('writing')}>
               Report something else
             </button>
             <Link className="dim-button" to="/builds">
@@ -74,12 +61,15 @@ export default function BugPage() {
           </p>
         </div>
       ) : (
-        <form
+        <Form
           className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
+          check={() => ({
+            message:
+              message.trim() &&
+              !report.message &&
+              'Only personal details were in there. Use words.',
+          })}
+          onSend={send}
         >
           <p>
             Say what you did and what happened. You don&apos;t need to sign in. Nobody can see who
@@ -88,6 +78,8 @@ export default function BugPage() {
           <label>
             What went wrong
             <textarea
+              name="message"
+              data-missing="Say what went wrong."
               dir="auto"
               rows={6}
               required
@@ -103,6 +95,7 @@ export default function BugPage() {
             The page
             <input
               type="text"
+              name="page"
               maxLength={200}
               autoComplete="off"
               placeholder="/builds"
@@ -144,22 +137,13 @@ export default function BugPage() {
             </dl>
             {removed && <p>Parts that looked personal were taken out.</p>}
           </section>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
           <div className={styles.row}>
-            <button
-              type="submit"
-              className={clsx('dim-button', styles.primary)}
-              disabled={state === 'sending' || !report.message}
-            >
-              {state === 'sending' ? 'Sending…' : 'Send report'}
-            </button>
+            <Send className={styles.primary} busy="Sending…">
+              Send report
+            </Send>
             <Link to="/privacy">What is saved</Link>
           </div>
-        </form>
+        </Form>
       )}
     </div>
   );
