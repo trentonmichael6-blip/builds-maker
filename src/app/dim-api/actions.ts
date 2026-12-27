@@ -10,7 +10,7 @@ import { showNotification } from 'app/notifications/notifications';
 import { Settings, initialSettingsState } from 'app/settings/initial-settings';
 import { readyResolve } from 'app/settings/settings';
 import { refresh$ } from 'app/shell/refresh-events';
-import { get, set } from 'app/storage/idb-keyval';
+import { get, update } from 'app/storage/idb-keyval';
 import { observe } from 'app/store/observerMiddleware';
 import { RootState, ThunkResult } from 'app/store/types';
 import { convertToError, errorMessage } from 'app/utils/errors';
@@ -39,12 +39,79 @@ import {
   profileLoadError,
   profileLoaded,
   profileLoadedFromIDB,
+  savedInAnotherTab,
   setApiPermissionGranted,
 } from './basic-actions';
 import { DimApiState } from './reducer';
 import { apiPermissionGrantedSelector, makeProfileKeyFromAccount } from './selectors';
+import { mergeSaved } from './two-tabs';
 
 const TAG = 'dim sync';
+
+const profileKey = 'dim-api-profile';
+let latest: DimApiState | undefined;
+/** What this tab last read or saved, to tell its own changes from another tab's */
+let known: ProfileIndexedDBState | undefined;
+let saving = Promise.resolve();
+const otherTabs =
+  typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('two-tabs');
+
+const toSave = (s: DimApiState): ProfileIndexedDBState => ({
+  // Only save the difference between the current and default settings
+  settings: subtractObject(s.settings, initialSettingsState) as Settings,
+  profiles: s.profiles,
+  updateQueue: s.updateQueue,
+  itemHashTags: s.itemHashTags,
+  searches: s.searches,
+  globalSettings: s.globalSettings,
+});
+
+// The first change saves at once, so it's safe even if they leave the next moment
+const saveSoon = debounce(
+  () => {
+    if (!latest?.profileLoadedFromIndexedDb) {
+      return;
+    }
+    const mine = toSave(latest);
+    if (deepEqual(mine, known)) {
+      return;
+    }
+    const base = known;
+    known = mine;
+    infoLog(TAG, 'Saving profile data to IDB');
+    saving = update<ProfileIndexedDBState>(profileKey, (theirs) =>
+      theirs ? mergeSaved(base, mine, theirs) : mine,
+    )
+      .then(() => otherTabs?.postMessage(0))
+      .catch((e) => errorLog(TAG, 'Could not save', e));
+  },
+  200,
+  { edges: ['leading', 'trailing'] },
+);
+
+/** Take in what other tabs saved. Waits for this tab's own save first. */
+export function readOtherTabs(): ThunkResult {
+  return async (dispatch, getState) => {
+    if (!getState().dimApi.profileLoadedFromIndexedDb) {
+      return;
+    }
+    latest = getState().dimApi;
+    saveSoon();
+    saveSoon.flush();
+    await saving;
+    const stored = await get<ProfileIndexedDBState | undefined>(profileKey);
+    if (!stored) {
+      return;
+    }
+    const mine = toSave(getState().dimApi);
+    const theirs = { ...stored, globalSettings: mine.globalSettings };
+    const merged = mergeSaved(known, mine, theirs);
+    known = theirs;
+    if (!deepEqual(merged, mine)) {
+      dispatch(savedInAnotherTab(merged));
+    }
+  };
+}
 
 const installApiPermissionObserver = once(<D extends Dispatch>(dispatch: D) => {
   // Observe API permission and reflect it into local storage
@@ -73,41 +140,22 @@ const installObservers = once((dispatch: ThunkDispatch<RootState, undefined, Any
     observe({
       id: 'profile-observer',
       getObserved: (state) => state.dimApi,
-      sideEffect: debounce(
-        ({ previous, current }: { previous: DimApiState | undefined; current: DimApiState }) => {
-          if (
-            // Avoid writing back what we just loaded from IDB
-            previous?.profileLoadedFromIndexedDb &&
-            // Check to make sure one of the fields we care about has changed
-            (current.settings !== previous.settings ||
-              current.profiles !== previous.profiles ||
-              current.updateQueue !== previous.updateQueue ||
-              current.itemHashTags !== previous.itemHashTags ||
-              current.searches !== previous.searches ||
-              current.globalSettings !== previous.globalSettings)
-          ) {
-            // Only save the difference between the current and default settings
-            const settingsToSave = subtractObject(
-              current.settings,
-              initialSettingsState,
-            ) as Settings;
-
-            const savedState: ProfileIndexedDBState = {
-              settings: settingsToSave,
-              profiles: current.profiles,
-              updateQueue: current.updateQueue,
-              itemHashTags: current.itemHashTags,
-              searches: current.searches,
-              globalSettings: current.globalSettings,
-            };
-            infoLog(TAG, 'Saving profile data to IDB');
-            set('dim-api-profile', savedState);
-          }
-        },
-        1000,
-      ),
+      sideEffect: ({ current }) => {
+        latest = current;
+        saveSoon();
+      },
     }),
   );
+  // Leaving within that moment must not lose the change
+  window.addEventListener('pagehide', () => saveSoon.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      saveSoon.flush();
+    } else {
+      dispatch(readOtherTabs());
+    }
+  });
+  otherTabs?.addEventListener('message', () => dispatch(readOtherTabs()));
 
   // Watch the update queue and flush updates
   dispatch(
@@ -405,7 +453,8 @@ function loadProfileFromIndexedDB(): ThunkResult {
       return;
     }
 
-    const profile = await get<ProfileIndexedDBState | undefined>('dim-api-profile');
+    const profile = await get<ProfileIndexedDBState | undefined>(profileKey);
+    known = profile;
     dispatch(profileLoadedFromIDB(profile));
   };
 }

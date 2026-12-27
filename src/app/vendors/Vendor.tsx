@@ -22,6 +22,7 @@ export default function Vendor({
   vendor,
   reason,
   open,
+  forceOpen,
   ownedItemHashes,
   currencyLookups,
   characterId,
@@ -31,6 +32,8 @@ export default function Vendor({
   reason?: string;
   /** Starts open. Once someone opens or closes it, that is kept. */
   open: boolean;
+  /** Open even if they closed it before, to show what a search found */
+  forceOpen: boolean;
   ownedItemHashes?: Set<number>;
   currencyLookups: {
     [itemHash: number]: number;
@@ -87,6 +90,7 @@ export default function Vendor({
           )
         }
         defaultCollapsed={!open}
+        forceOpen={forceOpen}
         sectionId={`d2vendor-${vendor.def.hash}`}
         // hi! this sectionId formatting matters for dispatching vendor detail api requests.
         // please modify carefully and see how it's used in vendorsNeedingComponents in loadAllVendors

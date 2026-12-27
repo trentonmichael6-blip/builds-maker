@@ -30,11 +30,10 @@ export default function ThisWeek({
   const [pins, setPins] = usePins();
   const toggle = (id: string) =>
     setPins(pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id]);
-  // Goals are only counted for the character you're playing
-  const mine = store.current ? goals : [];
-  const pinned = mine.filter((g) => pins.includes(g.id));
+  const pinned = goals.filter((g) => pins.includes(g.id));
   const inGame = store.items.filter((i) => i.tracked && i.pursuit && !i.complete);
-  const nearly = closest(mine.filter((g) => !pins.includes(g.id)))
+  // Goals are counted for the character you're playing, so other characters only show what you picked
+  const nearly = closest((store.current ? goals : []).filter((g) => !pins.includes(g.id)))
     .filter((g) => fraction(g) >= NEARLY)
     .slice(0, FEW);
 

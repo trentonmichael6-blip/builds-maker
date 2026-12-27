@@ -2,6 +2,7 @@ import { Loadout } from '@destinyitemmanager/dim-api-types';
 import { accountsSelector } from 'app/accounts/selectors';
 import { communityOnline, ensureSession, pushSync } from 'app/community/client';
 import { Build } from 'app/community/types';
+import { readOtherTabs } from 'app/dim-api/actions';
 import { profilesSynced } from 'app/dim-api/basic-actions';
 import { DimApiState } from 'app/dim-api/reducer';
 import { MatchLog, emptyLog } from 'app/matches/match-stats';
@@ -184,6 +185,10 @@ const row = (c: Change) => {
   return { kind: c.id.slice(0, at), key: c.id.slice(at + 1), value: c.value };
 };
 
+/** Tabs share the note of what was synced last, so they take turns. */
+const oneTab = async (work: () => Promise<void>) =>
+  'locks' in navigator ? navigator.locks.request('bm-sync', work) : work();
+
 let running: Promise<void> | undefined;
 let lastPull = 0;
 
@@ -193,10 +198,12 @@ export function syncNow(force = false): ThunkResult {
     if (running) {
       return running;
     }
-    running = (async () => {
+    running = oneTab(async () => {
       if (!communityOnline || !readLocal(statusKey, noStatus).on) {
         return;
       }
+      // What another tab saved would look deleted here
+      await dispatch(readOtherTabs());
       const state = getState();
       // Before this the loadouts just look missing
       if (!state.dimApi.profileLoadedFromIndexedDb || !accountsSelector(state).length) {
@@ -264,7 +271,7 @@ export function syncNow(force = false): ThunkResult {
         setStatus({ user: user.id, rev: result.rev, last: lastPull, error: undefined });
         return;
       }
-    })()
+    })
       .catch((e) => setStatus({ error: errorMessage(e) }))
       .finally(() => {
         running = undefined;

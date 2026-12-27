@@ -94,6 +94,10 @@ Pushing to `main` runs the tests, then publishes the server and the site. There 
 Watch the "Publish site" run until it passes, then check the live page. The first load after a publish
 can show the old copy. Load it a second time.
 
+To undo a bad publish, revert the commit and push. Cloudflare can put the database back to any minute of
+the last 7 days (`wrangler d1 time-travel restore`, free plan). That undoes everyone's posts since then,
+so only the owner decides it.
+
 The same workflow, tests included, runs daily to pick up new items from Bungie. Many of DIM's tests
 use Bungie's live item list, so new items can make one fail without any change here.
 

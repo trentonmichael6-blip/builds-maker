@@ -15,6 +15,16 @@
 }
 
 .title {
+  // The name gets the whole row, and the reset time goes under it
+  @include phone-portrait {
+    flex-wrap: wrap;
+    gap: 0;
+
+    > button {
+      flex-basis: 100%;
+    }
+  }
+
   :global(.collapse-handle) span {
     display: flex;
     flex-direction: row;
@@ -39,6 +49,11 @@
 
   @include desktop {
     white-space: nowrap;
+  }
+
+  @include phone-portrait {
+    margin: 0 0 8px 72px;
+    text-align: left;
   }
 }
 

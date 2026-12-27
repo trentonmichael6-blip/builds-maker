@@ -34,6 +34,11 @@ export const profileLoadedFromIDB = createAction('dim-api/LOADED_PROFILE_FROM_ID
   ProfileIndexedDBState | undefined
 >();
 
+/** Everything saved, after another tab of this browser saved something */
+export const savedInAnotherTab = createAction(
+  'dim-api/SAVED_IN_ANOTHER_TAB',
+)<ProfileIndexedDBState>();
+
 /** Loadouts and tags that arrived from another of the person's devices */
 export const profilesSynced = createAction('dim-api/PROFILES_SYNCED')<DimApiState['profiles']>();
 

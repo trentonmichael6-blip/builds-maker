@@ -623,7 +623,7 @@
     "Vendors": "Loading vendors…"
   },
   "LoadoutAnalysis": {
-    "Analyzed": "Checked {{numLoadouts}} loadouts",
+    "Analyzed": "Loadouts checked: {{numLoadouts}}",
     "Analyzing": "Checking {{numAnalyzed}} of {{numLoadouts}} loadouts",
     "BetterStatsAvailable": {
       "Description": "Choosing different armor or mods for this loadout will allow reaching higher stats. Choose \"$t(Loadouts.OpenInOptimizer)\" to view better builds.",

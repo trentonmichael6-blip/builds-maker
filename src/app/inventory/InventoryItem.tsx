@@ -155,6 +155,17 @@ export default function InventoryItem({
       id={item.index}
       onClick={enhancedOnClick}
       onDoubleClick={onDoubleClick}
+      {...(enhancedOnClick && {
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': [item.name, subtitle, item.power || ''].filter(Boolean).join(', '),
+        onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+          if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+            e.preventDefault();
+            e.currentTarget.click();
+          }
+        },
+      })}
       title={`${item.name}\n${subtitle}${savedNotes}`}
       className={itemStyles}
       ref={ref}

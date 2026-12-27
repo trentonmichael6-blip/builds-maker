@@ -79,9 +79,13 @@ export function decodeUrlLoadout(search: string): Loadout | undefined {
   const searchParams = new URLSearchParams(search);
   const loadoutJSON = searchParams.get('loadout');
   if (loadoutJSON) {
-    return preprocessReceivedLoadout(
-      convertDimApiLoadoutToLoadout(JSON.parse(loadoutJSON) as DimApiLoadout),
-    );
+    let loadout: DimApiLoadout;
+    try {
+      loadout = JSON.parse(loadoutJSON) as DimApiLoadout;
+    } catch {
+      throw new Error('This link is cut off or broken. Ask for it again, or copy the whole link.');
+    }
+    return preprocessReceivedLoadout(convertDimApiLoadoutToLoadout(loadout));
   }
 }
 

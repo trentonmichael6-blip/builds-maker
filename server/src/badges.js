@@ -207,8 +207,8 @@ export async function badges(ctx, key, sub, m) {
     const { results } = name
       ? await q(
           `SELECT u.id, u.name, (SELECT group_concat(badge) FROM badges WHERE user = u.id) AS badges
-           FROM users u WHERE u.banned = 0 AND u.name LIKE ?1 ESCAPE '\\' ORDER BY u.name LIMIT 8`,
-          `%${name.replace(/[%_\\]/g, '\\$&')}%`,
+           FROM users u WHERE u.banned = 0 AND instr(lower(u.name), ?1) > 0 ORDER BY u.name LIMIT 8`,
+          name.toLowerCase(),
         ).all()
       : { results: [] };
     return {

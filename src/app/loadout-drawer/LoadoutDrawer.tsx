@@ -28,7 +28,8 @@ import {
   storesSelector,
   unlockedPlugSetItemsSelector,
 } from '../inventory/selectors';
-import { deleteLoadout, updateLoadout } from '../loadout/actions';
+import { updateLoadout } from '../loadout/actions';
+import { deleteWithUndo } from '../loadout/delete-loadout';
 import LoadoutEdit from '../loadout/loadout-edit/LoadoutEdit';
 import { Loadout } from '../loadout/loadout-types';
 import { loadoutsHashtagsSelector } from '../loadout/selectors';
@@ -161,7 +162,7 @@ export default function LoadoutDrawer({
   }
 
   const handleDeleteLoadout = (close: () => void) => {
-    dispatch(deleteLoadout(loadout.id));
+    dispatch(deleteWithUndo(initialLoadout));
     close();
   };
 

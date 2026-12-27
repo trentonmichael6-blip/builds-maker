@@ -129,6 +129,14 @@ test('publish, search, vote, comment', async () => {
   assert.equal((await call('POST', `/builds/${id}/vote`, { v: 9 }, 3)).status, 400);
   assert.equal((await call('GET', '/builds?q=bygones+100%25')).builds.length, 1);
   assert.equal((await call('GET', '/builds?q=%25zzz')).builds.length, 0);
+  // Long words in other alphabets, and marks the database reads as wildcards
+  for (const q of ['夜明け'.repeat(9), 'Рассвет'.repeat(5), '_'.repeat(30), '\'"%_']) {
+    for (const list of ['builds', 'setups']) {
+      const found = await call('GET', `/${list}?q=${encodeURIComponent(q)}`);
+      assert.equal(found[list].length, 0, q);
+    }
+  }
+  assert.equal((await call('GET', '/builds?sort=constructor')).builds.length, 1);
   assert.equal((await call('GET', '/builds?mode=PvE')).builds.length, 0);
   for (const x of ['popular', 'best', 'fun', 'new', "x'; DROP TABLE builds"]) {
     assert.equal((await call('GET', `/builds?sort=${encodeURIComponent(x)}`)).builds.length, 1);

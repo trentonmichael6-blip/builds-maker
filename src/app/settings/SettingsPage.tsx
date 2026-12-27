@@ -97,6 +97,21 @@ interface Item {
   more: boolean;
 }
 
+/** The words someone sees in a setting: its text, and the labels and choices given to its controls. */
+function textIn(node: React.ReactNode): string {
+  if (Array.isArray(node)) {
+    return node.map((n) => textIn(n as React.ReactNode)).join(' ');
+  }
+  if (React.isValidElement<Record<string, unknown>>(node)) {
+    return ['label', 'title', 'children', 'options', 'text']
+      .map((k) => textIn(node.props[k] as React.ReactNode))
+      .join(' ');
+  }
+  return typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+}
+/** "backups" also finds "backup" */
+const stem = (w: string) => (w.length > 3 ? w.replace(/s$/, '') : w);
+
 // Old ornament setting; keeping these strings from being culled
 // t('Settings.OrnamentDisplayExplanationHide')
 // t('Settings.OrnamentDisplayExplanationShow')
@@ -278,7 +293,7 @@ export default function SettingsPage() {
     more = false,
   ): Item => ({
     group,
-    words,
+    words: `${words} ${textIn(help)} ${textIn(node)}`,
     more,
     node: (
       <div className={styles.setting}>
@@ -290,7 +305,7 @@ export default function SettingsPage() {
   /** A part with its own heading, made elsewhere */
   const part = (group: Group, words: string, node: React.ReactNode, more = false): Item => ({
     group,
-    words,
+    words: `${words} ${textIn(node)}`,
     node,
     more,
   });
@@ -323,7 +338,7 @@ export default function SettingsPage() {
   const items: Item[] = compact([
     part(
       'account',
-      'account sign out log out switch platform bungie',
+      'account turn on sync turn off save every device erase saved copy sign out log out switch platform bungie',
       <div className={styles.setting}>
         {currentAccount ? (
           <MenuAccounts closeDropdown={noop} />
@@ -634,7 +649,7 @@ export default function SettingsPage() {
     ),
     part(
       'privacy',
-      'backup restore import export storage search history loadouts tags',
+      'backup restore import export download my data storage search history loadouts tags',
       <ErrorBoundary name="StorageSettings">
         <DimApiSettings />
       </ErrorBoundary>,
@@ -683,7 +698,7 @@ export default function SettingsPage() {
   const asked = params.get('group') ?? parts[hash.slice(1)] ?? '';
   const group = asked in groups ? (asked as Group) : 'account';
   const [q, setQ] = useState('');
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean).map(stem);
   const found = items.filter((i) =>
     words.every((w) => `${i.words} ${groups[i.group]}`.toLowerCase().includes(w)),
   );

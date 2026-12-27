@@ -8,6 +8,7 @@ import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { allItemsSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
 import { useD2Definitions } from 'app/manifest/selectors';
+import { showUndo } from 'app/notifications/undo';
 import { usePageTitle } from 'app/utils/hooks';
 import { DestinyInventoryItemDefinition } from 'bungie-api-ts/destiny2';
 import clsx from 'clsx';
@@ -83,7 +84,10 @@ export default function WishlistPage({ account }: { account: DestinyAccount }) {
         <button
           type="button"
           className={styles.linkButton}
-          onClick={() => setWishlist(wishlist.filter((x) => x.hash !== e.hash))}
+          onClick={() => {
+            setWishlist(wishlist.filter((x) => x.hash !== e.hash));
+            showUndo('Removed from your wishlist', () => setWishlist(wishlist));
+          }}
         >
           Remove
         </button>

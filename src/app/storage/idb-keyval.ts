@@ -96,6 +96,18 @@ export function set(key: IDBValidKey, value: unknown, store = getDefaultStore())
   });
 }
 
+/** Read, change and write in one step, so another tab can't write in between. */
+export function update<Type>(
+  key: IDBValidKey,
+  change: (old: Type | undefined) => Type,
+  store = getDefaultStore(),
+): Promise<void> {
+  return store._withIDBStore('readwrite', (store) => {
+    const req = store.get(key) as IDBRequest<Type | undefined>;
+    req.onsuccess = () => store.put(change(req.result), key);
+  });
+}
+
 export function del(key: IDBValidKey, store = getDefaultStore()): Promise<void> {
   return store._withIDBStore('readwrite', (store) => {
     store.delete(key);

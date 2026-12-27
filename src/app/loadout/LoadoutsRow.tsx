@@ -3,7 +3,6 @@ import { t } from 'app/i18next-t';
 import { DimStore } from 'app/inventory/store-types';
 import { applyLoadout } from 'app/loadout-drawer/loadout-apply';
 import { copyAndEditLoadout, editLoadout } from 'app/loadout-drawer/loadout-events';
-import { deleteLoadout } from 'app/loadout/actions';
 import { Loadout } from 'app/loadout/loadout-types';
 import { PostState } from 'app/post/source';
 import { AppIcon, deleteIcon } from 'app/shell/icons';
@@ -11,6 +10,7 @@ import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { useStreamDeckSelection } from 'app/stream-deck/stream-deck';
 import { ReactNode, memo, useMemo } from 'react';
 import { Link } from 'react-router';
+import { deleteWithUndo } from './delete-loadout';
 import LoadoutView from './LoadoutView';
 
 /**
@@ -42,7 +42,7 @@ export default memo(function LoadoutRow({
     : undefined;
 
   const actionButtons = useMemo(() => {
-    const handleDeleteClick = () => dispatch(deleteLoadout(loadout.id));
+    const handleDeleteClick = () => dispatch(deleteWithUndo(loadout));
 
     const handleApply = () =>
       dispatch(applyLoadout(store, loadout, { allowUndo: true, onlyMatchingClass: true }));

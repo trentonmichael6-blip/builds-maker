@@ -234,6 +234,14 @@ export const dimApi = (
           };
     }
 
+    case getType(actions.savedInAnotherTab):
+      return {
+        ...state,
+        ...action.payload,
+        settings: { ...initialSettingsState, ...action.payload.settings },
+        globalSettings: state.globalSettings,
+      };
+
     // Doesn't touch the update queue: replaying old local edits would undo newer ones
     case getType(actions.profilesSynced):
       return { ...state, profiles: { ...state.profiles, ...action.payload } };

@@ -938,7 +938,7 @@
   },
   "LoadoutAnalysis": {
     "Analyzing": "Checking {{numAnalyzed}} of {{numLoadouts}} loadouts",
-    "Analyzed": "Checked {{numLoadouts}} loadouts",
+    "Analyzed": "Loadouts checked: {{numLoadouts}}",
     "BetterStatsAvailableFontNote": "Note: This Loadout uses \"Font of ...\" mods that cause a stat to exceed 200. Builds Maker may identify better stats by reducing the amount of excess stats. If this is undesired, disable \"$t(Loadouts.IncludeRuntimeStatBenefits)\" in the Loadout.",
     "MissingItems": {
       "Name": "Missing Items",

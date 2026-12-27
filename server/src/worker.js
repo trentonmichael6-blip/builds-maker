@@ -146,9 +146,14 @@ function text(value, max, name, required = false) {
   if (typeof value !== 'string') {
     throw new Fail(400, `${name} must be text.`, FIELDS[name]);
   }
-  // Drop control characters, keep line breaks
+  // Drop control characters and ones nobody can see, keep line breaks. Joiners stay, emoji need them.
   // eslint-disable-next-line no-control-regex
-  value = value.replace(/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e]/g, '').trim();
+  value = value
+    .replace(
+      /[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u200b\u200e\u200f\u2028\u2029\u2060\u2066-\u2069\ufeff]/g,
+      '',
+    )
+    .trim();
   if (required && !value) {
     throw new Fail(400, `${name} is missing.`, FIELDS[name]);
   }
@@ -780,8 +785,9 @@ async function handle(req, env) {
       args.push(p.get('author'));
     }
     for (const w of (p.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5)) {
-      where.push("b.search LIKE ? ESCAPE '\\'");
-      args.push(`%${w.slice(0, 30).replace(/[%_\\]/g, '\\$&')}%`);
+      // Not LIKE: the database refuses patterns over 50 bytes, which is 16 letters of Japanese
+      where.push('instr(b.search, ?) > 0');
+      args.push(w.slice(0, 30));
     }
     if (p.get('beginner')) {
       where.push('b.id IN (SELECT build FROM beginner WHERE ok = 1)');
@@ -789,7 +795,7 @@ async function handle(req, env) {
     if (p.get('video')) {
       where.push(`b.body LIKE '%"video":"https%'`);
     }
-    const sort = SORTS[p.get('sort')] ?? 'hot';
+    const sort = Object.hasOwn(SORTS, p.get('sort')) ? SORTS[p.get('sort')] : 'hot';
     const page = Math.min(Math.max(Number.parseInt(p.get('page') ?? '0', 10) || 0, 0), 200);
     const rows = await q(
       `SELECT b.*, u.name, ${WORN}, v.v AS my_v, v.fun AS my_fun,
@@ -1044,10 +1050,14 @@ async function handle(req, env) {
       args.push(me.id);
     }
     for (const w of (p.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5)) {
-      where.push("s.search LIKE ? ESCAPE '\\'");
-      args.push(`%${w.slice(0, 30).replace(/[%_\\]/g, '\\$&')}%`);
+      where.push('instr(s.search, ?) > 0');
+      args.push(w.slice(0, 30));
     }
-    const sort = { new: 'updated', fps: 'fps' }[p.get('sort')] ?? 'helpful';
+    const sort =
+      new Map([
+        ['new', 'updated'],
+        ['fps', 'fps'],
+      ]).get(p.get('sort')) ?? 'helpful';
     const rows = await q(
       `SELECT s.*, u.name, s.author = ? AS mine,
          EXISTS (SELECT 1 FROM setup_votes WHERE setup = s.id AND user = ?) AS my_h

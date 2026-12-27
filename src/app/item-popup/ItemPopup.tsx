@@ -16,7 +16,7 @@ import { streamDeckEnabledSelector } from 'app/stream-deck/selectors';
 import { nonPullablePostmasterItem } from 'app/utils/item-utils';
 import { Portal } from 'app/utils/temp-container';
 import clsx from 'clsx';
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import DesktopItemActions, { menuClassName } from './DesktopItemActions';
 import * as styles from './ItemPopup.m.scss';
@@ -71,8 +71,17 @@ export default function ItemPopup({
     menuClassName: menuClassName,
   });
 
-  // TODO: we need this to fire after Floating UI repositions the popup (positioning is async).
-  // useFocusFirstFocusableElement(popupRef);
+  // Keyboards and screen readers go into the pop-up, and back to the gear when it closes. A layout effect,
+  // because the way back has to run while the pop-up is still on the page.
+  useLayoutEffect(() => {
+    const popup = popupRef.current;
+    popup?.focus({ preventScroll: true });
+    return () => {
+      if (popup?.contains(document.activeElement)) {
+        element?.focus({ preventScroll: true });
+      }
+    };
+  }, [element]);
 
   const itemActionsModel = useMemo(
     () => item && buildItemActionsModel(item, stores),
@@ -148,6 +157,8 @@ export default function ItemPopup({
         )}
         style={{ zIndex }}
         ref={popupRef}
+        tabIndex={-1}
+        aria-label={item.name}
         role="dialog"
         aria-modal="false"
       >

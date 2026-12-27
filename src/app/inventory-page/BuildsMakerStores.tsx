@@ -6,7 +6,6 @@ import { locateItem$ } from 'app/inventory/locate-item';
 import { DimStore } from 'app/inventory/store-types';
 import { findItemsByBucket, getCurrentStore, getVault } from 'app/inventory/stores-helpers';
 import ItemFeedSidebar from 'app/item-feed/ItemFeedSidebar';
-import { useSetting } from 'app/settings/hooks';
 import StoreStats from 'app/store-stats/StoreStats';
 import { useEventBusListener } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -126,9 +125,11 @@ function Slot({
 }) {
   const [open, setOpen] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [alwaysShowVault] = useSetting('vaultBelow');
+  // The search during which they closed this slot, so it stays closed until they search for something else
+  const [closedFor, setClosedFor] = useState<string>();
   const filter = useSelector(searchFilterSelector);
-  const searching = Boolean(useSelector(querySelector));
+  const query = useSelector(querySelector);
+  const searching = Boolean(query) && query !== closedFor;
 
   const onYou = findItemsByBucket(store, bucket.hash);
   const equipped = onYou.find((i) => i.equipped);
@@ -136,7 +137,7 @@ function Slot({
   const inVault = findItemsByBucket(vault, bucket.hash);
   // Open any slot that has a match so search results are never hidden
   const showHeld = open || (searching && onYou.some((i) => !i.equipped && filter(i)));
-  const showVault = vaultOpen || alwaysShowVault || (searching && inVault.some(filter));
+  const showVault = vaultOpen || (searching && inVault.some(filter));
 
   return (
     <div className={styles.slot}>
@@ -150,7 +151,10 @@ function Slot({
           type="button"
           className={styles.name}
           aria-expanded={showHeld}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!showHeld);
+            setClosedFor(showHeld ? query : undefined);
+          }}
         >
           <b className={clsx({ [styles.exotic]: equipped?.isExotic })}>
             {equipped?.name ?? bucket.name}
@@ -166,6 +170,7 @@ function Slot({
           onClick={() => {
             setVaultOpen(!showVault);
             setOpen(!showVault);
+            setClosedFor(showVault ? query : undefined);
           }}
         >
           Vault {inVault.length}

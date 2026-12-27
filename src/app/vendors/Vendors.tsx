@@ -156,7 +156,8 @@ export default function Vendors({ account }: { account: DestinyAccount }) {
         vendor={vendor}
         reason={reason}
         // A search has to show what it found
-        open={Boolean(reason) || searching}
+        open={Boolean(reason)}
+        forceOpen={searching}
         ownedItemHashes={ownedItemHashes}
         currencyLookups={currencyLookups!}
         characterId={selectedStore.id}
