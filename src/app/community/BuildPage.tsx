@@ -153,6 +153,12 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const armor = pick(armorBuckets);
   const own = (h: number) => account && ownState(h, rolls[h] ?? {}, allItems, perkName);
   const missing = [...weapons, ...armor].filter((h) => own(h) !== 'have');
+  // Some you may have, just not with these perks
+  const otherRolls = missing.filter((h) => own(h) !== 'none').length;
+  const wishlistLabel =
+    otherRolls === missing.length
+      ? `Add ${otherRolls} better roll${otherRolls === 1 ? '' : 's'} to wishlist`
+      : `Add ${missing.length} ${otherRolls ? 'items' : 'missing'} to wishlist`;
   const subclass = shared.equipped.find(
     (i) => ![...weapons, ...armor].includes(i.hash) && defs.InventoryItem.getOptional(i.hash),
   );
@@ -334,6 +340,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             <OwnMeter
               of={weapons.length + armor.length}
               have={[...weapons, ...armor].filter((h) => own(h) !== 'none').length}
+              otherRolls={account && otherRolls}
             />
           )}
         </div>
@@ -376,7 +383,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         </button>
         {account && missing.length > 0 && (
           <button type="button" className="dim-button" onClick={saveToWishlist}>
-            Add {missing.length} missing to wishlist
+            {wishlistLabel}
           </button>
         )}
         {!build.draft && communityOnline && <RemixButton build={build} />}
