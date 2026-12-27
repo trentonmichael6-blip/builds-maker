@@ -1,5 +1,17 @@
 @use '../variables.scss' as *;
 
+.title {
+  margin: 0 0 10px;
+  font:
+    700 28px/1.1 'Archivo Narrow',
+    sans-serif;
+
+  @include phone-portrait {
+    font-size: 36px;
+    margin-inline: 10px;
+  }
+}
+
 .menu {
   :global(.dim-button),
   select {

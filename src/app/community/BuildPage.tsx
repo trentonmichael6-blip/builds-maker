@@ -522,6 +522,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         />
       )}
       {cards('Weapons', weapons, 3)}
+      <div className={styles.guide}>{section('How to play it', build.howTo)}</div>
       {cards('Armor', armor, 5)}
       {subclass && (
         <section>
@@ -537,16 +538,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           <div className={styles.plugs}>{[...modCounts].map(([h, n]) => plug(h, n))}</div>
         </section>
       )}
-      {remote && communityOnline && !build.draft && (
-        <div data-print="no">
-          <BeatScore key={`beat-${build.id}`} build={build} account={account} />
-          <BuildResults key={build.id} build={build} account={account} />
-          <VersionHistory key={`versions-${build.id}`} build={build} />
-          {build.remixes && <RemixList remixes={build.remixes} />}
-        </div>
-      )}
       <div className={styles.guide}>
-        {section('How to play it', build.howTo)}
         {section('Why it works', build.why)}
         {section('Strengths', build.strengths)}
         {section('Weaknesses', build.weaknesses)}
@@ -558,6 +550,14 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
           </section>
         )}
       </div>
+      {remote && communityOnline && !build.draft && (
+        <div data-print="no">
+          <BeatScore key={`beat-${build.id}`} build={build} account={account} />
+          <BuildResults key={build.id} build={build} account={account} />
+          <VersionHistory key={`versions-${build.id}`} build={build} />
+          {build.remixes && <RemixList remixes={build.remixes} />}
+        </div>
+      )}
       <p className={styles.printed}>{buildLink(build)}</p>
       {remote && communityOnline && (
         <>

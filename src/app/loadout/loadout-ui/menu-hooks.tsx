@@ -240,7 +240,7 @@ function AnalysisProgress({
   summary: LoadoutAnalysisSummary | undefined;
   className?: string;
 }) {
-  if (!active) {
+  if (!active || !numLoadouts) {
     return null;
   }
 

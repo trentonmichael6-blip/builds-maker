@@ -4,6 +4,18 @@
   user-select: text;
 }
 
+.title {
+  margin: 8px 10px 14px;
+  font:
+    700 36px/1.1 'Archivo Narrow',
+    sans-serif;
+
+  @include phone-portrait {
+    font-size: 36px;
+    margin-inline: 10px;
+  }
+}
+
 .presentationNodeOptions {
   display: flex;
   flex-direction: column;

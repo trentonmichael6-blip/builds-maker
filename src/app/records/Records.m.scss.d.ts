@@ -3,6 +3,7 @@
 interface CssExports {
   'page': string;
   'presentationNodeOptions': string;
+  'title': string;
 }
 export const cssExports: CssExports;
 export = cssExports;

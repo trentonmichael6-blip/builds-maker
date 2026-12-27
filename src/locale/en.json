@@ -448,7 +448,7 @@
   },
   "InGameLoadout": {
     "ClearSlot": "Clear Slot {{index}}",
-    "Create": "Create Loadout",
+    "Create": "New loadout",
     "CreateTitle": "Create In-Game Loadout From Current Equipment",
     "CurrentlyEquipped": "Currently Equipped",
     "DeleteFailed": "Failed to delete loadout",
@@ -623,8 +623,8 @@
     "Vendors": "Loading vendors…"
   },
   "LoadoutAnalysis": {
-    "Analyzed": "Analyzed {{numLoadouts}} Loadouts",
-    "Analyzing": "Analyzing {{numAnalyzed}}/{{numLoadouts}} Loadouts",
+    "Analyzed": "Checked {{numLoadouts}} loadouts",
+    "Analyzing": "Checking {{numAnalyzed}} of {{numLoadouts}} loadouts",
     "BetterStatsAvailable": {
       "Description": "Choosing different armor or mods for this loadout will allow reaching higher stats. Choose \"$t(Loadouts.OpenInOptimizer)\" to view better builds.",
       "Name": "Better Stats Available"
@@ -814,7 +814,7 @@
     "ClearUnsetMods": "Remove other mods",
     "ClearingSpace": "Moving other items away",
     "CopyAndEdit": "Edit Copy",
-    "Create": "Create Loadout",
+    "Create": "New loadout",
     "CurrentlyEquipped": "Currently Equipped",
     "Deequip": "De-equipping items from other characters",
     "Delete": "Delete",
@@ -841,7 +841,7 @@
       "Error404": "This loadout doesn't exist.",
       "PasteHere": "Paste a loadout link to open the loadout."
     },
-    "ImportLoadout": "Import Loadout",
+    "ImportLoadout": "Add from a link",
     "InGameActions": "In-Game Loadout Actions",
     "InGameLoadouts": "In-Game Loadouts",
     "IncludeRuntimeStatBenefits": "Include Font mod stats",
@@ -1485,7 +1485,7 @@
   "Triumphs": {
     "GildingTriumph": "Gilding Triumph",
     "HideCompleted": "Hide completed triumphs",
-    "RevealRedacted": "Reveal redacted triumphs",
+    "RevealRedacted": "Show secret triumphs",
     "SortRecords": "Sort triumphs by completion"
   },
   "Vendors": {

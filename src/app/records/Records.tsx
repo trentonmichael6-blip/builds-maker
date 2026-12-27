@@ -131,6 +131,7 @@ export default function Records({ account }: Props) {
   return (
     <PageWithMenu className="d2-vendors">
       <PageWithMenu.Menu>
+        <h1 className={styles.title}>{t('Records.Title')}</h1>
         {menuItems.map((menuItem) => (
           <PageWithMenu.MenuButton key={menuItem.id} anchor={menuItem.id}>
             <span>{menuItem.title}</span>

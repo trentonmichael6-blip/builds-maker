@@ -187,6 +187,7 @@ function Loadouts({ account }: { account: DestinyAccount }) {
   return (
     <PageWithMenu>
       <PageWithMenu.Menu className={styles.menu}>
+        <h1 className={styles.title}>My Loadouts</h1>
         <CharacterSelect
           stores={stores}
           selectedStore={selectedStore}

@@ -9,6 +9,7 @@ interface CssExports {
   'menuButtons': string;
   'menuLoadout': string;
   'seasonHeader': string;
+  'title': string;
 }
 export const cssExports: CssExports;
 export = cssExports;

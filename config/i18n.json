@@ -470,7 +470,7 @@
   },
   "InGameLoadout": {
     "ClearSlot": "Clear Slot {{index}}",
-    "Create": "Create Loadout",
+    "Create": "New loadout",
     "CreateTitle": "Create In-Game Loadout From Current Equipment",
     "CurrentlyEquipped": "Currently Equipped",
     "PrepareEquip": "Prepare Equip",
@@ -766,7 +766,7 @@
     "ClearSpaceArmor": "Move other armor away",
     "ClearUnsetMods": "Remove other mods",
     "CopyAndEdit": "Edit Copy",
-    "Create": "Create Loadout",
+    "Create": "New loadout",
     "CurrentlyEquipped": "Currently Equipped",
     "Delete": "Delete",
     "DimLoadouts": "Saved Loadouts",
@@ -784,7 +784,7 @@
     "FromEquipped": "Equipped",
     "Generated": "{{statTotal}} Stat Point Loadout",
     "HashtagTip": "Tip: Use #hashtags in your loadout names or notes and they'll show up here.",
-    "ImportLoadout": "Import Loadout",
+    "ImportLoadout": "Add from a link",
     "Import": {
       "PasteHere": "Paste a loadout link to open the loadout.",
       "BadURL": "Not a valid loadout share URL.",
@@ -937,8 +937,8 @@
     "CancelEditing": "Cancel Editing"
   },
   "LoadoutAnalysis": {
-    "Analyzing": "Analyzing {{numAnalyzed}}/{{numLoadouts}} Loadouts",
-    "Analyzed": "Analyzed {{numLoadouts}} Loadouts",
+    "Analyzing": "Checking {{numAnalyzed}} of {{numLoadouts}} loadouts",
+    "Analyzed": "Checked {{numLoadouts}} loadouts",
     "BetterStatsAvailableFontNote": "Note: This Loadout uses \"Font of ...\" mods that cause a stat to exceed 200. Builds Maker may identify better stats by reducing the amount of excess stats. If this is undesired, disable \"$t(Loadouts.IncludeRuntimeStatBenefits)\" in the Loadout.",
     "MissingItems": {
       "Name": "Missing Items",
@@ -1526,7 +1526,7 @@
   },
   "Triumphs": {
     "HideCompleted": "Hide completed triumphs",
-    "RevealRedacted": "Reveal redacted triumphs",
+    "RevealRedacted": "Show secret triumphs",
     "SortRecords": "Sort triumphs by completion",
     "GildingTriumph": "Gilding Triumph"
   },
