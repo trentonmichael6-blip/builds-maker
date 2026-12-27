@@ -2,20 +2,20 @@ export default function createWebAppManifest(publicPath: string) {
   return {
     name: 'Builds Maker',
     short_name: 'Builds Maker',
-    description: 'An item and loadout manager for Destiny.',
+    description: 'Destiny 2 builds with real match results.',
     icons: [
       {
-        src: `${publicPath}android-chrome-192x192-6-2018.png`,
+        src: `${publicPath}icon-2-192.png`,
         sizes: '192x192',
         type: 'image/png',
       },
       {
-        src: `${publicPath}android-chrome-512x512-6-2018.png`,
+        src: `${publicPath}icon-2-512.png`,
         sizes: '512x512',
         type: 'image/png',
       },
       {
-        src: `${publicPath}android-chrome-mask-512x512-6-2018.png`,
+        src: `${publicPath}icon-2-mask.png`,
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',

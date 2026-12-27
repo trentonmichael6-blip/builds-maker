@@ -6,9 +6,10 @@
 import { SAFE } from '../guard.js';
 import { FONT } from './font.js';
 import { esc, html } from './html.js';
+import { ICON_APPLE, ICON_ICO, ICON_SVG, ICON_VERSION } from './icons.js';
 import { feed, indexable, missingPage, route } from './pages.js';
 import { previewImage } from './previews.js';
-import { CSS, LOGO } from './style.js';
+import { CSS } from './style.js';
 
 /** First part of every address the API answers. Pages must never use one of these. */
 export const API = [
@@ -45,11 +46,23 @@ export const API = [
 ];
 const PAGES =
   /^\/(?:$|(?:b|gun|guns|exotic|creator|top-5|i)(?:\/|$)|(?:all-builds|game-setups|exotic-wheel)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
+const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+/** The names without a number are for programs that only ask for those. */
+const ICONS = new Map(
+  [
+    ['.svg', 'favicon.svg', 'image/svg+xml', ICON_SVG],
+    ['.ico', 'favicon.ico', 'image/x-icon', ICON_ICO],
+    ['-180.png', 'apple-touch-icon.png', 'image/png', ICON_APPLE],
+  ].flatMap(([end, plain, type, data]) => [
+    [`/icon-${ICON_VERSION}${end}`, { type, data, keep: 31_536_000 }],
+    [`/${plain}`, { type, data, keep: 86_400 }],
+  ]),
+);
 const FILES = new Set([
+  ...ICONS.keys(),
   '/robots.txt',
   '/sitemap.xml',
   '/feed.xml',
-  '/favicon.svg',
   '/archivo-narrow-700.woff2',
   '/BingSiteAuth.xml',
 ]);
@@ -168,16 +181,16 @@ export async function publicPage(req, env) {
   if (path === '/feed.xml') {
     return send(String(await feed(site)), 'application/atom+xml; charset=utf-8');
   }
-  if (path === '/favicon.svg') {
-    return send(LOGO, 'image/svg+xml', 200, { 'Cache-Control': 'public, max-age=86400' });
+  const icon = ICONS.get(path);
+  if (icon) {
+    return send(icon.type === 'image/svg+xml' ? icon.data : bytes(icon.data), icon.type, 200, {
+      'Cache-Control': `public, max-age=${icon.keep}`,
+    });
   }
   if (path === '/archivo-narrow-700.woff2') {
-    return send(
-      Uint8Array.from(atob(FONT), (c) => c.charCodeAt(0)),
-      'font/woff2',
-      200,
-      { 'Cache-Control': 'public, max-age=31536000, immutable' },
-    );
+    return send(bytes(FONT), 'font/woff2', 200, {
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    });
   }
 
   if (path.startsWith('/i/')) {

@@ -594,9 +594,8 @@ export default (env: Env) => {
       patterns: [
         // Only copy the manifests out of the data folder. Everything else we import directly into the bundle.
         { from: './src/data/d1/manifests', to: 'data/d1/manifests' },
-        { from: `./icons/${env.name}/` },
+        { from: './icons/app/' },
         { from: `./icons/splash`, to: 'splash/' },
-        { from: './src/safari-pinned-tab.svg' },
         { from: './icons/preview-1.jpg' },
         { from: './src/nuke.php' },
         { from: './src/robots.txt' },

@@ -51,7 +51,7 @@ computer, inventory data, keys or tokens.
   - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
 - `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one,
   and the wheel's list of exotics. `check-secrets.mjs` stops a publish that has a secret key in it.
-  `check-https.mjs` asks the live http:// addresses after a publish.
+  `icons.mjs` makes every tab and app icon from `icons/icon.svg`. `check-https.mjs` asks the live http:// addresses after a publish.
 - `.github/workflows/deploy.yml`: publishes everything.
 
 ## Test

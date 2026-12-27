@@ -67,7 +67,9 @@ export function page(site, p) {
         <title>${p.title}</title>
         <meta name="description" content="${p.description}" />
         ${p.noindex ? raw('<meta name="robots" content="noindex">') : html`<link rel="canonical" href="${url}" />`}
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" href="/icon-2.ico" sizes="32x32" />
+        <link rel="icon" type="image/svg+xml" href="/icon-2.svg" sizes="any" />
+        <link rel="apple-touch-icon" href="/icon-2-180.png" />
         <link rel="alternate" type="application/atom+xml" title="New builds" href="/feed.xml" />
         <meta property="og:site_name" content="Builds Maker" />
         <meta property="og:type" content="${p.article ? 'article' : 'website'}" />

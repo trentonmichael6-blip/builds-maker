@@ -5,6 +5,7 @@ import http from 'node:http';
 import { after, before, test } from 'node:test';
 import { changesPages } from '../src/public/data.js';
 import { esc, html, jsonLd, slugify } from '../src/public/html.js';
+import { ICON_VERSION } from '../src/public/icons.js';
 import { API, codeFrom } from '../src/public/index.js';
 
 let mf, db, files, liteCalls, liteDown, daybreak;
@@ -537,4 +538,35 @@ test('HSTS covers HTTPS pages, API, errors, preflight and cached responses', asy
   const local = await mf.dispatchFetch('http://localhost:8445/favicon.svg', { redirect: 'manual' });
   assert.equal(local.status, 200);
   assert.equal(local.headers.has('Strict-Transport-Security'), false);
+});
+
+test('icons: the site, the app list and the server all name files that exist', async () => {
+  const page = await (await mf.dispatchFetch(ORIGIN + '/')).text();
+  for (const [name, type, start] of [
+    [`/icon-${ICON_VERSION}.svg`, 'image/svg+xml', '<svg'],
+    [`/icon-${ICON_VERSION}.ico`, 'image/x-icon', '\0\0\u0001\0\u0003'],
+    [`/icon-${ICON_VERSION}-180.png`, 'image/png', '\u0089PNG'],
+  ]) {
+    assert.ok(page.includes(`href="${name}"`), name);
+    const r = await mf.dispatchFetch(ORIGIN + name);
+    assert.equal(r.status, 200, name);
+    assert.equal(r.headers.get('Content-Type'), type);
+    assert.ok(
+      Buffer.from(await r.arrayBuffer())
+        .toString('latin1')
+        .startsWith(start),
+      name,
+    );
+  }
+  for (const name of ['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png']) {
+    assert.equal((await mf.dispatchFetch(ORIGIN + name)).status, 200, name);
+  }
+  const root = new URL('../../', import.meta.url);
+  for (const file of ['src/index.html', 'config/manifest-webapp.ts']) {
+    const names = fs.readFileSync(new URL(file, root), 'utf8').match(/icon-\d+[\w-]*\.\w+/g);
+    assert.equal(names.length, 3, file);
+    for (const n of names) {
+      assert.ok(fs.existsSync(new URL(`icons/app/${n}`, root)), `${file}: ${n}`);
+    }
+  }
 });
