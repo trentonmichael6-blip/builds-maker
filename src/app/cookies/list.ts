@@ -61,6 +61,7 @@ export const kept: Kept[] = [
     keys: [
       'dimLanguage',
       'bm-sounds',
+      'bm-gear-size',
       'bm-classic-inventory',
       'bm-sort-by-score',
       'bm-aim',

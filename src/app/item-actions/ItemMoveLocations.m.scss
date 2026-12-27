@@ -32,8 +32,8 @@
   display: flex;
   place-content: center;
   align-items: center;
-  height: 36px;
-  width: 36px;
+  height: 48px;
+  width: 48px;
 
   @include phone-portrait {
     width: calc((100vw - 40px - 5 * 5px) / 7);

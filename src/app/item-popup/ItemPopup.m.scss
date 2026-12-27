@@ -108,7 +108,7 @@
 }
 
 .desktopPopupBody {
-  width: 320px;
+  width: 360px;
   display: block;
   pointer-events: auto;
 }
@@ -121,12 +121,38 @@
 }
 
 .mobileItemActions {
-  padding: 5px 0;
+  padding: 6px 4px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
   justify-content: space-between;
+
   background: #111;
   border-bottom: 1px solid #333;
   border-top: 1px solid #333;
+
+  // The tag menu gets its own row
+  > div {
+    flex: 1 0 100%;
+    padding: 0 6px;
+    box-sizing: border-box;
+  }
+
+  // A picture with its name under it
+  > button {
+    flex: 1 1 56px;
+    flex-direction: column;
+    gap: 2px;
+    justify-content: center;
+    min-height: 52px;
+    padding: 4px 2px;
+    font-size: 14px;
+
+    > span:not(:global(.app-icon)) {
+      margin: 0;
+    }
+  }
   &:empty {
     display: none;
   }
@@ -136,6 +162,8 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0;
 }
 
 .sheetHeader {
@@ -159,7 +187,7 @@
   color: var(--theme-text);
   background-color: #923c3c;
   margin: 0;
-  padding: 2px 8px;
+  padding: 6px 10px;
 }
 
 .header {

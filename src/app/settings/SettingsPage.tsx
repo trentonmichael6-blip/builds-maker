@@ -32,6 +32,7 @@ import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import ErrorBoundary from '../dim-ui/ErrorBoundary';
+import GearSize from '../inventory-page/GearSize';
 import '../inventory-page/StoreBucket.scss';
 import InventoryItem from '../inventory/InventoryItem';
 import CharacterOrderEditor from './CharacterOrderEditor';
@@ -383,6 +384,15 @@ export default function SettingsPage() {
           />
         )}
       </>,
+    ),
+    card(
+      'look',
+      'gear size comfortable compact close together inventory',
+      'Comfortable has bigger icons. Compact fits more on the screen. Kept on this device.',
+      <div className={styles.horizontal}>
+        <span>Gear in the inventory</span>
+        <GearSize />
+      </div>,
     ),
     !isPhonePortrait &&
       card(

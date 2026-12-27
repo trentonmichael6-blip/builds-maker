@@ -1,12 +1,36 @@
 .page {
+  // Close together by default. Comfortable makes all of it bigger.
+  --own-size: var(--item-size);
+  --worn: 64px;
+  --carried: 38px;
+  --space: 5px;
+
   max-width: 1500px;
   margin: 0 auto;
   padding: 16px 48px 40px 16px;
 }
 
+.comfortable {
+  --worn: 90px;
+  --carried: 50px;
+  --space: 12px;
+
+  .held,
+  .vault,
+  .rest {
+    --item-size: calc(var(--own-size) * 1.25);
+  }
+}
+
+.tools,
 .characters {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.tools {
   margin-bottom: 12px;
 }
 
@@ -46,23 +70,19 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 6px 14px;
   align-items: center;
-  padding: 9px 0;
+  padding: var(--space) 0;
 }
 
 // Big equipped icon with the rest of the slot beside it, like the in-game screen
 .equipped {
-  --item-size: 76px;
+  --item-size: var(--worn);
 
   grid-row: span 2;
   align-self: start;
-
-  @media (max-width: 700px) {
-    --item-size: 60px;
-  }
 }
 
 .strip {
-  --item-size: 38px;
+  --item-size: var(--carried);
 
   display: flex;
   flex-wrap: wrap;
@@ -83,7 +103,7 @@
   b {
     display: block;
     font:
-      700 21px/1.1 'Archivo Narrow',
+      700 20px/1.1 'Archivo Narrow',
       Archivo,
       sans-serif;
   }

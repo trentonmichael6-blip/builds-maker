@@ -2,7 +2,7 @@
 
 .searchBar {
   position: relative;
-  font-size: 13px;
+  font-size: var(--text);
 }
 
 .open {
@@ -58,13 +58,13 @@
   composes: resetButton from '../dim-ui/common.m.scss';
   display: inline-block;
   color: #999;
-  font-size: 12px !important;
+  font-size: 15px !important;
 }
 
 .menuItem {
   composes: flexRow from '../dim-ui/common.m.scss';
   align-items: flex-start;
-  padding: 6px 9px 6px 9px;
+  padding: 9px 12px;
   gap: 6px;
 
   @include interactive($hover: true) {
@@ -72,7 +72,7 @@
   }
 
   @include phone-portrait {
-    padding: 10px 10px 10px 9px;
+    padding: 12px;
   }
 }
 

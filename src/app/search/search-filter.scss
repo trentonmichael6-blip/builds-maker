@@ -15,7 +15,8 @@
 
     @include phone-portrait {
       width: auto;
-      height: 34px;
+      height: 44px;
+      font-size: 16px;
     }
 
     @include interactive($hover: true, $focusWithin: true) {
@@ -43,7 +44,7 @@
   .search-bar-icon {
     color: #999;
     margin: 0 6px 0 4px;
-    font-size: 12px !important;
+    font-size: 15px !important;
   }
 
   .mobile-search-link {

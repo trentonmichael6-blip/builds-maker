@@ -5,12 +5,14 @@ import { DimStore } from 'app/inventory/store-types';
 import StoreStats from 'app/store-stats/StoreStats';
 import { wrap } from 'app/utils/collections';
 import { useEventBusListener } from 'app/utils/hooks';
+import clsx from 'clsx';
 import { PanInfo, motion } from 'motion/react';
 import { useCallback, useState } from 'react';
 import { InventoryBucket, InventoryBuckets } from '../inventory/inventory-buckets';
 import { getCurrentStore, getStore, getVault } from '../inventory/stores-helpers';
 import CategoryStrip from './CategoryStrip';
 import D1ReputationSection from './D1ReputationSection';
+import GearSize, { useGearSize } from './GearSize';
 import HeaderShadowDiv from './HeaderShadowDiv';
 import * as styles from './PhoneStores.m.scss';
 import PhoneStoresHeader from './PhoneStoresHeader';
@@ -31,6 +33,7 @@ export default function PhoneStores({
   buckets: InventoryBuckets;
   singleCharacter: boolean;
 }) {
+  const [size] = useGearSize();
   const vault = getVault(stores);
   const currentStore = getCurrentStore(stores);
 
@@ -106,7 +109,11 @@ export default function PhoneStores({
   };
 
   return (
-    <div className={styles.content} role="main" aria-label={t('Header.Inventory')}>
+    <div
+      className={clsx(styles.content, size === 'compact' && styles.compact)}
+      role="main"
+      aria-label={t('Header.Inventory')}
+    >
       <HeaderShadowDiv className="store-row store-header">
         <PhoneStoresHeader
           selectedStore={selectedStore}
@@ -128,6 +135,9 @@ export default function PhoneStores({
           singleCharacter={singleCharacter}
         />
       </motion.div>
+      <div className={styles.size}>
+        <GearSize />
+      </div>
 
       <CategoryStrip
         category={selectedCategoryId}

@@ -110,7 +110,7 @@ export default function ItemPopup({
           <ItemAccessoryButtons
             item={item}
             mobile={true}
-            showLabel={false}
+            showLabel={true}
             actionsModel={itemActionsModel}
           />
         </div>

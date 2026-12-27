@@ -5,3 +5,25 @@
   // Give room for the category selector strip (height 53px)
   padding-bottom: calc(#{53px + 10px} + env(safe-area-inset-bottom));
 }
+
+// More gear on the screen: two more in each row, and less space between them
+.compact {
+  --tiles-per-char-column: 6;
+  --item-margin: 5px;
+  --inventory-column-padding: 10px;
+  --column-padding: calc(2 * var(--inventory-column-padding) - var(--item-margin));
+  --combined-item-margins: calc(var(--item-margin) * (var(--tiles-per-char-column) + 1));
+  --item-size: calc(
+    (
+        100vw - var(--column-padding) -
+          #{$equipped-item-total-outset} - var(--combined-item-margins)
+      ) /
+      (var(--tiles-per-char-column) + 1)
+  );
+}
+
+.size {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 12px;
+}

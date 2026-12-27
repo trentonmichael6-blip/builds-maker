@@ -17,6 +17,7 @@ import { searchFilterSelector } from '../search/items/item-search-filter';
 import { querySelector } from '../shell/selectors';
 import * as styles from './BuildsMakerStores.m.scss';
 import { CollapsibleContainer } from './DesktopStores';
+import GearSize, { useGearSize } from './GearSize';
 import StoreBucket from './StoreBucket';
 import StoreInventoryItem from './StoreInventoryItem';
 import './Stores.scss';
@@ -36,6 +37,7 @@ export default function BuildsMakerStores({
 }) {
   const [storeId, setStoreId] = useState<string>();
   useEventBusListener(locateItem$, itemPop);
+  const [size] = useGearSize();
   const vault = getVault(stores);
   const store = stores.find((s) => s.id === storeId && !s.isVault) ?? getCurrentStore(stores);
   if (!vault || !store) {
@@ -48,10 +50,14 @@ export default function BuildsMakerStores({
   );
 
   return (
-    <div className={styles.page} role="main" aria-label={t('Header.Inventory')}>
-      {characters.length > 1 && (
+    <div
+      className={clsx(styles.page, size === 'comfortable' && styles.comfortable)}
+      role="main"
+      aria-label={t('Header.Inventory')}
+    >
+      <div className={styles.tools}>
         <div className={styles.characters}>
-          {characters.map((s) => (
+          {(characters.length > 1 ? characters : []).map((s) => (
             <button
               type="button"
               key={s.id}
@@ -62,7 +68,8 @@ export default function BuildsMakerStores({
             </button>
           ))}
         </div>
-      )}
+        <GearSize />
+      </div>
       <div className={styles.top}>
         <div className={styles.plate}>
           <StoreHeading store={store} />
@@ -101,7 +108,7 @@ export default function BuildsMakerStores({
         ))}
       </div>
       <button type="button" className="dim-button" onClick={onClassic}>
-        Switch to the classic DIM layout
+        Show all my characters side by side
       </button>
       {$featureFlags.itemFeed && <ItemFeedSidebar />}
     </div>
@@ -143,7 +150,6 @@ function Slot({
           type="button"
           className={styles.name}
           aria-expanded={showHeld}
-          title="Open this slot to drag items into it"
           onClick={() => setOpen(!open)}
         >
           <b className={clsx({ [styles.exotic]: equipped?.isExotic })}>
@@ -155,7 +161,12 @@ function Slot({
           type="button"
           className={clsx('dim-button', { selected: showVault })}
           aria-expanded={showVault}
-          onClick={() => setVaultOpen(!vaultOpen)}
+          title="Open this slot and its vault, to drag gear between them"
+          // Both at once, so there is somewhere to drag to
+          onClick={() => {
+            setVaultOpen(!showVault);
+            setOpen(!showVault);
+          }}
         >
           Vault {inVault.length}
         </button>
