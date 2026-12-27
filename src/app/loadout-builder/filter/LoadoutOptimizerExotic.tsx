@@ -135,7 +135,7 @@ const LoadoutOptimizerExotic = memo(function LoadoutOptimizerExotic({
                   placement="top"
                   className={styles.selectedPerk}
                 >
-                  <DefItemIcon itemDef={def} />
+                  <DefItemIcon alt="" itemDef={def} />
                   {def.displayProperties.name}
                 </PressTip>
               )
@@ -206,7 +206,7 @@ function ChosenExoticOption({
         description: t('LoadoutBuilder.NoExoticDescription'),
         icon: (
           <div className="item">
-            <img src={noExoticIcon} className="item-img" />
+            <img alt="" src={noExoticIcon} className="item-img" />
           </div>
         ),
       };
@@ -217,7 +217,7 @@ function ChosenExoticOption({
         description: t('LoadoutBuilder.AnyExoticDescription'),
         icon: (
           <div className="item">
-            <img src={anyExoticIcon} className="item-img" />
+            <img alt="" src={anyExoticIcon} className="item-img" />
           </div>
         ),
       };
@@ -228,7 +228,7 @@ function ChosenExoticOption({
         description: t('LoadoutBuilder.NoExoticPreferenceDescription'),
         icon: (
           <div className="item">
-            <img src={noExoticPreferenceIcon} className="item-img" />
+            <img alt="" src={noExoticPreferenceIcon} className="item-img" />
           </div>
         ),
       };

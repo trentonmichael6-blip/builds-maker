@@ -48,7 +48,7 @@ export default function MaxlightButton({ allItems, dimStore, hasClassified }: Pr
             </>
           ) : (
             <>
-              <img className={styles.yellowInlineSvg} src={helmetIcon} />
+              <img alt="" className={styles.yellowInlineSvg} src={helmetIcon} />
               {Math.floor(maxLight)}
             </>
           )}

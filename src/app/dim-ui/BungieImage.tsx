@@ -8,15 +8,21 @@ export type BungieImagePath = string;
 
 export type BungieImageProps = Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'onClick'> & {
   src: BungieImagePath;
+  /**
+   * What it shows, like the item's name. Use "" when that is already written next to it, or it is
+   * only decoration.
+   */
+  alt: string;
 };
 
 /**
  * An image tag that links its src to bungie.net. Other props pass through to the underlying image.
  */
 export default memo(function BungieImage(props: BungieImageProps) {
-  const { src, ...otherProps } = props;
+  const { src, alt, ...otherProps } = props;
   return (
     <img
+      alt={alt}
       src={bungieNetPath(src)}
       loading="lazy"
       {...otherProps}

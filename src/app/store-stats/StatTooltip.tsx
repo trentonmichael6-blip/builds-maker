@@ -23,7 +23,7 @@ export default function StatTooltip({
     getHeader: useCallback(
       () => (
         <div className={styles.title}>
-          {stat.displayProperties.icon && <BungieImage src={stat.displayProperties.icon} />}
+          {stat.displayProperties.icon && <BungieImage alt="" src={stat.displayProperties.icon} />}
           <div>{stat.displayProperties.name}</div>
           <div className={styles.value}>{`${stat.value} / ${MAX_STAT}`}</div>
         </div>
@@ -54,7 +54,9 @@ export default function StatTooltip({
                     `${contribution.count}x`}
                 </span>
                 <span>
-                  {contribution.icon && <img className={styles.icon} src={contribution.icon} />}
+                  {contribution.icon && (
+                    <img alt="" className={styles.icon} src={contribution.icon} />
+                  )}
                 </span>
                 <span>{contribution.name}</span>
                 <span className={styles.breakdownValue}>

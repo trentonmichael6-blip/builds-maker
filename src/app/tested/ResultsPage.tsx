@@ -253,7 +253,7 @@ function Gear({ challenge: c }: { challenge: Pick<Challenge, 'items' | 'twists'>
           <li key={i.name}>
             {def && (
               <div className="item">
-                <DefItemIcon itemDef={def} />
+                <DefItemIcon alt="" itemDef={def} />
               </div>
             )}
             <span>

@@ -35,10 +35,12 @@ export default function MetricBanner({ metricHash, objectiveProgress, className 
 
   return (
     <div className={clsx(className, styles.icon)}>
-      {bannerIcon && <BungieImage className={styles.bannerIcon} src={bannerIcon} />}
-      {masterwork && <img src={masterworkOverlay} className={styles.bannerIcon} loading="lazy" />}
-      <BungieImage className={styles.scopeIcon} src={scopeIcon} />
-      <BungieImage className={styles.metricIcon} src={metricIcon} />
+      {bannerIcon && <BungieImage alt="" className={styles.bannerIcon} src={bannerIcon} />}
+      {masterwork && (
+        <img alt="" src={masterworkOverlay} className={styles.bannerIcon} loading="lazy" />
+      )}
+      <BungieImage alt="" className={styles.scopeIcon} src={scopeIcon} />
+      <BungieImage alt="" className={styles.metricIcon} src={metricIcon} />
     </div>
   );
 }

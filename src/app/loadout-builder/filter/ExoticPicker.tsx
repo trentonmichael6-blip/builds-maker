@@ -351,7 +351,7 @@ export function ExoticPerkPicker({
                     (selectedPerk2 !== 0 && !column2Pairs.get(selectedPerk2)?.has(perkDef.hash)))
                 }
                 title={perkDef.displayProperties.name}
-                icon={<DefItemIcon itemDef={perkDef} />}
+                icon={<DefItemIcon alt="" itemDef={perkDef} />}
                 onClick={handlePerk1Click(perkDef.hash)}
               >
                 {perkDef.displayProperties.description}
@@ -371,7 +371,7 @@ export function ExoticPerkPicker({
                     (selectedPerk1 !== 0 && !column1Pairs.get(selectedPerk1)?.has(perkDef.hash)))
                 }
                 title={perkDef.displayProperties.name}
-                icon={<DefItemIcon itemDef={perkDef} />}
+                icon={<DefItemIcon alt="" itemDef={perkDef} />}
                 onClick={handlePerk2Click(perkDef.hash)}
               >
                 {perkDef.displayProperties.description}
@@ -402,7 +402,7 @@ function Footer({
     return (
       isPluggableItem(def) && (
         <PressTip tooltip={<PlugDefTooltip def={def} />} className={styles.selectedPerk}>
-          <DefItemIcon itemDef={def} />
+          <DefItemIcon alt="" itemDef={def} />
           {def.displayProperties.name}
         </PressTip>
       )

@@ -119,7 +119,7 @@ export default function WishlistPage({ account }: { account: DestinyAccount }) {
               }}
             >
               <span className="item">
-                <DefItemIcon itemDef={d} />
+                <DefItemIcon alt="" itemDef={d} />
               </span>
               <span>
                 <b>{d.displayProperties.name}</b>

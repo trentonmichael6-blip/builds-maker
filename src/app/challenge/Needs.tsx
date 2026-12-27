@@ -23,7 +23,7 @@ export default function Needs({
           <li key={i.name}>
             {def && (
               <div className={clsx('item', styles.icon)}>
-                <DefItemIcon itemDef={def} />
+                <DefItemIcon alt="" itemDef={def} />
               </div>
             )}
             <span>

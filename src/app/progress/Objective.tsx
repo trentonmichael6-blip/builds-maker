@@ -211,7 +211,7 @@ export function ObjectiveDescription({
 }) {
   return (
     <div className={styles.description}>
-      {icon && typeof icon === 'string' ? <BungieImage src={icon} /> : icon}
+      {icon && typeof icon === 'string' ? <BungieImage alt="" src={icon} /> : icon}
       <RichDestinyText text={description} />
     </div>
   );

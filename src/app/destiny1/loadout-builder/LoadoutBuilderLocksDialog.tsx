@@ -40,7 +40,7 @@ export default function LoadoutBuilderLocksDialog({
             )}
             onClick={(e) => onPerkLocked(perk, type, e)}
           >
-            <BungieImage src={perk.icon} title={perk.description} />
+            <BungieImage alt="" src={perk.icon} title={perk.description} />
             <small>{perk.name}</small>
           </div>
         ))}

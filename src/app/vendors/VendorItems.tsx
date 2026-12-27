@@ -53,6 +53,7 @@ export default function VendorItems({
             <div key={currency.hash}>
               {(currencyLookups?.[currency.hash] || 0).toLocaleString()}{' '}
               <BungieImage
+                alt={currency.displayProperties.name}
                 height={16}
                 width={16}
                 className={styles.currencyIcon}

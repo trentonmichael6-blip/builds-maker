@@ -173,6 +173,12 @@ These come from Bungie's terms, licenses and safety, not from taste:
   - YouTube is the only optional thing, so each video asks and there is no banner. With a second one,
     build a small banner with "Accept", "Reject" and "Choose": Accept and Reject the same size, no
     pre-ticked boxes, not over the bottom bar.
+- Every image needs alt text, and tests fail without it. Use the item's real name, a video's title, or
+  what a picture shows, in under about 125 characters and without "image of". Use `alt=""` when the
+  same words are already next to it, or it's only decoration. Never show "undefined", a file name or an
+  ID. `ItemIcon` and `DefItemIcon` use the item's name by themselves. Pass them `alt=""` next to a name.
+  A button with only an icon needs a label that says what it does. If people can ever upload pictures
+  to the site, let them write the alt text, with a good default.
 - `WEB_OAUTH_CLIENT_SECRET` goes only to the server. Never give it to the site's build or code. Any
   other secret the workflow gets belongs in the list in `scripts/check-secrets.mjs` too.
 - Don't post, vote or comment as the owner, or change gear in their game, unless they ask for that

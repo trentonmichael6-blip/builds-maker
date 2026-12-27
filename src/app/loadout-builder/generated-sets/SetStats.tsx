@@ -150,7 +150,11 @@ function TierlessStat({
         [styles.nonActiveStat]: !showIgnoredExcess && !isActive,
       })}
     >
-      <BungieImage className={styles.statIcon} src={stat.displayProperties.icon} />
+      <BungieImage
+        alt={stat.displayProperties.name}
+        className={styles.statIcon}
+        src={stat.displayProperties.icon}
+      />
       <span
         className={clsx(styles.tier, {
           [styles.boostedValue]: isBoosted,
@@ -198,7 +202,11 @@ export function ReferenceConstraints({
               [styles.nonActiveStat]: c.ignored,
             })}
           >
-            <BungieImage className={styles.statIcon} src={statDef.displayProperties.icon} />
+            <BungieImage
+              alt={statDef.displayProperties.name}
+              className={styles.statIcon}
+              src={statDef.displayProperties.icon}
+            />
             <span className={styles.tier}>{value}</span>
           </span>
         );

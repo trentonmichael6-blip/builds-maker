@@ -67,13 +67,14 @@ export default function ItemDetails({
   return (
     <div id={id} role="tabpanel" aria-labelledby={`${id}-tab`} className={styles.itemDetailsBody}>
       {item.itemCategoryHashes.includes(ItemCategoryHashes.Shaders) && (
-        <BungieImage className={styles.itemShader} src={item.icon} width="96" height="96" />
+        <BungieImage alt="" className={styles.itemShader} src={item.icon} width="96" height="96" />
       )}
 
       {(item.bucket.hash === BucketHashes.Quests ||
         item.itemCategoryHashes.includes(ItemCategoryHashes.Mods_Ornament)) &&
         item.secondaryIcon && (
           <BungieImage
+            alt=""
             src={item.secondaryIcon}
             className={clsx(styles.fullImage, {
               [styles.milestoneImage]: item.bucket.hash === BucketHashes.Quests,

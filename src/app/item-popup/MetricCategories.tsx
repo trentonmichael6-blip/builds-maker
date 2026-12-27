@@ -22,6 +22,7 @@ function MetricCategory({ categoryHash }: { categoryHash: number }) {
   return (
     <li>
       <BungieImage
+        alt=""
         className={styles.icon}
         src={presentationNode.displayProperties.iconSequences[0].frames[2]}
       />

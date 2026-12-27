@@ -86,7 +86,9 @@ function Honors({ build, score }: { build: Build; score?: number }) {
 
 function Icon({ hash }: { hash: number }) {
   const def = useItemDefs().InventoryItem.getOptional(hash);
-  return <span className={clsx('item', styles.icon)}>{def && <DefItemIcon itemDef={def} />}</span>;
+  return (
+    <span className={clsx('item', styles.icon)}>{def && <DefItemIcon alt="" itemDef={def} />}</span>
+  );
 }
 
 function PartList({ parts, className }: { parts: Part[]; className?: string }) {

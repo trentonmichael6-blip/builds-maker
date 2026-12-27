@@ -24,7 +24,7 @@ export function ActivityModifier({
 
   return (
     <div className={clsx(styles.modifier, { [styles.small]: small })}>
-      {Boolean(modifierIcon) && <BungieImage src={modifierIcon} />}
+      {Boolean(modifierIcon) && <BungieImage alt="" src={modifierIcon} />}
       {Boolean(modifierName) && (
         <PressTip tooltip={<RichDestinyText text={modifier.displayProperties.description} />}>
           <div>{modifierName}</div>

@@ -115,7 +115,7 @@ export default function SelectablePlug({
       title={plug.displayProperties.name}
       icon={
         <div className="item" title={plug.displayProperties.name}>
-          <DefItemIcon itemDef={plug} />
+          <DefItemIcon alt="" itemDef={plug} />
         </div>
       }
       onClick={handleClick}

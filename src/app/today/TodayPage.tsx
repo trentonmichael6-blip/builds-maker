@@ -245,7 +245,7 @@ export default function TodayPage({ account }: { account: DestinyAccount }) {
             {farm.map((f) => (
               <button type="button" key={f.entry.hash} onClick={() => setOpen(f.entry)}>
                 <span className="item">
-                  <DefItemIcon itemDef={defs.InventoryItem.get(f.entry.hash)} />
+                  <DefItemIcon alt="" itemDef={defs.InventoryItem.get(f.entry.hash)} />
                 </span>
                 <span>
                   <b>{f.text}</b>
@@ -429,7 +429,7 @@ export default function TodayPage({ account }: { account: DestinyAccount }) {
             {[...highlights].map(([hash, h]) => (
               <button type="button" key={hash} onClick={() => setOpen({ hash, added: 0 })}>
                 <span className="item">
-                  <DefItemIcon itemDef={defs.InventoryItem.get(hash)} />
+                  <DefItemIcon alt="" itemDef={defs.InventoryItem.get(hash)} />
                 </span>
                 <span>
                   <b>{itemName(hash)}</b>
@@ -543,7 +543,7 @@ function ActivityGroup({
               return (
                 <button type="button" key={h} className={styles.gear} onClick={() => onItem(h)}>
                   <span className="item">
-                    <DefItemIcon itemDef={def} />
+                    <DefItemIcon alt="" itemDef={def} />
                   </span>
                   <span>
                     {def.displayProperties.name}

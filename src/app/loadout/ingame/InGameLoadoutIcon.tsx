@@ -17,6 +17,7 @@ export default function InGameLoadoutIcon({
 }) {
   return (
     <BungieImage
+      alt=""
       className={clsx(styles.iconImg, className)}
       style={bungieBackgroundStyle(loadout.colorIcon)}
       src={loadout.icon}

@@ -36,7 +36,13 @@ export default function SelectInGameLoadoutIdentifiers({
   return (
     <>
       <div className={styles.preview}>
-        <BungieImage style={bungieBackgroundStyle(colorIcon)} src={icon} height={48} width={48} />{' '}
+        <BungieImage
+          alt=""
+          style={bungieBackgroundStyle(colorIcon)}
+          src={icon}
+          height={48}
+          width={48}
+        />{' '}
         {name}
       </div>
       <div className={styles.row}>
@@ -53,7 +59,7 @@ export default function SelectInGameLoadoutIdentifiers({
         ))}
       </div>
       <div className={styles.row}>
-        {icons.map((icon) => (
+        {icons.map((icon, i) => (
           <RadioButton
             key={icon.hash}
             name="icon"
@@ -62,12 +68,18 @@ export default function SelectInGameLoadoutIdentifiers({
             onSelected={onIconHashChanged}
             spaced
           >
-            <BungieImage key={icon.hash} src={icon.iconImagePath} height={32} width={32} />
+            <BungieImage
+              alt={`Icon ${i + 1}`}
+              key={icon.hash}
+              src={icon.iconImagePath}
+              height={32}
+              width={32}
+            />
           </RadioButton>
         ))}
       </div>
       <div className={styles.row}>
-        {colors.map((color) => (
+        {colors.map((color, i) => (
           <RadioButton
             key={color.hash}
             name="color"
@@ -76,7 +88,13 @@ export default function SelectInGameLoadoutIdentifiers({
             onSelected={onColorHashChanged}
             spaced
           >
-            <BungieImage key={color.hash} src={color.colorImagePath} height={32} width={32} />
+            <BungieImage
+              alt={`Color ${i + 1}`}
+              key={color.hash}
+              src={color.colorImagePath}
+              height={32}
+              width={32}
+            />
           </RadioButton>
         ))}
       </div>

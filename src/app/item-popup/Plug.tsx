@@ -174,6 +174,8 @@ function PerkCircle({
     }) || styles.none;
   return (
     <svg
+      role="img"
+      aria-label={`${plug.plugDef.displayProperties.name || plug.plugDef.itemTypeDisplayName || 'Perk'}${plugged ? ', selected' : ''}`}
       viewBox="0 0 100 100"
       width="100"
       height="100"

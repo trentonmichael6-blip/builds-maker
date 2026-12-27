@@ -12,6 +12,16 @@ const ammoIcons: LookupTable<DestinyAmmunitionType, string> = {
   [DestinyAmmunitionType.Heavy]: heavy,
 };
 
+const ammoNames: Record<DestinyAmmunitionType, string> = {
+  [DestinyAmmunitionType.None]: '',
+  [DestinyAmmunitionType.Unknown]: '',
+  [DestinyAmmunitionType.Primary]: 'Primary ammo',
+  [DestinyAmmunitionType.Special]: 'Special ammo',
+  [DestinyAmmunitionType.Heavy]: 'Heavy ammo',
+};
+
 export function AmmoIcon({ type, className }: { type: DestinyAmmunitionType; className?: string }) {
-  return <img className={clsx(styles.ammoIcon, className)} src={ammoIcons[type]} />;
+  return (
+    <img alt={ammoNames[type]} className={clsx(styles.ammoIcon, className)} src={ammoIcons[type]} />
+  );
 }

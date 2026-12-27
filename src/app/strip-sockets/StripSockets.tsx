@@ -362,7 +362,7 @@ function StripSocketsChoose({
                   tabIndex={0}
                 >
                   <div className="item" title={label}>
-                    <DefItemIcon itemDef={representativePlug} />
+                    <DefItemIcon alt="" itemDef={representativePlug} />
                   </div>
                   <div className={styles.buttonInfo}>
                     <div
@@ -378,7 +378,7 @@ function StripSocketsChoose({
                       ({ icon, num }, idx) =>
                         num > 0 && (
                           <React.Fragment key={idx}>
-                            <img src={icon} className={styles.itemTypeIcon} /> {num}
+                            <img alt="" src={icon} className={styles.itemTypeIcon} /> {num}
                             <br />
                           </React.Fragment>
                         ),

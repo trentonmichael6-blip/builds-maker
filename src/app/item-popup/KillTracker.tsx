@@ -28,7 +28,12 @@ export function KillTrackerInfo({
   return (
     killTrackerObjective && (
       <div className={className}>
-        {<BungieImage src={killTrackerObjective.displayProperties.icon} />}{' '}
+        {
+          <BungieImage
+            alt={showTextLabel ? '' : killTrackerObjective.progressDescription}
+            src={killTrackerObjective.displayProperties.icon}
+          />
+        }{' '}
         {showTextLabel && killTrackerObjective.progressDescription}{' '}
         <span>{tracker.count.toLocaleString()}</span>
       </div>

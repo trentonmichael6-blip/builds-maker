@@ -25,6 +25,7 @@ export default function WellRestedPerkIcon({
     <div className="milestone-quest">
       <div className="milestone-icon">
         <BungieImage
+          alt=""
           className="perk milestone-img"
           src={perkDisplay.icon}
           title={perkDisplay.description}

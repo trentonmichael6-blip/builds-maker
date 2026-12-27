@@ -187,7 +187,7 @@ export default function LoadoutPopup({
         {!filteringLoadouts && dimStore.isVault && isPhonePortrait && (
           <li className={styles.menuItem}>
             <span onClick={showMaterialCount}>
-              <img src={consumablesIcon} />
+              <img alt="" src={consumablesIcon} />
               <span>{t('Header.MaterialCounts')}</span>
             </span>
           </li>

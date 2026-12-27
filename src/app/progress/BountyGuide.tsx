@@ -274,7 +274,7 @@ function contentFromDisplayProperties(
   return (
     <>
       {displayProperties.hasIcon && !hideIcon && (
-        <BungieImage height="16" src={displayProperties.icon} />
+        <BungieImage alt="" height="16" src={displayProperties.icon} />
       )}
       {displayProperties.name}
     </>
@@ -307,7 +307,7 @@ function PillContent({
       return (
         <>
           {isIn(killType, killTypeIcons) && (
-            <img className={styles.invert} height="16" src={killTypeIcons[killType]} />
+            <img alt="" className={styles.invert} height="16" src={killTypeIcons[killType]} />
           )}
           {t(killTypeDescriptions[killType])}
         </>

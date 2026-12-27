@@ -52,6 +52,6 @@ export default function BucketIcon(props: BucketIconProps) {
       })}
     />
   ) : (
-    <BungieImage src={d2MissingIcon} {...resolved.otherProps} />
+    <BungieImage alt="" src={d2MissingIcon} {...resolved.otherProps} />
   );
 }

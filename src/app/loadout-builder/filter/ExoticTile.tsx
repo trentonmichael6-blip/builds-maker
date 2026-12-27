@@ -70,7 +70,7 @@ export function exoticTileInfo(defs: D2ManifestDefinitions, exotic: LockedExotic
         (exoticPerk && perkShortDescription)}
       {exoticMods?.map((mod) => (
         <div key={mod.hash} className={styles.perkOrModNameAndImage}>
-          <DefItemIcon className={styles.perkOrModImage} itemDef={mod} />
+          <DefItemIcon alt="" className={styles.perkOrModImage} itemDef={mod} />
           <div>{mod.displayProperties.name}</div>
         </div>
       ))}
@@ -79,7 +79,7 @@ export function exoticTileInfo(defs: D2ManifestDefinitions, exotic: LockedExotic
   const title = def.displayProperties.name;
   const icon = (
     <div className="item">
-      <DefItemIcon itemDef={def} />
+      <DefItemIcon alt="" itemDef={def} />
     </div>
   );
 
@@ -110,7 +110,7 @@ export function FakeExoticTile({
       title={title}
       icon={
         <div className="item">
-          <img src={icon} className="item-img" />
+          <img alt="" src={icon} className="item-img" />
         </div>
       }
     >

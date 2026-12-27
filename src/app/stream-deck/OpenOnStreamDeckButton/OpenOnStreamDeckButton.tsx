@@ -36,7 +36,11 @@ export default function OpenOnStreamDeckButton({
   return (
     <a href={deepLink} target="_blank" className={styles.link}>
       <ActionButton onClick={() => null}>
-        <img src={streamDeckIcon} className={styles.icon} />
+        <img
+          alt={label ? '' : t('MovePopup.OpenOnStreamDeck')}
+          src={streamDeckIcon}
+          className={styles.icon}
+        />
         {label && <span>{t('MovePopup.OpenOnStreamDeck')}</span>}
       </ActionButton>
     </a>

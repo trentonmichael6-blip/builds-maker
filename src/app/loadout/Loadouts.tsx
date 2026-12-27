@@ -283,7 +283,12 @@ function Loadouts({ account }: { account: DestinyAccount }) {
               return (
                 <h3 className={styles.seasonHeader}>
                   {season.displayProperties.hasIcon && (
-                    <BungieImage height={24} width={24} src={season.displayProperties.icon} />
+                    <BungieImage
+                      alt=""
+                      height={24}
+                      width={24}
+                      src={season.displayProperties.icon}
+                    />
                   )}{' '}
                   {season.displayProperties.name} -{' '}
                   {t('Loadouts.Season', {

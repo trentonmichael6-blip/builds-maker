@@ -307,5 +307,7 @@ export function FashionIcon({ className }: { className: string }) {
   );
 }
 export function ModificationsIcon({ className }: { className: string }) {
-  return <img className={clsx(className, styles.modificationIcon)} src={modificationsIcon} />;
+  return (
+    <img alt="" className={clsx(className, styles.modificationIcon)} src={modificationsIcon} />
+  );
 }

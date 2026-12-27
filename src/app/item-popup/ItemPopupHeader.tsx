@@ -123,7 +123,7 @@ function SeasonTierBanner({ item }: { item: DimItem }) {
   }
   return (
     <div className={styles.iconOverlay} style={bungieBackgroundStyles(backgrounds)}>
-      {seasonIcon && <BungieImage src={seasonIcon} />}
+      {seasonIcon && <BungieImage alt="" src={seasonIcon} />}
     </div>
   );
 }

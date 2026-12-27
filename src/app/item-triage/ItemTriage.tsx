@@ -74,7 +74,12 @@ export function TriageTabToggle({ tabActive, item }: { tabActive: boolean; item:
             <WishListPerkThumb wishListRoll={wishlistRoll} className={styles.thumbsUp} />
           )}
           {isInLoadout && (
-            <img title={t('Triage.InLoadouts')} src={helmet} className={styles.inLoadout} />
+            <img
+              alt={t('Triage.InLoadouts')}
+              title={t('Triage.InLoadouts')}
+              src={helmet}
+              className={styles.inLoadout}
+            />
           )}
         </>
       )}
@@ -141,7 +146,7 @@ function LoadoutsTriageSection({ item }: { item: DimItem }) {
       extra={
         <span className={styles.factorCollapsedValue}>
           {inLoadouts.length}
-          <img src={helmet} className={styles.inLoadout} />
+          <img alt="" src={helmet} className={styles.inLoadout} />
         </span>
       }
       disabled={!inLoadouts.length}
@@ -402,6 +407,7 @@ function ArmorStatsTriageSection({ item }: { item: DimItem }) {
               <span>
                 {(stat.displayProperties.icon && (
                   <BungieImage
+                    alt=""
                     key={stat.statHash}
                     className={styles.factorIcon}
                     src={stat.displayProperties.icon}

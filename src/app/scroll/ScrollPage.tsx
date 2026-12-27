@@ -190,7 +190,9 @@ function Slide({
             {near &&
               items.map((d, i) => (
                 <span key={d?.hash ?? i}>
-                  <span className="item">{d && <DefItemIcon itemDef={d} />}</span>
+                  <span className="item">
+                    {d && <DefItemIcon alt={video ? undefined : ''} itemDef={d} />}
+                  </span>
                   {!video && <span>{d?.displayProperties.name}</span>}
                 </span>
               ))}

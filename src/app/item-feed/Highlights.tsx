@@ -57,7 +57,7 @@ export default function Highlights({ item }: { item: DimItem }) {
                       [styles.enhancedArrow]: isEnhancedPerk(p.plugDef),
                     })}
                   >
-                    <DefItemIcon itemDef={p.plugDef} borderless={true} />
+                    <DefItemIcon alt="" itemDef={p.plugDef} borderless={true} />
                   </div>
                   {p.plugDef.displayProperties.name}
                 </PressTip>
@@ -72,7 +72,7 @@ export default function Highlights({ item }: { item: DimItem }) {
       <div key={stat.statHash} className="stat">
         {stat.displayProperties.hasIcon ? (
           <span title={stat.displayProperties.name}>
-            <BungieImage src={stat.displayProperties.icon} />
+            <BungieImage alt={stat.displayProperties.name} src={stat.displayProperties.icon} />
           </span>
         ) : (
           `${stat.displayProperties.name}: `
@@ -110,7 +110,7 @@ export default function Highlights({ item }: { item: DimItem }) {
                     tooltip={() => <DimPlugTooltip item={item} plug={p} />}
                     className={styles.perk}
                   >
-                    <DefItemIcon itemDef={p.plugDef} borderless={true} />
+                    <DefItemIcon alt="" itemDef={p.plugDef} borderless={true} />
                     {p.plugDef.displayProperties.name}
                   </PressTip>
                 ))}

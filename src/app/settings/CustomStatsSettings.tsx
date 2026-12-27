@@ -180,7 +180,11 @@ function CustomStatEditor({
           const className = weight ? 'stat-icon' : styles.zero;
           return (
             <label className={styles.statOption} key={statHash} title={stat.displayProperties.name}>
-              <BungieImage className={className} src={stat.displayProperties.icon} />
+              <BungieImage
+                alt={stat.displayProperties.name}
+                className={className}
+                src={stat.displayProperties.icon}
+              />
               {weightsMode ? (
                 <input
                   type="number"

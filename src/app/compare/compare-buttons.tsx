@@ -97,6 +97,7 @@ export function findSimilarArmors(exampleItem: DimItem): CompareButton[] {
       buttonLabel: [
         exampleItem.rarity in rarityIcons ? (
           <BungieImage
+            alt={exampleItem.rarity}
             key="rarity"
             src={rarityIcons[exampleItem.rarity as 'Legendary' | 'Exotic']}
             className="dontInvert"
@@ -128,7 +129,7 @@ export function findSimilarArmors(exampleItem: DimItem): CompareButton[] {
         <React.Fragment key={s.name}>
           {index > 0 && '+'}
           <span title={s.name}>
-            <BungieImage src={s.icon} />
+            <BungieImage alt={s.name} src={s.icon} />
           </span>
         </React.Fragment>
       )),
@@ -143,7 +144,10 @@ export function findSimilarArmors(exampleItem: DimItem): CompareButton[] {
           perkIcon(archetype),
           '+',
           <span title={tertiaryStatDisplayProperties.name} key="tertiary">
-            <BungieImage src={tertiaryStatDisplayProperties.icon} />
+            <BungieImage
+              alt={tertiaryStatDisplayProperties.name}
+              src={tertiaryStatDisplayProperties.icon}
+            />
           </span>,
         ],
         query: `${perkQuery(archetype)} tertiarystat:${tertiaryStat}`,

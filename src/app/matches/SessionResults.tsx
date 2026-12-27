@@ -248,7 +248,7 @@ function Picture({ card, ready }: { card: SessionCardContent; ready: boolean }) 
         <img
           className={clsx(styles.picture, tall && styles.tall)}
           src={now.url}
-          alt={`Results card for ${card.title} ${card.version}`}
+          alt={`${card.title} ${card.version} results: ${card.numbers.map((n) => `${n.label} ${n.value}`).join(', ')}`}
           {...sessionCardSize(tall)}
         />
       ) : (

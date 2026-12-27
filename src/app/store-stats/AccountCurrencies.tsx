@@ -15,6 +15,7 @@ export default memo(function AccountCurrency() {
         return (
           <React.Fragment key={currency.itemHash}>
             <BungieImage
+              alt={currency.displayProperties.name}
               className={styles.icon}
               src={currency.displayProperties.icon}
               title={title}

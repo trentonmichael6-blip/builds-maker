@@ -32,7 +32,7 @@ export function RaidDisplay(props: {
     <div className="milestone-quest">
       <div className="milestone-icon">
         {displayProperties.hasIcon && (
-          <BungieImage className="milestone-img" src={displayProperties.icon} />
+          <BungieImage alt="" className="milestone-img" src={displayProperties.icon} />
         )}
       </div>
       <div className={clsx('milestone-info', styles.raidTiers)}>{children}</div>

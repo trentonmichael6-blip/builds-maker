@@ -49,7 +49,7 @@ export default function Links({ item }: { item: DimItem }) {
       {compact(links).map(({ link, name, icon }) => (
         <li key={name}>
           <ExternalLink href={link}>
-            <img src={icon} height={16} width={16} />
+            <img alt="" src={icon} height={16} width={16} />
             {name}
           </ExternalLink>
         </li>

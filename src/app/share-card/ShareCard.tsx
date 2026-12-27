@@ -6,7 +6,7 @@ import { errorMessage } from 'app/utils/errors';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import * as styles from './ShareCard.m.scss';
-import { cardFor } from './card';
+import { cardAlt, cardFor } from './card';
 import { cardSize, drawCard } from './draw-card';
 
 const siteUrl = () => window.location.origin + $PUBLIC_PATH;
@@ -99,7 +99,7 @@ export default function ShareCard({
           <img
             className={clsx(tall && styles.tall)}
             src={card.url}
-            alt={`Card for ${build.title}`}
+            alt={cardAlt(build, cardFor(defs, build, shared, wishlist))}
             width={width}
             height={height}
           />

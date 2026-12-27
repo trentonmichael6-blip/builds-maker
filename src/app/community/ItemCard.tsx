@@ -61,7 +61,7 @@ export default function ItemCard({
     <div className={clsx(styles.item, own && own !== 'have' && styles.needed)}>
       <button type="button" className={styles.itemButton} onClick={onClick}>
         <span className={clsx('item', styles.icon)}>
-          <DefItemIcon itemDef={def} />
+          <DefItemIcon alt="" itemDef={def} />
         </span>
         <span className={styles.itemText}>
           <b className={clsx(def.inventory?.tierType === TierType.Exotic && styles.exotic)}>

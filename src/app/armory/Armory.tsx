@@ -122,7 +122,7 @@ export default function Armory({
       <Links item={item} />
       <div className={styles.header}>
         <div className="item">
-          <ItemIcon item={item} />
+          <ItemIcon alt="" item={item} />
         </div>
         <h1>{item.name}</h1>
         <div className={styles.headerContent}>
@@ -159,7 +159,7 @@ export default function Armory({
 
       {isPhonePortrait && screenshot && (
         <div className="item-details">
-          <BungieImage width="100%" src={screenshot} />
+          <BungieImage alt="" width="100%" src={screenshot} />
         </div>
       )}
 
@@ -455,7 +455,7 @@ function SeasonInfo({
     season && (
       <div className={clsx(styles.season, className)}>
         {season.displayProperties.hasIcon && (
-          <BungieImage height={15} width={15} src={season.displayProperties.icon} />
+          <BungieImage alt="" height={15} width={15} src={season.displayProperties.icon} />
         )}{' '}
         {season.displayProperties.name} (
         {t('Armory.Season', {

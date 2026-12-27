@@ -62,7 +62,7 @@ export default function CharacterOrderEditor({
           as="div"
         >
           <div className={styles.character}>
-            <img src={character.icon} />
+            <img alt="" src={character.icon} />
             <div>
               <span className={styles.powerLevel}>{character.powerLevel}</span>{' '}
               {character.className}

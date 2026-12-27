@@ -36,6 +36,7 @@ export default function D1VendorItems({
             <div key={currency.itemHash}>
               {totalCoins?.[currency.itemHash] || 0}{' '}
               <BungieImage
+                alt={currency.itemName}
                 src={currency.icon}
                 className={styles.currencyIcon}
                 title={currency.itemName}

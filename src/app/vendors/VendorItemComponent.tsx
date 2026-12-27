@@ -30,6 +30,7 @@ export default function VendorItemComponent({
       <div className={styles.vendorItem}>
         <a onClick={() => showVendor?.({ characterId, vendorHash: item.previewVendorHash })}>
           <BungieImage
+            alt={item.displayProperties.name}
             className={styles.tile}
             title={item.displayProperties.name}
             src={item.displayProperties.icon}

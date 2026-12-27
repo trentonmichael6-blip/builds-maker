@@ -193,7 +193,7 @@ function CurrencyGroup({
           <span className={styles.amount} title={title}>
             {isMissingSilver ? '???' : currency.quantity.toLocaleString()}
           </span>
-          <BungieImage src={currency.displayProperties.icon} />
+          <BungieImage alt="" src={currency.displayProperties.icon} />
           <span>{currency.displayProperties.name}</span>
         </div>
       );

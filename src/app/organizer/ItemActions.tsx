@@ -68,7 +68,7 @@ function ItemActions({
     key: store.id,
     content: (
       <>
-        <img height="16" width="16" src={store.icon} />{' '}
+        <img alt="" height="16" width="16" src={store.icon} />{' '}
         <span className={styles.storeName}>{store.name}</span>
         {!isPhonePortrait &&
           (store === vault ? (

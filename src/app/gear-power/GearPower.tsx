@@ -50,7 +50,7 @@ export default function GearPower() {
 
   const header = (
     <div className={styles.gearPowerHeader}>
-      <img src={selectedStore.icon} />
+      <img alt="" src={selectedStore.icon} />
       <h1>{selectedStore.name}</h1>
     </div>
   );
@@ -86,7 +86,7 @@ export default function GearPower() {
                 <div className={styles.powerToggleButton}>
                   <span>{t('Stats.DropLevel')}</span>
                   <span className={styles.powerLevel}>
-                    <BungieImage src={rarityIcons.Legendary} />
+                    <BungieImage alt="" src={rarityIcons.Legendary} />
                     <FractionalPowerLevel power={powerLevel.dropPower} />
                   </span>
                 </div>

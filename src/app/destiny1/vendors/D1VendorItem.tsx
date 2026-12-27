@@ -48,7 +48,11 @@ function D1VendorItemCost({
     >
       {cost.value}{' '}
       <span className={styles.currency}>
-        <BungieImage src={cost.currency.icon} title={cost.currency.itemName} />
+        <BungieImage
+          alt={cost.currency.itemName}
+          src={cost.currency.icon}
+          title={cost.currency.itemName}
+        />
       </span>
     </div>
   );

@@ -19,7 +19,7 @@ export default function InGameLoadoutIdentifiersSelectButton({
   const [sheetOpen, setSheetOpen] = useState(false);
   const identifiers = loadout.parameters?.inGameIdentifiers;
 
-  let content = <img src={noInGameLoadoutIdentifiers} height={48} width={48} />;
+  let content = <img alt="" src={noInGameLoadoutIdentifiers} height={48} width={48} />;
 
   const handleClearIdentifiers = () => setLoadout(setInGameLoadoutIdentifiers(undefined));
   const handleChooseIdentifiers = (identifiers: InGameLoadoutIdentifiers) =>

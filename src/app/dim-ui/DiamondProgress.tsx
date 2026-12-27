@@ -20,7 +20,7 @@ export default function DiamondProgress({ progress, level, icon, className }: Pr
 
   return (
     <div className={className}>
-      <svg viewBox="0 0 48 48">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
         <image xlinkHref={icon} width="48" height="48" />
         {progress > 0 && (
           <polygon

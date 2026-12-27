@@ -56,7 +56,7 @@ const itemFactors: Record<string, Factor> = {
     runIf: (item) => item.bucket.inWeapons || (item.bucket.inArmor && item.isExotic),
     render: (item) => (
       <>
-        <BungieImage className={styles.inlineIcon2} src={item.icon} />
+        <BungieImage alt="" className={styles.inlineIcon2} src={item.icon} />
         <span>{item.name}</span>
       </>
     ),
@@ -136,6 +136,7 @@ const itemFactors: Record<string, Factor> = {
           tooltip={<DimPlugTooltip item={item} plug={archetypeSocket.plugged} />}
         >
           <BungieImage
+            alt={archetypeSocket.plugged.plugDef.displayProperties.name}
             className={styles.inlineIcon2}
             src={archetypeSocket.plugged.plugDef.displayProperties.icon}
           />

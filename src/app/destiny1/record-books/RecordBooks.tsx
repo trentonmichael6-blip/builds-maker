@@ -161,7 +161,7 @@ export default function RecordBooks({ account }: { account: DestinyAccount }) {
           sectionId={`rb-${book.hash}`}
           title={
             <>
-              <BungieImage src={book.icon} className={styles.bookIcon} /> {book.name}
+              <BungieImage alt="" src={book.icon} className={styles.bookIcon} /> {book.name}
             </>
           }
           extra={

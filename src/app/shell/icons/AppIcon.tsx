@@ -17,19 +17,21 @@ function AppIcon({
   spinning?: boolean;
   ariaHidden?: boolean;
 }) {
+  // With no title it is decoration. A button with only an icon gets its name from the button.
+  const hidden = ariaHidden ?? !title;
   if (typeof icon === 'string') {
     return (
       <span
         className={clsx(icon, 'app-icon', className, spinning ? 'fa-spin' : false)}
         title={title}
-        aria-hidden={ariaHidden}
+        aria-hidden={hidden}
       />
     );
   } else {
     return (
       <FontAwesomeIcon
         className={clsx('app-icon', className)}
-        aria-hidden={ariaHidden}
+        aria-hidden={hidden}
         icon={icon}
         title={title}
         spin={spinning}

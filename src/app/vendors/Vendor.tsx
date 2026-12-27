@@ -12,7 +12,7 @@ export function VendorLocation({ children }: { children: React.ReactNode }) {
 }
 
 export function VendorIcon({ src }: { src: string }) {
-  return <BungieImage src={src} className={styles.icon} />;
+  return <BungieImage alt="" src={src} className={styles.icon} />;
 }
 
 /**
@@ -51,6 +51,7 @@ export default function Vendor({
         title={
           <>
             <BungieImage
+              alt=""
               src={
                 vendor.def.displayProperties.smallTransparentIcon ||
                 vendor.def.displayProperties.icon

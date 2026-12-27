@@ -31,7 +31,7 @@ export function DungeonDisplay({
     <div className="milestone-quest">
       <div className="milestone-icon">
         {displayProperties.hasIcon && (
-          <BungieImage className="milestone-img" src={displayProperties.icon} />
+          <BungieImage alt="" className="milestone-img" src={displayProperties.icon} />
         )}
       </div>
 

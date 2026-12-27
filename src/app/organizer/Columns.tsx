@@ -556,7 +556,7 @@ export function getColumns(
               >
                 <div className={styles.modPerk}>
                   <div className={styles.miniPerkContainer}>
-                    <DefItemIcon itemDef={plugged.plugDef} borderless={true} />
+                    <DefItemIcon alt="" itemDef={plugged.plugDef} borderless={true} />
                   </div>{' '}
                   {plugged.plugDef.displayProperties.name}
                 </div>
@@ -581,6 +581,7 @@ export function getColumns(
             if (stat) {
               return (
                 <BungieImage
+                  alt={stat.displayProperties.name}
                   title={stat.displayProperties.name}
                   src={stat.displayProperties.icon}
                   width={20}
@@ -607,6 +608,7 @@ export function getColumns(
             if (stat) {
               return (
                 <BungieImage
+                  alt={stat.displayProperties.name}
                   title={stat.displayProperties.name}
                   src={stat.displayProperties.icon}
                   width={20}
@@ -1002,7 +1004,10 @@ export function getStatColumns(
       id: `stat${statHash}`,
       header: stat.displayProperties.hasIcon ? (
         <span title={stat.displayProperties.name}>
-          <BungieImage src={stat.displayProperties.icon} />
+          <BungieImage
+            alt={showStatLabel ? '' : stat.displayProperties.name}
+            src={stat.displayProperties.icon}
+          />
           {showStatLabel && stat.displayProperties.name}
         </span>
       ) : statLabel ? (
@@ -1290,7 +1295,7 @@ function PerksCell({
                     [styles.enhancedArrow]: isEnhancedPerk(p.plugDef),
                   })}
                 >
-                  <DefItemIcon itemDef={p.plugDef} borderless={true} />
+                  <DefItemIcon alt="" itemDef={p.plugDef} borderless={true} />
                 </div>
                 {p.plugDef.displayProperties.name}
               </div>
@@ -1339,7 +1344,7 @@ function D1PerksCell({ item }: { item: D1Item }) {
                 >
                   <div className={styles.modPerk} data-filter-value={p.name}>
                     <div className={styles.miniPerkContainer}>
-                      <BungieImage src={p.icon} />
+                      <BungieImage alt="" src={p.icon} />
                     </div>{' '}
                     {p.name}
                     {p.xpRequired > 0 && (!p.unlocked || p.xp < p.xpRequired) && (
@@ -1360,7 +1365,7 @@ function StoreLocation({ storeId }: { storeId: string }) {
 
   return (
     <div className={styles.locationCell}>
-      <StoreIcon store={store} /> {store.className}
+      <StoreIcon alt="" store={store} /> {store.className}
     </div>
   );
 }

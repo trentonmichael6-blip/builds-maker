@@ -194,12 +194,16 @@ function Record({
         <ItemPopupTrigger item={catalystTarget}>
           {(ref, onClick) => (
             <div className={styles.item} role="button" ref={ref} onClick={onClick}>
-              <BungieImage className={styles.icon} src={recordIcon} />
+              <BungieImage
+                alt={recordDef.displayProperties.name}
+                className={styles.icon}
+                src={recordIcon}
+              />
             </div>
           )}
         </ItemPopupTrigger>
       ) : (
-        recordIcon && <BungieImage className={styles.icon} src={recordIcon} />
+        recordIcon && <BungieImage alt="" className={styles.icon} src={recordIcon} />
       )}
       <div className={styles.info}>
         {!obscured && recordDef.completionInfo && <div className={styles.score}>{scoreValue}</div>}
@@ -219,7 +223,7 @@ function Record({
         {loreLink && (
           <div className={styles.recordLore}>
             <ExternalLink href={loreLink}>
-              <img src={ishtarIcon} height="16" width="16" />
+              <img alt="Ishtar Collective" src={ishtarIcon} height="16" width="16" />
             </ExternalLink>
             <ExternalLink href={loreLink}>{t('MovePopup.ReadLore')}</ExternalLink>
           </div>
@@ -231,11 +235,13 @@ function Record({
         {recordDef.forTitleGilding && !obscured && (
           <p className={styles.gildingText}>{t('Triumphs.GildingTriumph')}</p>
         )}
-        {trackedInGame && <img className={styles.trackedIcon} src={trackedIcon} />}
+        {trackedInGame && (
+          <img alt="Tracked in game" className={styles.trackedIcon} src={trackedIcon} />
+        )}
       </div>
       {(!acquired || trackedInDim) && (
         <div role="button" onClick={toggleTracked} className={styles.dimTrackedIcon}>
-          <img src={dimTrackedIcon} />
+          <img alt={trackedInDim ? 'Stop tracking' : 'Track'} src={dimTrackedIcon} />
         </div>
       )}
       {intervalProgressBar}

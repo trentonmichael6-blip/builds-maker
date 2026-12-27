@@ -55,7 +55,7 @@ export default function UniversalOrnaments({
           key={sets.classType}
           title={
             <>
-              <BungieImage className={styles.classIcon} src={sets.icon} />
+              <BungieImage alt="" className={styles.classIcon} src={sets.icon} />
               {sets.name}
             </>
           }

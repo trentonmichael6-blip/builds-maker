@@ -18,6 +18,7 @@ export default function VendorsMenu({ groups }: { groups: readonly D2VendorGroup
               className={styles.vendorMenuItem}
             >
               <BungieImage
+                alt=""
                 src={
                   vendor.def.displayProperties.smallTransparentIcon ||
                   vendor.def.displayProperties.icon

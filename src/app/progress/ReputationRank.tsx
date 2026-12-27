@@ -57,7 +57,7 @@ export function ReputationRank({
         <div className={styles.factionName}>{step.stepName}</div>
         <div className={styles.factionLevel}>
           {progressionDef.rankIcon && (
-            <BungieImage className={styles.rankIcon} src={progressionDef.rankIcon} />
+            <BungieImage alt="" className={styles.rankIcon} src={progressionDef.rankIcon} />
           )}
           {progress.currentProgress} ({progress.progressToNextLevel} / {progress.nextLevelAt})
         </div>

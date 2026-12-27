@@ -343,7 +343,7 @@ function Finder({
                   }}
                 >
                   <span className="item">
-                    <ItemIcon item={item} />
+                    <ItemIcon alt="" item={item} />
                   </span>
                   <span>{c.name}</span>
                 </button>
@@ -471,7 +471,7 @@ function BuildView({
       <div key={slot} className={clsx(styles.item, x.hash === anchor && styles.lead)}>
         <div className={styles.itemMain}>
           <span className={clsx('item', styles.icon)}>
-            <ItemIcon item={item} />
+            <ItemIcon alt="" item={item} />
           </span>
           <span className={styles.itemText}>
             <b className={clsx(x.exotic && styles.exotic)}>{x.name}</b>

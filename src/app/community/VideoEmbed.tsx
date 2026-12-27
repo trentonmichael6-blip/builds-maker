@@ -5,6 +5,8 @@ import { useState } from 'react';
 import * as styles from './VideoEmbed.m.scss';
 import { Video, embedUrl } from './video';
 
+const focusOn = (e: HTMLElement | null) => e?.focus();
+
 /** A video in its own frame, with its picture first. */
 export default function VideoEmbed({ video, title }: { video: Video; title: string }) {
   return (
@@ -45,15 +47,13 @@ export function VideoFrame({
   }
   return (
     <div className={styles.preview}>
-      <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" loading="lazy" />
+      <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt={title} loading="lazy" />
       <button
         type="button"
         ref={start ? focusOn : undefined}
         className={styles.play}
         data-sound="none"
-        aria-label={
-          notice ? `Play video. YouTube may use cookies. ${title}` : `Play the video: ${title}`
-        }
+        aria-label={notice ? undefined : 'Play video'}
         onClick={() => setPressed(Date.now())}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -65,8 +65,6 @@ export function VideoFrame({
     </div>
   );
 }
-
-const focusOn = (e: HTMLElement | null) => e?.focus();
 
 function Player({ video, title }: { video: Video; title: string }) {
   return (

@@ -155,3 +155,13 @@ export function cardFor(
     site: (window.location.origin + $PUBLIC_PATH).replace(/^https?:\/\/|\/$/g, ''),
   };
 }
+
+const classes = ['Titan', 'Hunter', 'Warlock'];
+/** The same words as the server's previews: buildAlt in server/src/public/previews.js. */
+export function cardAlt(build: Build, card: CardContent) {
+  const gun = card.exotic ?? card.weapons.find((w) => w.exotic);
+  const kind = [classes[build.classType] ?? 'Any class', build.mode !== 'Any' && build.mode]
+    .filter(Boolean)
+    .join(' ');
+  return `${build.title} ${card.version}, ${kind} build${gun ? ` with ${gun.name}` : ''} by ${build.author.name.replace(/#\d{1,4}$/, '')}`;
+}

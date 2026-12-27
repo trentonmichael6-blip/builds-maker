@@ -82,7 +82,7 @@ export default function HowToGet({
       header={
         <div className={styles.howHeader}>
           <div className="item">
-            <DefItemIcon itemDef={def} />
+            <DefItemIcon alt="" itemDef={def} />
           </div>
           <div>
             <h1>{def.displayProperties.name}</h1>

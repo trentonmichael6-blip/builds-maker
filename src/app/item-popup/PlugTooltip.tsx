@@ -336,7 +336,7 @@ function StatValue({ value, statHash }: { value: number; statHash: number }) {
       </div>
       <div>
         {statDef.displayProperties.hasIcon && (
-          <BungieImage height={16} width={16} src={statDef.displayProperties.icon} />
+          <BungieImage alt="" height={16} width={16} src={statDef.displayProperties.icon} />
         )}
         {statDef.displayProperties.name}
       </div>

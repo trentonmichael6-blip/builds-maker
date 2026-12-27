@@ -112,7 +112,8 @@ function VaultButton({ store, handleMove }: { store: DimStore; handleMove: () =>
 function VaultActionButton({ vault, onClick }: { vault: DimStore; onClick: () => void }) {
   return (
     <ActionButton onClick={onClick} hotkey="v" hotkeyDescription={t('Hotkey.Vault')}>
-      <StoreIcon store={vault} /> <span className={styles.vaultLabel}>{t('MovePopup.Vault')}</span>
+      <StoreIcon alt="" store={vault} />{' '}
+      <span className={styles.vaultLabel}>{t('MovePopup.Vault')}</span>
     </ActionButton>
   );
 }

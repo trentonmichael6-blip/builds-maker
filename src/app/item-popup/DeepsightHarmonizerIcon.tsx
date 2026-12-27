@@ -20,7 +20,14 @@ export function DeepsightHarmonizerIcon({ item }: { item: DimItem }) {
 export function HarmonizerIcon() {
   const defs = useD2Definitions()!;
   const harmonizerIcon = defs.InventoryItem.get(DEEPSIGHT_HARMONIZER)?.displayProperties.icon;
-  return <BungieImage src={harmonizerIcon} height={15} width={15} />;
+  return (
+    <BungieImage
+      alt={defs.InventoryItem.get(DEEPSIGHT_HARMONIZER)?.displayProperties.name ?? ''}
+      src={harmonizerIcon}
+      height={15}
+      width={15}
+    />
+  );
 }
 
 function HarmonizableTooltipContent({ item }: { item: DimItem }) {

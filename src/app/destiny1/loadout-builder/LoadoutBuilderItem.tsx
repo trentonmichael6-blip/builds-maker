@@ -26,7 +26,7 @@ export default function LoadoutBuilderItem({ item, shiftClickCallback }: Props) 
       <DraggableInventoryItem item={item}>
         <div className={styles.overlayContainer}>
           <div className={styles.vendorIconBackground}>
-            <BungieImage src={item.vendorIcon!} />
+            <BungieImage alt="" src={item.vendorIcon!} />
           </div>
           <ConnectedInventoryItem item={item} onShiftClick={onShiftClick} />
         </div>

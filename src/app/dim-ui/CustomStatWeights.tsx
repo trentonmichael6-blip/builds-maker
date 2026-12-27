@@ -53,6 +53,7 @@ export function CustomStatWeightsDisplay({
           return (
             <span key={statHash} title={stat.displayProperties.name} className={singleStatClass}>
               <BungieImage
+                alt={stat.displayProperties.name}
                 className="stat-icon"
                 title={stat.displayProperties.name}
                 src={stat.displayProperties.icon}

@@ -150,7 +150,7 @@ const Row = memo(
   }) => (
     <>
       {item.type === SearchItemType.ArmoryEntry ? (
-        <BungieImage className={styles.armoryItemIcon} src={item.armoryItem.icon} />
+        <BungieImage alt="" className={styles.armoryItemIcon} src={item.armoryItem.icon} />
       ) : (
         <AppIcon className={styles.menuItemIcon} icon={searchItemIcons[item.type]} />
       )}

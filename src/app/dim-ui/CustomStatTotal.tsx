@@ -94,7 +94,7 @@ function StatToggleButton({
     >
       {stat.displayProperties.hasIcon ? (
         <span title={stat.displayProperties.name} className={styles.inlineStatIcon}>
-          <BungieImage src={stat.displayProperties.icon} />
+          <BungieImage alt={stat.displayProperties.name} src={stat.displayProperties.icon} />
         </span>
       ) : (
         stat.displayProperties.name

@@ -70,10 +70,12 @@ export default function PursuitItem({
           full={item.maxStackSize > 1 && item.amount === item.maxStackSize}
         />
       )}
-      {expired && <img className={styles.expired} src={pursuitExpired} />}
-      {trackedInGame && <img className={styles.trackedIcon} src={trackedIcon} />}
-      {trackedInDim && <img className={styles.trackedIcon} src={dimTrackedIcon} />}
-      {item.complete && <img className={styles.complete} src={pursuitComplete} />}
+      {expired && <img alt="Expired" className={styles.expired} src={pursuitExpired} />}
+      {trackedInGame && (
+        <img alt="Tracked in game" className={styles.trackedIcon} src={trackedIcon} />
+      )}
+      {trackedInDim && <img alt="Tracked" className={styles.trackedIcon} src={dimTrackedIcon} />}
+      {item.complete && <img alt="Complete" className={styles.complete} src={pursuitComplete} />}
     </div>
   );
 }

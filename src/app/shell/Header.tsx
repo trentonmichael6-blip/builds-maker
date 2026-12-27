@@ -408,7 +408,11 @@ export default function Header() {
               </motion.div>
             )}
           </AnimatePresence>
-          <Link to="/" className={clsx(styles.menuItem, styles.logoLink)}>
+          <Link
+            to="/"
+            aria-label="Builds Maker home"
+            className={clsx(styles.menuItem, styles.logoLink)}
+          >
             <img
               className={clsx(styles.logo, logoStyles[$DIM_FLAVOR])}
               title={`v${$DIM_VERSION} (${$DIM_FLAVOR})`}

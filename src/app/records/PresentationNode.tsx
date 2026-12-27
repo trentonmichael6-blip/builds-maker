@@ -248,6 +248,7 @@ function PresentationNodeTitle({
     <>
       {displayProperties.icon && (
         <BungieImage
+          alt=""
           src={displayProperties.icon}
           className={clsx(styles.nodeImg, {
             [styles.incompleteTitleIcon]: titleInfo && !titleInfo.isCompleted,

@@ -91,7 +91,7 @@ export function page(site, p) {
       <body>
         <header class="top">
           <div>
-            <a class="logo" href="/">${raw(LOGO)}Builds Maker</a>
+            <a class="logo" href="/" aria-label="Builds Maker home">${raw(LOGO)}Builds Maker</a>
             <nav aria-label="Main">
               <a href="/">Builds</a><a href="/guns">Guns</a><a href="${site.home}setups">Setups</a
               ><a href="${p.open ?? `${site.home}builds`}">Open the app</a>
@@ -833,7 +833,7 @@ async function itemPage(site, kind, slug) {
       : [[item.name, path]],
     data: builds.length > 0 && itemListData(site, `${item.name} builds`, path, builds.slice(0, 60)),
     body: html`<div class="head">
-        ${item.icon && html`<img src="${BUNGIE + item.icon}" alt="${item.name}" width="84" height="84" />`}
+        ${item.icon && html`<img src="${BUNGIE + item.icon}" alt="" width="84" height="84" />`}
         <div>
           <h1 class="${item.exotic ? 'gold' : ''}">${item.name}${gun ? '' : ' builds'}</h1>
           <p class="muted">${about}${gun?.frame && `, ${gun.frame.name}`}</p>
@@ -848,7 +848,7 @@ async function itemPage(site, kind, slug) {
         </p>`
       }
       ${openButton(`${site.home}${gun ? `guns/${slug}` : 'builds'}`)}
-      ${gun?.shot && html`<img class="shotbig" src="${BUNGIE + gun.shot}" alt="${item.name}" width="1140" height="499" />`}
+      ${gun?.shot && html`<img class="shotbig" src="${BUNGIE + gun.shot}" alt="" width="1140" height="499" />`}
       ${gun && rollSection(gun)}
       ${
         builds.length > 0 &&

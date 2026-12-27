@@ -44,6 +44,15 @@ const strandWrongColorPlugCategoryHashes = [
   PlugCategoryHashes.WarlockStrandMovement,
 ];
 
+/**
+ * What a screen reader says for an item's picture: its name, or its type when Bungie gives no name.
+ * `alt` is for the places that need something else, like "" where the name is written next to it.
+ */
+function iconLabel(alt: string | undefined, name?: string, type?: string) {
+  const label = alt ?? (name?.trim() || type?.trim() || '');
+  return label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
+}
+
 const pips = [undefined, `~${tier2}`, `~${tier3}`, `~${tier4}`, `~${tier5}`];
 
 export function getItemImageStyles(item: DimItem, className?: string) {
@@ -76,7 +85,17 @@ const oldShinyTraitHashes = [TraitHashes.ReleasesV730Season, TraitHashes.Release
  *
  * Since this is used a *lot*, it should not use any hooks, subscriptions, etc.
  */
-export default function ItemIcon({ item, className }: { item: DimItem; className?: string }) {
+export default function ItemIcon({
+  item,
+  className,
+  alt,
+}: {
+  item: DimItem;
+  className?: string;
+  /** Leave out to use the item's name. "" where the name is written next to it. */
+  alt?: string;
+}) {
+  const label = iconLabel(alt, item.name, item.typeName);
   const classifiedPlaceholder =
     item.icon === d2MissingIcon && item.classified && getBucketSvgIcon(item.bucket.hash);
   const itemImageStyles = getItemImageStyles(item, className);
@@ -166,17 +185,18 @@ export default function ItemIcon({ item, className }: { item: DimItem; className
     <>
       {classifiedPlaceholder ? (
         <BucketIcon
+          {...label}
           icon={classifiedPlaceholder}
           className={clsx(itemImageStyles, {
             [styles.inverted]: !classifiedPlaceholder.colorized,
           })}
         />
       ) : !item.iconDef ? (
-        <div style={bungieBackgroundStyle(item.icon)} className={itemImageStyles} />
+        <div {...label} style={bungieBackgroundStyle(item.icon)} className={itemImageStyles} />
       ) : (
-        <div style={bungieBackgroundStyles(backgrounds)} className={itemImageStyles}>
+        <div {...label} style={bungieBackgroundStyles(backgrounds)} className={itemImageStyles}>
           {animatedBackground && (
-            <img src={animatedBackground} className={styles.animatedBackground} />
+            <img alt="" src={animatedBackground} className={styles.animatedBackground} />
           )}
           {foreground && (
             <div
@@ -218,7 +238,7 @@ export default function ItemIcon({ item, className }: { item: DimItem; className
         </svg>
       )}
       {item.highlightedObjective && !item.deepsightInfo && (
-        <img className={styles.highlightedObjective} src={pursuitComplete} />
+        <img alt="Complete" className={styles.highlightedObjective} src={pursuitComplete} />
       )}
     </>
   );
@@ -231,10 +251,13 @@ export function DefItemIcon({
   itemDef,
   className,
   borderless,
+  alt,
 }: {
   itemDef: DestinyInventoryItemDefinition;
   className?: string;
   borderless?: boolean;
+  /** Leave out to use the item's name. "" where the name is written next to it. */
+  alt?: string;
 }) {
   const defs = useItemDefs();
   if (!itemDef) {
@@ -245,6 +268,7 @@ export function DefItemIcon({
   if (!itemConstants) {
     return null;
   }
+  const label = iconLabel(alt, itemDef.displayProperties.name, itemDef.itemTypeDisplayName);
   const classifiedPlaceholder =
     (!itemDef.displayProperties.icon || itemDef.displayProperties.icon === d2MissingIcon) &&
     itemDef.redacted &&
@@ -334,6 +358,7 @@ export function DefItemIcon({
     <>
       {classifiedPlaceholder ? (
         <BucketIcon
+          {...label}
           icon={classifiedPlaceholder}
           className={clsx(itemImageStyles, {
             [styles.inverted]: !classifiedPlaceholder.colorized,
@@ -341,13 +366,14 @@ export function DefItemIcon({
         />
       ) : !iconDef ? (
         <div
+          {...label}
           style={bungieBackgroundStyle(itemDef.displayProperties.icon)}
           className={itemImageStyles}
         />
       ) : (
-        <div style={bungieBackgroundStyles(backgrounds)} className={itemImageStyles}>
+        <div {...label} style={bungieBackgroundStyles(backgrounds)} className={itemImageStyles}>
           {animatedBackground && (
-            <img src={animatedBackground} className={styles.animatedBackground} />
+            <img alt="" src={animatedBackground} className={styles.animatedBackground} />
           )}
           {foreground.length > 0 && <div style={bungieBackgroundStyles(foreground)} />}
           {seasonAndPips.length > 0 && (

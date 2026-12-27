@@ -13,7 +13,7 @@ export default function Metrics({ metrics }: { metrics: DimMetric[] }) {
       {[...groupedMetrics.entries()].map(([trait, metrics]) => (
         <div key={trait.hash}>
           <div className={styles.title}>
-            <BungieImage src={trait.displayProperties.icon} />
+            <BungieImage alt="" src={trait.displayProperties.icon} />
             {trait.displayProperties.name}
           </div>
           <div className={styles.metricsGrid}>

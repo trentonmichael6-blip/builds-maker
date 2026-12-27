@@ -212,6 +212,7 @@ export default function SocketDetailsSelectedPlug({
         <div className={styles.material} key={material.itemHash}>
           {material.count.toLocaleString()}
           <BungieImage
+            alt={materialDef.displayProperties.name}
             className="dontInvert"
             src={materialDef.displayProperties.icon}
             title={materialDef.displayProperties.name}

@@ -26,7 +26,7 @@ function ItemPerk({ perk }: { perk: DestinyItemPerkEntryDefinition }) {
 
   return (
     <div className={styles.itemPerk}>
-      {hasIcon && <BungieImage src={icon} />}
+      {hasIcon && <BungieImage alt="" src={icon} />}
       <div>
         <div className={styles.itemPerkName}>{name}</div>
         <RichDestinyText text={description} />

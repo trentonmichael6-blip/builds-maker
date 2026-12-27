@@ -30,7 +30,9 @@ export default function EmblemPreview({ item }: { item: DimItem }) {
           <ObjectiveValue objectiveDef={objectiveDef} progress={item.metricObjective.progress} />
         </div>
       )}
-      {item.secondaryIcon && <BungieImage src={item.secondaryIcon} width="237" height="48" />}
+      {item.secondaryIcon && (
+        <BungieImage alt="" src={item.secondaryIcon} width="237" height="48" />
+      )}
       {parentPresentationNode && metricDef && trait && (
         <div>
           {trait.displayProperties.name}

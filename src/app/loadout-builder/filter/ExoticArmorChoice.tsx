@@ -38,9 +38,9 @@ export default function ExoticArmorChoice({
 
   const icon =
     lockedExoticHash === LOCKED_EXOTIC_NO_EXOTIC ? (
-      <img src={noExoticIcon} className="item-img" />
+      <img alt="" src={noExoticIcon} className="item-img" />
     ) : lockedExoticHash === LOCKED_EXOTIC_ANY_EXOTIC ? (
-      <img src={anyExoticIcon} className="item-img" />
+      <img alt="" src={anyExoticIcon} className="item-img" />
     ) : exoticArmor ? (
       <DefItemIcon itemDef={exoticArmor} />
     ) : null;

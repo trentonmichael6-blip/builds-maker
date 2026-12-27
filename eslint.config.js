@@ -83,6 +83,7 @@ export default tseslint.config(
       'jsx-a11y': fixupPluginRules(jsxA11y),
     },
     rules: {
+      'jsx-a11y/alt-text': ['error', { img: ['BungieImage'] }],
       'jsx-a11y/aria-props': 'error',
       'jsx-a11y/aria-proptypes': 'error',
       'jsx-a11y/aria-role': 'error',

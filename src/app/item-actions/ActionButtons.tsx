@@ -124,7 +124,7 @@ export function ConsolidateActionButton({
 
   return (
     <ActionButton onClick={dispatchConsolidate}>
-      <img src={arrowsIn} />
+      <img alt={label ? '' : t('MovePopup.Consolidate')} src={arrowsIn} />
       {label && <span className={styles.label}>{t('MovePopup.Consolidate')}</span>}
     </ActionButton>
   );
@@ -148,7 +148,7 @@ export function DistributeActionButton({
 
   return (
     <ActionButton onClick={dispatchDistribute}>
-      <img src={arrowsOut} />
+      <img alt={label ? '' : t('MovePopup.DistributeEvenly')} src={arrowsOut} />
       {label && <span className={styles.label}>{t('MovePopup.DistributeEvenly')}</span>}
     </ActionButton>
   );
@@ -170,7 +170,7 @@ export function InfuseActionButton({
 
   return (
     <ActionButton onClick={infuse} hotkey="i" hotkeyDescription={t('MovePopup.InfuseTitle')}>
-      <img src={d2Infuse} />
+      <img alt={label ? '' : t('MovePopup.Infuse')} src={d2Infuse} />
       {label && <span className={styles.label}>{t('MovePopup.Infuse')}</span>}
     </ActionButton>
   );

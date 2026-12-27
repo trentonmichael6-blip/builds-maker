@@ -172,6 +172,7 @@ const StoreBucketInner = memo(function StoreBucketInner({
             { length: Math.max(0, bucket.capacity - unequippedItems.length) },
             (_, index) => (
               <img
+                alt=""
                 src={emptyEngram}
                 className={styles.emptyEngram}
                 aria-hidden="true"

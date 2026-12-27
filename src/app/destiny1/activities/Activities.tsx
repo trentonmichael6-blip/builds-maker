@@ -103,7 +103,7 @@ export default function Activities({ account }: { account: DestinyAccount }) {
             sectionId={`activities-${activity.hash}`}
             title={
               <>
-                <BungieImage src={activity.icon} className={styles.smallIcon} />
+                <BungieImage alt="" src={activity.icon} className={styles.smallIcon} />
                 <span>{activity.name}</span>
                 {activity.featured && <AppIcon icon={starIcon} />}
               </>
@@ -155,7 +155,7 @@ export default function Activities({ account }: { account: DestinyAccount }) {
                 <div className={styles.skulls}>
                   {activity.skulls?.map((skull) => (
                     <div key={skull.displayName}>
-                      <BungieImage src={skull.icon} className={styles.skullIcon} />
+                      <BungieImage alt="" src={skull.icon} className={styles.skullIcon} />
                       {skull.displayName}
                       <span className={styles.weak}> - {skull.description}</span>
                     </div>

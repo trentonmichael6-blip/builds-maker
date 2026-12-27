@@ -105,7 +105,7 @@ export function SetBonusesStatus({
                   <React.Fragment key={hash}>
                     <div className={pressTipStyles.header}>
                       <h3 className={styles.perkNameSubheader}>
-                        <SetPerkIcon perkDef={perkDef} active />
+                        <SetPerkIcon perkDef={perkDef} active decorative />
                         {`${t('Item.SetBonus.NPiece', { count: requiredSetCount })} | ${displayProperties.name}`}
                       </h3>
                     </div>
@@ -165,7 +165,7 @@ export function SetPerk({
       placement="top"
       className={clsx(styles.perk, noLabel && styles.justCircle)}
     >
-      <SetPerkIcon active={active} perkDef={perkDef} />
+      <SetPerkIcon active={active} perkDef={perkDef} decorative={!noLabel} />
       {!noLabel && <span>{perkDef.displayProperties.name}</span>}
     </PressTip>
   );
@@ -175,12 +175,16 @@ export function SetPerk({
 export function SetPerkIcon({
   perkDef,
   active,
+  decorative,
 }: {
   perkDef: DestinySandboxPerkDefinition;
   active?: boolean;
+  /** Its name is written next to it */
+  decorative?: boolean;
 }) {
   return (
     <BungieImage
+      alt={decorative ? '' : perkDef.displayProperties.name}
       src={perkDef.displayProperties.icon}
       className={clsx(styles.perkIcon, active && styles.activePerk)}
     />
@@ -206,6 +210,7 @@ function ContributingArmor({
       <div className={styles.gearList}>
         {setBonusStatus.equippedArmor.map((i) => (
           <BungieImage
+            alt={i.name}
             key={i.hash}
             src={i.icon}
             className={clsx(

@@ -15,6 +15,7 @@ export default function BreakerType({
 }) {
   return (
     <BungieImage
+      alt={breakerType.displayProperties.name}
       className={clsx(className, styles.breakerIcon, { [styles.invert]: lightBackground })}
       src={breakerType.displayProperties.icon}
       title={t('MovePopup.IntrinsicBreaker', {

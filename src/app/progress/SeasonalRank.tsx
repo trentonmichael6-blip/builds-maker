@@ -124,6 +124,7 @@ export default function SeasonalRank({
                 key={itemInfo.hash}
               >
                 <BungieImage
+                  alt={itemInfo.displayProperties.name}
                   className="perk milestone-img"
                   src={itemInfo.displayProperties.icon}
                   title={itemInfo.displayProperties.description}

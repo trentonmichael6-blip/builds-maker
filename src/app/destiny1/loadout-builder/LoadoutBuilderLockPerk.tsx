@@ -55,7 +55,11 @@ export default function LoadoutBuilderLockPerk({
       ) : (
         <div className={styles.emptyItem} onClick={addPerkClicked}>
           {hasLockedPerks ? (
-            <BungieImage src={firstPerk.icon} title={firstPerk.description} />
+            <BungieImage
+              alt={firstPerk.description}
+              src={firstPerk.icon}
+              title={firstPerk.description}
+            />
           ) : (
             <div className={styles.lockPerkIcon}>
               <AppIcon icon={plusIcon} />
