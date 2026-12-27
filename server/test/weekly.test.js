@@ -6,7 +6,7 @@ import http from 'node:http';
 import { after, before, test } from 'node:test';
 import { TWISTS, WEEK, problem, weekStart } from '../src/challenge.js';
 import { challengeNews, group, milestone } from '../src/notify.js';
-import { grown } from './grown.js';
+import { grown, noBadges } from './grown.js';
 
 let mf, bungie, db;
 let bungieDown = false;
@@ -88,6 +88,7 @@ const wipe = async () => {
   ]) {
     await run(`DELETE FROM ${t}`);
   }
+  await noBadges(run);
 };
 
 before(async () => {

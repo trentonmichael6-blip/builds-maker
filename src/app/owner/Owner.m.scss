@@ -47,6 +47,14 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   }
 }
 
+.tick {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  margin-right: 16px;
+}
+
 .error {
   padding: 10px 14px;
   background: #0b0f14b8;

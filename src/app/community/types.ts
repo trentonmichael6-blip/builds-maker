@@ -73,7 +73,7 @@ export interface Build extends BuildContent, Votes {
   id: string;
   created: number;
   updated: number;
-  author: { id: string; name: string; creator?: boolean };
+  author: { id: string; name: string; creator?: boolean; title?: string };
   hidden?: boolean;
   /** Titles of the weekly challenges it won */
   wins?: string[];
@@ -114,7 +114,7 @@ export interface Comment {
   up: number;
   down: number;
   myVote: number;
-  author: { id: string; name: string } | null;
+  author: { id: string; name: string; title?: string } | null;
 }
 
 export type Sort = 'popular' | 'best' | 'fun' | 'new' | 'results';

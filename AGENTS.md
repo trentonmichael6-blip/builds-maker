@@ -153,6 +153,10 @@ Site:
   `words.ts` has the one-line meanings. "Beginner friendly" (`server/src/beginner.js`) is asked for by the
   author, blocked for raid, dungeon and rare gear, and needs the owner's yes. "Free to play" only shows when
   nothing in the build needs an expansion. Never make example builds: no build means "coming soon".
+- Titles and badges (`src/app/badges`, `server/src/badges.js`, the list in `badge-list.js`): earned from the
+  database only, never from the browser. They are checked after a post, on the Badges page, and ten people at
+  a time on the clock. All new ones make one notification. The art is drawn in `BadgeArt.tsx`. Never add one
+  for paying, and don't use Bungie's emblems or seals.
 - Remixes (`src/app/remix`, `server/src/remix.js`): Remix makes a draft in the browser. The credit row in
   `remixes` is written when it's posted and never changes. `isDifferent` on the server and `realChanges`
   in the browser decide if something really changed. Deleting the original blanks its gear in that row.

@@ -126,6 +126,8 @@ export interface Person {
   id: string;
   name: string;
   creator: boolean;
+  /** The title they wear */
+  title?: string;
   bio: string;
   youtube: string;
   followers: number;

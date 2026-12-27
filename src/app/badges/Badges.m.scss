@@ -1,0 +1,159 @@
+$head: 'Archivo Narrow', Archivo, sans-serif;
+$gold: #ecd06a;
+
+.art {
+  flex: none;
+  color: $gold;
+
+  g {
+    fill: currentcolor;
+    stroke: none;
+  }
+
+  :global(.line) {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.4;
+    stroke-linejoin: miter;
+  }
+
+  :global(.cut) {
+    fill: none;
+    stroke: #0b0f14;
+    stroke-width: 2.4;
+  }
+}
+
+.frame {
+  fill: #0b0f14;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.inner {
+  fill: #ffffff0d;
+  stroke: currentcolor;
+  stroke-width: 0.6;
+  opacity: 0.6;
+}
+
+.locked {
+  color: #7c8a96;
+}
+
+.title {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  font: 700 13px/20px $head;
+  color: $gold;
+  border: 1px solid #ecd06a80;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.page {
+  max-width: 1100px;
+  padding-top: 24px !important;
+  font-size: 15px;
+  line-height: 1.5;
+
+  @media (max-width: 1300px) {
+    padding-right: clamp(12px, 2.5vw, 28px) !important;
+    padding-left: clamp(12px, 2.5vw, 28px) !important;
+  }
+
+  h1,
+  h2 {
+    margin: 0;
+    font-family: $head;
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  h1 {
+    font-size: 36px;
+  }
+
+  h2 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 4px 0;
+  }
+}
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: end;
+  margin: 18px 0;
+
+  label {
+    display: grid;
+    gap: 4px;
+  }
+
+  select {
+    min-height: 44px;
+    min-width: 220px;
+    font-size: 16px;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 4px 14px;
+    align-items: start;
+    min-width: 0;
+    padding: 14px;
+    background: #ffffff0f;
+    border-top: 2px solid #7c8a9680;
+  }
+
+  .have {
+    border-top-color: $gold;
+  }
+
+  label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.dim {
+  color: var(--theme-text-secondary);
+}
+
+.shown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+    font: 700 16px $head;
+  }
+}

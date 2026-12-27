@@ -38,6 +38,12 @@ export function sentence(n: Note) {
       return `${build} was tested in the video for ${challenge}`;
     case 'idea':
       return `${names(n)} ${n.what === 'filmed' ? 'filmed' : 'picked'} your idea: ${n.idea?.title ?? 'a build'}`;
+    case 'badge': {
+      const got = n.badges ?? [];
+      return got.length > 1
+        ? `You earned ${got.length} badges: ${new Intl.ListFormat('en').format(got)}`
+        : `You earned a badge: ${got[0] ?? 'see which one'}`;
+    }
     case 'remix':
       return `${names(n)} remixed your build into ${build}`;
     case 'challenge':
@@ -57,6 +63,9 @@ export function target(n: Note) {
   }
   if (n.kind === 'follow') {
     return `../creators/${n.people[0]?.id ?? ''}`;
+  }
+  if (n.kind === 'badge') {
+    return '../badges';
   }
   if (n.kind === 'idea') {
     return n.idea ? `../ideas?idea=${n.idea.id}` : '../ideas';

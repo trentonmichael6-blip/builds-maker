@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { after, before, beforeEach } from 'node:test';
 import { weekStart } from '../src/challenge.js';
-import { grown } from './grown.js';
+import { grown, noBadges } from './grown.js';
 
 export let mf;
 let bungie;
@@ -172,6 +172,7 @@ beforeEach(async () => {
   }
   // Everyone was here before the challenge
   await run('UPDATE users SET created = 1');
+  await noBadges(run);
 });
 after(async () => {
   await mf.dispose();

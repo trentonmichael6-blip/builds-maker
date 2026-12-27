@@ -24,6 +24,7 @@ const SetupsPage = lazy(loadSetups);
 const ResultsPage = lazy(
   () => import(/* webpackChunkName: "challenge" */ 'app/tested/ResultsPage'),
 );
+const BadgesPage = lazy(() => import(/* webpackChunkName: "badges" */ 'app/badges/BadgesPage'));
 const TestedPage = lazy(() => import(/* webpackChunkName: "tested" */ 'app/tested/TestedPage'));
 const WheelPage = lazy(() => import(/* webpackChunkName: "wheel" */ 'app/wheel/WheelPage'));
 const IdeasPage = lazy(() => import(/* webpackChunkName: "ideas" */ 'app/ideas/IdeasPage'));
@@ -84,7 +85,7 @@ export default function PublicPages() {
   const { pathname, search } = useLocation();
   // Someone copied the address from their own signed-in page
   const shared =
-    /^\/\d+\/d2(\/(?:builds|guns|creators|scroll|setups|challenge|wheel|tested|show|ideas|thumbnail|start)(?:\/.*)?)$/.exec(
+    /^\/\d+\/d2(\/(?:builds|guns|creators|scroll|setups|challenge|wheel|tested|show|ideas|thumbnail|start|badges)(?:\/.*)?)$/.exec(
       pathname,
     )?.[1];
   if (shared && !/^\/builds\/(?:new|[^/]+\/edit)$/.test(shared)) {
@@ -107,6 +108,7 @@ export default function PublicPages() {
       <Route path="tested" element={page('tested', <TestedPage />)} />
       <Route path="show/:buildId" element={page('show', <ShowPage />)} />
       <Route path="start" element={page('start', <StartPage />)} />
+      <Route path="badges" element={page('badges', <BadgesPage />)} />
       <Route path="ideas" element={page('ideas', <IdeasPage />)} />
       <Route path="thumbnail/:buildId" element={page('thumbnail', <ThumbnailPage />)} />
       <Route path="guns" element={page('guns', <GunsPage />)} />

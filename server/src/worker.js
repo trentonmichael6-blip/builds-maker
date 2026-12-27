@@ -9,6 +9,8 @@
 import { waitUntil } from 'cloudflare:workers';
 import { forgetTraces, myData } from './account.js';
 import { accuses } from './accuse.js';
+import { WORN, badgeName } from './badge-list.js';
+import { badges, checkBadges, checkSome, forgetBadges } from './badges.js';
 import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
 import {
   RESERVED,
@@ -282,7 +284,12 @@ const card = (r) => ({
   fun: r.fun,
   comments: r.comments,
   hidden: Boolean(r.hidden),
-  author: { id: r.author, name: r.name, creator: Boolean(r.creator) },
+  author: {
+    id: r.author,
+    name: r.name,
+    creator: Boolean(r.creator),
+    title: badgeName(r.worn),
+  },
   myVote: r.my_v ?? 0,
   myFun: Boolean(r.my_fun),
   ...JSON.parse(r.body),
@@ -417,6 +424,9 @@ async function handle(req, env) {
       fail(400, 'That address is not readable.');
     }
     return versions(ctx, key, version, m);
+  }
+  if (root === 'badges') {
+    return badges({ ...ctx, params: url.searchParams }, key, sub, m);
   }
   if (root === 'ideas') {
     return ideas({ ...ctx, params: url.searchParams }, key, sub, m);
@@ -592,7 +602,7 @@ async function handle(req, env) {
 
   if (root === 'users' && key && !sub && m === 'GET') {
     const u = await q(
-      `SELECT u.id, u.name, p.bio, p.youtube,
+      `SELECT u.id, u.name, ${WORN}, p.bio, p.youtube,
          (u.id = ?2 OR EXISTS (SELECT 1 FROM creators WHERE id = u.id)) AS creator,
          (SELECT COUNT(*) FROM follows WHERE creator = u.id) AS followers,
          EXISTS (SELECT 1 FROM follows WHERE creator = u.id AND user = ?3) AS following,
@@ -608,8 +618,10 @@ async function handle(req, env) {
       throw new Fail(404, "That person isn't here.");
     }
     const { tops, videos: filmed } = await honors(ctx, key);
+    const { worn, ...person } = u;
     return {
-      ...u,
+      ...person,
+      title: badgeName(worn),
       tops,
       filmed,
       // Someone who is no longer a creator keeps their builds, not their page text
@@ -687,6 +699,7 @@ async function handle(req, env) {
       ...forgetBeginnerPerson(ctx, me.id),
       ...forgetPreviewsPerson(ctx, me.id),
       ...forgetRemixPerson(ctx, me.id),
+      ...forgetBadges(ctx, me.id),
       q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM challenge_entries WHERE user = ?', me.id),
@@ -779,7 +792,7 @@ async function handle(req, env) {
     const sort = SORTS[p.get('sort')] ?? 'hot';
     const page = Math.min(Math.max(Number.parseInt(p.get('page') ?? '0', 10) || 0, 0), 200);
     const rows = await q(
-      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun,
+      `SELECT b.*, u.name, ${WORN}, v.v AS my_v, v.fun AS my_fun,
          (b.author = ? OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
        FROM builds b JOIN users u ON u.id = b.author
        LEFT JOIN votes v ON v.build = b.id AND v.user = ?
@@ -827,12 +840,18 @@ async function handle(req, env) {
       ...(from ? onRemix(ctx, newId, from.author) : []),
     ]);
     await recount(newId);
+    // After the answer, so posting never waits for it
+    waitUntil(
+      checkBadges(ctx, [...new Set([me.id, ...(from ? [from.author] : [])])]).catch((e) =>
+        console.error(e?.message),
+      ),
+    );
     return { id: newId };
   }
 
   if (root === 'builds' && key) {
     const row = await q(
-      `SELECT b.*, u.name, v.v AS my_v, v.fun AS my_fun,
+      `SELECT b.*, u.name, ${WORN}, v.v AS my_v, v.fun AS my_fun,
          (b.author = ? OR EXISTS (SELECT 1 FROM creators WHERE id = b.author)) AS creator
        FROM builds b JOIN users u ON u.id = b.author
        LEFT JOIN votes v ON v.build = b.id AND v.user = ? WHERE b.id = ?`,
@@ -951,7 +970,7 @@ async function handle(req, env) {
     }
     if (sub === 'comments' && m === 'GET') {
       const rows = await q(
-        `SELECT c.*, u.name, v.v AS my_v FROM comments c LEFT JOIN users u ON u.id = c.author
+        `SELECT c.*, u.name, ${WORN}, v.v AS my_v FROM comments c LEFT JOIN users u ON u.id = c.author
          LEFT JOIN comment_votes v ON v.comment = c.id AND v.user = ?
          WHERE c.build = ? ORDER BY c.created LIMIT 500`,
         me?.id ?? '',
@@ -970,7 +989,7 @@ async function handle(req, env) {
             up: c.up,
             down: c.down,
             myVote: c.my_v ?? 0,
-            author: gone ? null : { id: c.author, name: c.name },
+            author: gone ? null : { id: c.author, name: c.name, title: badgeName(c.worn) },
           };
         }),
       };
@@ -1349,7 +1368,9 @@ export default {
   /** Every 10 minutes. See deploy.mjs. */
   async scheduled(_, env, run) {
     const q = (sql, ...args) => env.DB.prepare(sql).bind(...args);
-    run.waitUntil(tick({ db: env.DB, q, env, now: Date.now(), id }));
+    const ctx = { db: env.DB, q, env, now: Date.now(), id };
+    run.waitUntil(tick(ctx));
+    run.waitUntil(checkSome(ctx).catch((e) => console.error(e?.message)));
   },
   async fetch(req, env) {
     return (

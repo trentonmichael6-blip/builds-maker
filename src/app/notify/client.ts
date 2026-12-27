@@ -11,6 +11,7 @@ export const kinds = {
   tested: 'Your build was tested in a video',
   idea: 'Your idea was picked or filmed',
   remix: 'Remixes of your builds',
+  badge: 'New badges',
 } as const;
 export type Kind = keyof typeof kinds;
 
@@ -23,6 +24,8 @@ export interface Note {
   challenge?: { id: string; title: string };
   /** The build idea this is about */
   idea?: { id: string; title: string };
+  /** Names of the badges they got */
+  badges?: string[];
   /** Up to three of the people involved */
   people: { id: string; name: string }[];
   /** How many different people */

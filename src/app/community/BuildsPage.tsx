@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import WornTitle from 'app/badges/WornTitle';
 import Highlights from 'app/challenge/Highlights';
 import { Marks } from 'app/challenge/Marks';
 import BungieImage from 'app/dim-ui/BungieImage';
@@ -493,7 +494,7 @@ export function BuildCard({
         {shortStats(b) && <span className={styles.record}>{shortStats(b)}</span>}
         <span className={styles.cardFoot}>
           <span>
-            by {b.author.name}
+            by {b.author.name} <WornTitle title={b.author.title} />
             {!b.draft && `, ${b.comments} comment${b.comments === 1 ? '' : 's'}`}
           </span>
           {have && <OwnMeter {...owned(defs, b, have)} />}

@@ -417,3 +417,20 @@ CREATE TABLE IF NOT EXISTS remixes (
   created INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS remixes_parent ON remixes (parent);
+-- Titles and badges (src/badges.js). Earned ones stay unless the owner takes them away.
+CREATE TABLE IF NOT EXISTS badges (
+  user TEXT NOT NULL,
+  badge TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (user, badge)
+) WITHOUT ROWID;
+-- shown is NULL until someone picks. taken lists the ones the owner removed, so they aren't earned again.
+CREATE TABLE IF NOT EXISTS badge_state (
+  user TEXT PRIMARY KEY,
+  title TEXT NOT NULL DEFAULT '',
+  shown TEXT,
+  taken TEXT NOT NULL DEFAULT '',
+  found TEXT NOT NULL DEFAULT '',
+  checked INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS badge_state_checked ON badge_state (checked);

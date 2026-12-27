@@ -1,5 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import PageBadges from 'app/badges/PageBadges';
+import WornTitle from 'app/badges/WornTitle';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
@@ -140,6 +142,11 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
         )}
         <div className={own.words}>
           <h1>{latest ? shortName(person.name) : person.name}</h1>
+          {person.title && (
+            <p>
+              <WornTitle title={person.title} />
+            </p>
+          )}
           <p className={styles.dim}>
             {owner ? 'Runs this site, ' : person.creator && 'Creator, '}
             {count(person.builds, 'build')}, {count(person.up, 'upvote')},{' '}
@@ -151,6 +158,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
               <span className={styles.exotic}>Featured in {count(person.filmed!, 'video')}</span>
             </p>
           )}
+          <PageBadges person={person.id} mine={mine} />
           {person.bio && <p className={styles.prose}>{person.bio}</p>}
           {latest && (
             <p>

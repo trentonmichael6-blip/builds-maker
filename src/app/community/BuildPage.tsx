@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import WornTitle from 'app/badges/WornTitle';
 import BeatScore from 'app/beat/BeatScore';
 import { Marks } from 'app/challenge/Marks';
 import { featureBuild } from 'app/challenge/client';
@@ -323,7 +324,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
             <Marks build={build} />
           </span>
           <p className={styles.dim}>
-            by <AuthorLink build={build} />
+            by <AuthorLink build={build} /> <WornTitle title={build.author.title} />
             {build.author.creator && ' (creator)'}, updated{' '}
             <time dateTime={new Date(build.updated).toISOString()}>
               {new Date(build.updated).toLocaleDateString()}

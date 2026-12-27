@@ -6,6 +6,8 @@
  * reads a couple of rows. Weekly challenge news is worked out from the challenge
  * itself: nothing is written per person.
  */
+import { badgeName } from './badge-list.js';
+
 const DAY = 86_400_000;
 export const KINDS = [
   'comment',
@@ -18,6 +20,7 @@ export const KINDS = [
   'tested',
   'idea',
   'remix',
+  'badge',
 ];
 export const KEEP = 100;
 const KEEP_FOR = 60 * DAY;
@@ -278,6 +281,7 @@ export function group(rows) {
           idea: { id: r.idea_id, title: r.idea },
           what: r.ref.endsWith(':filmed') ? 'filmed' : 'picked',
         }),
+        ...(r.kind === 'badge' && { badges: r.ref.split(',').map(badgeName).filter(Boolean) }),
         at: r.created,
         read: Boolean(r.read),
       });

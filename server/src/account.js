@@ -13,6 +13,8 @@ const PARTS = {
   olderVersions: `SELECT v.* FROM builds b JOIN build_versions v ON v.build = b.id WHERE b.author = ?1`,
   remixes: `SELECT r.build, r.parent, r.created FROM builds b JOIN remixes r ON r.build = b.id
     WHERE b.author = ?1`,
+  badges: 'SELECT badge, created FROM badges WHERE user = ?1',
+  badgeChoices: 'SELECT title, shown, found FROM badge_state WHERE user = ?1',
   comments:
     'SELECT id, build, parent, text, created FROM comments WHERE author = ?1 AND deleted = 0',
   votes: 'SELECT build, v AS vote, fun FROM votes WHERE user = ?1',

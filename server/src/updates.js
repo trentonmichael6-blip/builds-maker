@@ -8,6 +8,13 @@
  */
 export const UPDATES = [
   {
+    id: 'badges',
+    date: '2026-12-27',
+    title: 'Titles and badges',
+    text: 'Earn badges for posting, remixing and surviving the Exotic Wheel. Wear one as a title beside your name. Day One is for everyone who joins while we are testing.',
+    path: 'badges',
+  },
+  {
     id: 'remix',
     date: '2026-12-26',
     title: 'Remix any build',

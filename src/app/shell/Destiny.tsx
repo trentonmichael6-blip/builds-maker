@@ -100,6 +100,7 @@ const NotificationsPage = lazy(
 const ResultsPage = lazy(
   () => import(/* webpackChunkName: "challenge" */ 'app/tested/ResultsPage'),
 );
+const BadgesPage = lazy(() => import(/* webpackChunkName: "badges" */ 'app/badges/BadgesPage'));
 const TestedPage = lazy(() => import(/* webpackChunkName: "tested" */ 'app/tested/TestedPage'));
 const WheelPage = lazy(() => import(/* webpackChunkName: "wheel" */ 'app/wheel/WheelPage'));
 const EpisodePage = lazy(() => import(/* webpackChunkName: "episode" */ 'app/episode/EpisodePage'));
@@ -453,6 +454,16 @@ export default function Destiny() {
                 element={
                   <ErrorBoundary name="start" key="start">
                     <StartPage account={account} />
+                  </ErrorBoundary>
+                }
+              />
+            )}
+            {account.destinyVersion === 2 && (
+              <Route
+                path="badges"
+                element={
+                  <ErrorBoundary name="badges" key="badges">
+                    <BadgesPage />
                   </ErrorBoundary>
                 }
               />

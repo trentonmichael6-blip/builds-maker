@@ -358,7 +358,8 @@ export async function season(ctx, key) {
 }
 
 /** How often someone was in the top 5, and in how many videos one of their builds was tested. */
-export const honors = ({ q }, user) =>
+export const honors = (ctx, user) => honorsQuery(ctx, user).first();
+export const honorsQuery = ({ q }, user) =>
   q(
     `SELECT (SELECT COUNT(*) FROM challenge_entries WHERE user = ?1 AND place <= ${TOP}) AS tops,
        (SELECT COUNT(DISTINCT p.challenge) FROM builds b
@@ -367,7 +368,7 @@ export const honors = ({ q }, user) =>
         JOIN episodes p ON p.challenge IN (e.challenge, t.challenge) AND p.video <> ''
         WHERE b.author = ?1 AND b.hidden = 0) AS videos`,
     user,
-  ).first();
+  );
 
 export const forgetTested = ({ q }, build) => [q('DELETE FROM tested WHERE build = ?', build)];
 export const forgetTestedPerson = ({ q }, user) => [

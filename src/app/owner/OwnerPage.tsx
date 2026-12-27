@@ -1,4 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- the owner page's parts share one stylesheet */
+import OwnerBadges from 'app/badges/OwnerBadges';
 import { featureBuild, forgetHub } from 'app/challenge/client';
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, listBuilds, setCreator, useSession } from 'app/community/client';
@@ -140,6 +141,7 @@ export default function OwnerPage() {
       {error && <p className={styles.error}>{error}</p>}
       <WhatWorks />
       <OwnerBeginner />
+      <OwnerBadges />
       <VideosAndLinks me={session!.user.id} />
       <IdeasToFilm />
       {!overview && !error && <p>Loading…</p>}

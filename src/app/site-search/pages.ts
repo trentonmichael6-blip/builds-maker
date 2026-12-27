@@ -27,6 +27,7 @@ export const pages = [
   page('/wheel', 'Exotic Wheel', 'Spin for a random exotic', 'random spin roulette'),
   page('/tested', 'Tested Builds', 'Builds tested on video, with scores', 'results season reviews'),
   page('/ideas', 'Build Ideas', 'Vote on what gets built next', 'suggest request'),
+  page('/badges', 'Titles and Badges', 'What you can earn here', 'badge title reward achievement'),
   page(
     '/setups',
     'Setups',

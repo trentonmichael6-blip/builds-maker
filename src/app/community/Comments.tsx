@@ -1,4 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
+import WornTitle from 'app/badges/WornTitle';
 import useConfirm from 'app/dim-ui/useConfirm';
 import Form, { Send } from 'app/forms/Form';
 import { useKept } from 'app/forms/kept';
@@ -87,7 +88,14 @@ export default function Comments({
         className={clsx(styles.comment, c.parent && styles.reply)}
       >
         <p className={styles.dim}>
-          {c.author ? `${c.author.name}, ${new Date(c.created).toLocaleString()}` : 'Removed'}
+          {c.author ? (
+            <>
+              {c.author.name} <WornTitle title={c.author.title} />{' '}
+              {new Date(c.created).toLocaleString()}
+            </>
+          ) : (
+            'Removed'
+          )}
           {c.hidden && ' (hidden)'}
         </p>
         {!c.gone && (

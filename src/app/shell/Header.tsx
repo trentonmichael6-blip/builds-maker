@@ -271,6 +271,7 @@ export default function Header() {
           link('matches', 'Match Log'),
           link('tiers', 'Tier List'),
           link('setups', 'Setups'),
+          communityOnline && link('badges', 'Titles and Badges'),
           communityOnline && link('notifications', 'Notifications'),
           session?.user.admin && link('owner', 'Owner Page'),
         ]),
@@ -291,6 +292,7 @@ export default function Header() {
           { to: '/tested', text: 'Tested Builds' },
           { to: '/ideas', text: 'Build Ideas' },
           { to: '/setups', text: 'Setups' },
+          { to: '/badges', text: 'Titles and Badges' },
         ],
       },
     ];

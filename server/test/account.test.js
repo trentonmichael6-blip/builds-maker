@@ -79,6 +79,11 @@ async function live() {
     theirs,
     other,
   );
+  await run(`INSERT INTO badges VALUES (?, 'remixer', 1)`, ID);
+  await run(
+    `INSERT INTO badge_state (user, title) VALUES (?, 'remixer') ON CONFLICT (user) DO UPDATE SET title = 'remixer'`,
+    ID,
+  );
   await run(`INSERT INTO beat_scores VALUES (?, ?, '78', 20, 20, 4, 1, 1, 1)`, other, ID);
   await run(`INSERT INTO channels VALUES (?, 'UCx', 1)`, ID);
   await run(`INSERT INTO page_links VALUES (?, '[]')`, ID);
