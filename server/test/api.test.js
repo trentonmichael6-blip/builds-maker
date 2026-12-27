@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { after, before, test } from 'node:test';
 import { best, hot } from '../src/rank.js';
+import { grown } from './grown.js';
 
 let mf, bungie, db;
 const SITE = 'https://site.test';
@@ -12,7 +13,11 @@ const s = {};
 async function call(method, path, body, who) {
   const r = await mf.dispatchFetch(`https://api.test${path}`, {
     method,
-    headers: { Origin: SITE, ...(who ? { Authorization: `Bearer ${s[who]}` } : {}) },
+    headers: {
+      'CF-Connecting-IP': crypto.randomUUID(),
+      Origin: SITE,
+      ...(who ? { Authorization: `Bearer ${s[who]}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   return {
@@ -76,6 +81,7 @@ before(async () => {
     .filter(Boolean)) {
     await db.prepare(sql).run();
   }
+  await grown(db);
   for (const n of [1, 2, 3, 4, 5]) {
     s[n] = (await call('POST', '/auth', { token: `user${n}` })).session;
   }
@@ -287,11 +293,7 @@ test('shared links are safe pages with a preview', async () => {
   const html = await r.text();
   assert.match(r.headers.get('content-type'), /text\/html/);
   assert.ok(!html.includes('<script>') && !html.includes('<img src=x'));
-  assert.ok(
-    html.includes(
-      'og:image" content="https://www.bungie.net/common/destiny2_content/screenshots/123.jpg',
-    ),
-  );
+  assert.ok(html.includes(`og:image" content="${SITE}/preview-1.jpg`));
   const other = await call('POST', '/builds', build({ preview: 'https://evil.test/a.jpg' }), 1);
   const plain = await (await mf.dispatchFetch(`https://api.test/b/${other.id}`)).text();
   assert.ok(!plain.includes('evil.test'));

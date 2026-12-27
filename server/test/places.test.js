@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { after, before, test } from 'node:test';
+import { grown } from './grown.js';
 
 let mf, bungie, db;
 const s = {};
@@ -14,7 +15,10 @@ const start = RESET + Math.floor((Date.now() - RESET) / WEEK) * WEEK - WEEK;
 async function call(method, path, body, who) {
   const r = await mf.dispatchFetch(`https://api.test${path}`, {
     method,
-    headers: who ? { Authorization: `Bearer ${s[who]}` } : {},
+    headers: {
+      'CF-Connecting-IP': crypto.randomUUID(),
+      ...(who ? { Authorization: `Bearer ${s[who]}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { status: r.status, ...(await r.json()) };
@@ -60,6 +64,7 @@ before(async () => {
       await db.prepare(sql).run();
     }
   }
+  await grown(db);
   for (const who of 'abcdef') {
     s[who] = (await call('POST', '/auth', { token: who })).session;
   }

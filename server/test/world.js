@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { after, before, beforeEach } from 'node:test';
 import { weekStart } from '../src/challenge.js';
+import { grown } from './grown.js';
 
 export let mf;
 let bungie;
@@ -16,7 +17,10 @@ const PEOPLE = 14;
 export async function call(method, path, body, who) {
   const r = await mf.dispatchFetch(`https://api.test${path}`, {
     method,
-    headers: who ? { Authorization: `Bearer ${s[who]}` } : {},
+    headers: {
+      'CF-Connecting-IP': crypto.randomUUID(),
+      ...(who ? { Authorization: `Bearer ${s[who]}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { status: r.status, ...(await r.json()) };
@@ -145,6 +149,7 @@ before(async () => {
       await db.prepare(sql).run();
     }
   }
+  await grown(db);
 });
 beforeEach(async () => {
   for (const t of [

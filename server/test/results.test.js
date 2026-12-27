@@ -39,7 +39,10 @@ const report = (id, { who = '900', win = true, kills = { [GUN]: 10 }, d = 5, ...
 async function call(method, path, body, who) {
   const r = await mf.dispatchFetch(`https://api.test${path}`, {
     method,
-    headers: who ? { Authorization: `Bearer ${s[who]}` } : {},
+    headers: {
+      'CF-Connecting-IP': crypto.randomUUID(),
+      ...(who ? { Authorization: `Bearer ${s[who]}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { status: r.status, ...(await r.json()) };

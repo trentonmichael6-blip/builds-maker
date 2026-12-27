@@ -49,7 +49,10 @@ function match(who, k, d, o = {}) {
 async function call(method, path, body, who) {
   const r = await mf.dispatchFetch(`https://api.test${path}`, {
     method,
-    headers: who ? { Authorization: `Bearer ${s[who]}` } : {},
+    headers: {
+      'CF-Connecting-IP': crypto.randomUUID(),
+      ...(who ? { Authorization: `Bearer ${s[who]}` } : {}),
+    },
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   });
   return { status: r.status, ...(await r.json()) };

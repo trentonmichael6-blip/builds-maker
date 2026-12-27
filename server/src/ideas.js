@@ -4,6 +4,7 @@
  */
 import { looks } from './challenge.js';
 import { tooMany } from './dimlink.js';
+import { notTrapped } from './guard.js';
 import { onlyHttps } from './https.js';
 import { forgetIdea, onIdea } from './notify.js';
 import { isYoutube } from './tested.js';
@@ -95,6 +96,7 @@ async function post(ctx) {
     fail(429, 'Slow down a little. Try again in a minute.');
   }
   const p = await body(10_000);
+  notTrapped(p, fail);
   const clean = (value, max, name, required) =>
     text(typeof value === 'string' ? value.replace(unseen, '') : value, max, name, required);
   const title = clean(p.title, 80, 'The idea', true).replace(/\s+/g, ' ');

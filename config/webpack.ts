@@ -543,6 +543,7 @@ export default (env: Env) => {
       inject: true,
       filename: 'return.html',
       template: 'src/return.html',
+      templateParameters: { apiUrl: process.env.BUILDS_API_URL ?? '' },
       chunks: ['authReturn'],
     }),
 

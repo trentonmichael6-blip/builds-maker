@@ -6,6 +6,7 @@ import { errorMessage } from 'app/utils/errors';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import * as styles from './Community.m.scss';
+import Trap from './Trap';
 import { complain } from './VoteBox';
 import {
   deleteComment,
@@ -195,6 +196,7 @@ function Box({ label, onSend }: { label: string; onSend: (text: string) => Promi
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
+      <Trap />
       <button type="submit" className="dim-button" disabled={busy || !text.trim()}>
         {label === 'Reply' ? 'Post reply' : 'Post comment'}
       </button>

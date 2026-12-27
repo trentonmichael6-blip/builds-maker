@@ -1,3 +1,4 @@
+import { endSession } from 'app/community/client';
 import { loadDimApiData } from 'app/dim-api/actions';
 import { deleteDimApiToken } from 'app/dim-api/dim-api-helper';
 import { del, get } from 'app/storage/idb-keyval';
@@ -107,6 +108,7 @@ function loadPlatforms(membershipId: string): ThunkResult<readonly DestinyAccoun
 
 export function logOut(): ThunkResult {
   return async (dispatch) => {
+    endSession();
     removeToken();
     deleteDimApiToken();
     localStorage.removeItem('dim-last-membership-id');

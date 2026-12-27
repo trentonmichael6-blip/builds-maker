@@ -3,6 +3,7 @@
  * scripts. worker.js hands every GET and HEAD here first. Anything that isn't one of our pages
  * returns undefined and goes on to the JSON API, untouched.
  */
+import { SAFE } from '../guard.js';
 import { FONT } from './font.js';
 import { esc, html } from './html.js';
 import { feed, indexable, missingPage, route } from './pages.js';
@@ -80,7 +81,7 @@ export async function publicPage(req, env) {
     const headers = {
       'Content-Type': type,
       'Cache-Control': status === 200 ? 'public, max-age=300' : 'public, max-age=60',
-      'X-Content-Type-Options': 'nosniff',
+      ...SAFE,
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       ...extra,
     };

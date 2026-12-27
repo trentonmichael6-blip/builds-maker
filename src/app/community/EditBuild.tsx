@@ -46,6 +46,7 @@ import { useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { BuildCard } from './BuildsPage';
 import * as styles from './Community.m.scss';
+import Trap from './Trap';
 import { complain } from './VoteBox';
 import {
   communityOnline,
@@ -411,6 +412,7 @@ function Editor({
           }
         }}
       >
+        <Trap />
         <PickSource
           loadouts={loadouts}
           source={form.source}

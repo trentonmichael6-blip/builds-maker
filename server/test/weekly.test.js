@@ -6,6 +6,7 @@ import http from 'node:http';
 import { after, before, test } from 'node:test';
 import { TWISTS, WEEK, problem, weekStart } from '../src/challenge.js';
 import { challengeNews, group, milestone } from '../src/notify.js';
+import { grown } from './grown.js';
 
 let mf, bungie, db;
 let bungieDown = false;
@@ -36,7 +37,10 @@ const items = {
 async function call(method, path, body, who) {
   const r = await mf.dispatchFetch(`https://api.test${path}`, {
     method,
-    headers: who ? { Authorization: `Bearer ${s[who]}` } : {},
+    headers: {
+      'CF-Connecting-IP': crypto.randomUUID(),
+      ...(who ? { Authorization: `Bearer ${s[who]}` } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { status: r.status, ...(await r.json()) };
@@ -133,6 +137,7 @@ before(async () => {
       }
     }
   }
+  await grown(db);
   for (let n = 1; n <= 9; n++) {
     s[n] = (await call('POST', '/auth', { token: `user${n}` })).session;
   }

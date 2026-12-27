@@ -115,9 +115,10 @@ test('going back to an old name keeps both copies', async () => {
 });
 
 test('30 at most, and the oldest goes first', async () => {
-  const id = await start({ version: '0' });
+  // By the owner, who has no limit per minute
+  const { id } = await ok('POST', '/builds', build({ version: '0' }), 1);
   for (let i = 1; i <= 34; i++) {
-    await put(id, { version: String(i) });
+    await put(id, { version: String(i) }, 1);
   }
   const all = await list(id);
   assert.equal(all.length, 30);

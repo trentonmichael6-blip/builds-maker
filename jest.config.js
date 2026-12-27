@@ -53,6 +53,7 @@ export default {
   globals: {
     $BROWSERS: [],
     $DIM_FLAVOR: 'test',
+    $BUILDS_API_URL: '',
     $DIM_WEB_API_KEY: 'xxx',
     $DIM_API_KEY: 'xxx',
     $DIM_VERSION: '1.0.0',

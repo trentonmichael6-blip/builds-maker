@@ -21,7 +21,18 @@ import {
   settleDue,
   weeksOf,
 } from './challenge.js';
-import { dimLink } from './dimlink.js';
+import { dimLink, tooMany } from './dimlink.js';
+import {
+  DEVICES,
+  NEW,
+  SAFE,
+  checkBuild,
+  checkBuildLinks,
+  checkComment,
+  checkReport,
+  notTrapped,
+  slowDown,
+} from './guard.js';
 import { onlyHttps, refuseHttp, stayOnHttps } from './https.js';
 import { banIdeas, forgetIdeaBuild, forgetIdeas, ideas } from './ideas.js';
 import {
@@ -245,7 +256,7 @@ async function handle(req, env) {
   const bearer = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1];
   if (bearer) {
     me = await q(
-      'SELECT u.id, u.name, u.banned FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.expires > ?',
+      'SELECT u.id, u.name, u.banned, u.created FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.expires > ?',
       await sha(bearer),
       now,
     ).first();
@@ -282,6 +293,10 @@ async function handle(req, env) {
   const m = req.method;
 
   const ctx = { db, q, env, me, now, need, body, text, fail, id, card };
+  const ip = req.headers.get('CF-Connecting-IP') ?? '';
+  if (m !== 'GET' && m !== 'HEAD') {
+    slowDown(ctx, ip);
+  }
   if (root === 'notes') {
     return notes(ctx, key, m);
   }
@@ -313,10 +328,10 @@ async function handle(req, env) {
     return videos(ctx, key, sub, m);
   }
   if (root === 'links') {
-    return links(ctx, key, sub, m, req.headers.get('CF-Connecting-IP') ?? '');
+    return links(ctx, key, sub, m, ip);
   }
   if (root === 'count' && !key && m === 'POST') {
-    return count(ctx, req.headers.get('CF-Connecting-IP') ?? '');
+    return count(ctx, ip);
   }
   if (root === 'results' && key && !sub) {
     return results(ctx, key, m);
@@ -340,13 +355,25 @@ async function handle(req, env) {
     return beat(ctx, key, sub, m);
   }
   if (root === 'bugs') {
-    return bugs(ctx, key, m, req.headers.get('CF-Connecting-IP') ?? '');
+    return bugs(ctx, key, m, ip);
   }
   if (root === 'dimlink' && m === 'GET') {
-    return dimLink(url.searchParams.get('url'), req.headers.get('CF-Connecting-IP') ?? '', Fail);
+    return dimLink(url.searchParams.get('url'), ip, Fail);
+  }
+
+  // Signing out. The key stops working here too, not only in the browser that forgets it.
+  if (root === 'auth' && m === 'DELETE') {
+    if (bearer) {
+      await q('DELETE FROM sessions WHERE hash = ?', await sha(bearer)).run();
+    }
+    return { ok: true };
   }
 
   if (root === 'auth' && m === 'POST') {
+    // Cloudflare always says where a request is from. Only a local copy has none.
+    if (ip && tooMany(`auth ${ip}`, now, 20)) {
+      throw new Fail(429, 'Too many sign-ins from here. Wait a minute and try again.');
+    }
     const { token } = await body();
     if (typeof token !== 'string' || token.length > 4000) {
       throw new Fail(400, 'No sign-in was sent.');
@@ -382,6 +409,11 @@ async function handle(req, env) {
         await sha(session),
         u.membershipId,
         now + 30 * DAY,
+      ),
+      q(
+        `DELETE FROM sessions WHERE user = ?1 AND hash NOT IN
+           (SELECT hash FROM sessions WHERE user = ?1 ORDER BY expires DESC, rowid DESC LIMIT ${DEVICES})`,
+        u.membershipId,
       ),
     ]);
     return {
@@ -694,7 +726,11 @@ async function handle(req, env) {
   if (root === 'builds' && !key && m === 'POST') {
     need();
     await limit('builds', 5, DAY, 'You can post 5 builds a day. Try again tomorrow.');
-    const b = parseBuild(await body(), me.creator);
+    const sent = await body();
+    notTrapped(sent, fail);
+    const b = parseBuild(sent, me.creator);
+    checkBuildLinks(ctx, b);
+    await checkBuild(ctx, b);
     const newId = id();
     await db.batch([
       q(
@@ -745,6 +781,7 @@ async function handle(req, env) {
       }
       const sent = await body();
       const b = parseBuild(sent, me.creator);
+      checkBuildLinks(ctx, b);
       await checkEdit(ctx, key, JSON.parse(b.json).loadout.equipped);
       await db.batch([
         ...keepVersion(ctx, row, b, sent),
@@ -862,7 +899,9 @@ async function handle(req, env) {
       await limit('comments', 6, 60_000, 'Slow down a little. Try again in a minute.');
       await limit('comments', 60, DAY, 'That is the comment limit for today.');
       const c = await body();
+      notTrapped(c, fail);
       const t = text(c.text, 1500, 'The comment', true);
+      await checkComment(ctx, t);
       let repliedTo;
       if (c.parent) {
         const parent = await q(
@@ -1043,6 +1082,7 @@ async function handle(req, env) {
 
   if (root === 'reports' && m === 'POST') {
     need();
+    await checkReport(ctx);
     const r = await body();
     const table =
       new Map([
@@ -1062,16 +1102,23 @@ async function handle(req, env) {
       text(r.reason, 300, 'The reason', true),
       now,
     ).run();
-    const n = await q('SELECT COUNT(*) AS n FROM reports WHERE target = ?', target.id).first();
+    // Everyone's report reaches the owner. Only accounts older than a day can hide something with
+    // them, so nobody can take a build down with a few accounts made for it.
+    const n = await q(
+      `SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE u.created < ?2) AS known
+       FROM reports r LEFT JOIN users u ON u.id = r.user WHERE r.target = ?1`,
+      target.id,
+      now - NEW,
+    ).first();
     await q(
       `UPDATE ${table} SET reports = ?, hidden = CASE WHEN ? >= ${HIDE_AT} THEN 1 ELSE hidden END WHERE id = ?`,
       n.n,
-      n.n,
+      n.known,
       target.id,
     ).run();
     const hideBuild = (c, build) => [...forgetBuild(c, build), ...forgetPreviews(c, build)];
     const forgetIt = { comments: forgetComment, builds: hideBuild, ideas: forgetIdea }[table];
-    if (n.n >= HIDE_AT && forgetIt) {
+    if (n.known >= HIDE_AT && forgetIt) {
       await db.batch(forgetIt(ctx, target.id));
       if (table === 'builds') {
         await placeAgain(ctx, await weeksOf(ctx, { build: target.id }));
@@ -1137,7 +1184,9 @@ async function answer(req, env) {
   const headers = {
     'Content-Type': 'application/json',
     'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
+    ...SAFE,
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Referrer-Policy': 'no-referrer',
     Vary: 'Origin',
     ...(origin && allowed.includes(origin)
       ? {

@@ -24,3 +24,18 @@ window.onerror = (message, source, line, col, error) => {
       .join('\n');
   }
 };
+
+// The lettering loads without holding up the page, then switches on
+{
+  const lettering = document.querySelector('#lettering');
+  const show = () => {
+    if (lettering) {
+      lettering.media = 'all';
+    }
+  };
+  if (lettering?.sheet) {
+    show();
+  } else {
+    lettering?.addEventListener('load', show);
+  }
+}

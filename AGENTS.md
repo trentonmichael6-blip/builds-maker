@@ -39,6 +39,9 @@ computer, inventory data, keys or tokens.
   - `src/https.js` moves http pages to https and refuses every other http request.
   - `src/signin.js` gets and refreshes Bungie sign-ins, because only the server has the client secret.
     Never store or log a code or token there, not even in an error.
+  - `src/guard.js` has the limits and spam checks for everything people send, and the safety headers. A
+    new thing people can post goes through it. A new route needs a line in `test/guard.test.js`, which
+    tries everything as the wrong person.
   - `src/public/` makes the plain pages for search engines. See `server/SEARCH.md`.
   - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
 - `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one,
@@ -161,6 +164,15 @@ These come from Bungie's terms, licenses and safety, not from taste:
   - Add the new https address to the Bungie app's redirect and origin, and to `SITE_ORIGIN` and `SITE_URL`.
   - Browser storage doesn't move between domains, so tell people to turn sync on or back up first.
   - Give the new domain its own Strict-Transport-Security header, starting short again.
+- Security:
+  - The server decides who may do what. Hiding a button is never enough.
+  - Values go into SQL with `?`, never inside the text. Only fixed names from our own code may be.
+  - `src/index.html` and `src/return.html` list every address the site may load from or send to. A new
+    outside service needs a line there. No inline scripts: put them in a file.
+  - The debug and mock inventory pages are for local builds only.
+  - Steps from others in `.github/workflows/` are pinned to an exact commit. Keep it that way.
+  - GitHub Pages can't send our own headers. On Netlify, send the same Content-Security-Policy as a
+    header with `frame-ancestors 'none'` added, plus the headers in `SAFE` and a Referrer-Policy.
 - Cookies and tracking: anything new that tracks people, saves data in the browser or loads from another
   service goes through `src/app/cookies/` before it ships.
   - Decide if it is necessary (the site can't do what someone asked without it) or optional, and tell

@@ -10,8 +10,8 @@ export default function About() {
     <StaticPage>
       <h1>Builds Maker</h1>
       <p>
-        Version {$DIM_VERSION}, built {new Date($DIM_BUILD_DATE).toLocaleString()}.{' '}
-        <Link to="/debug">Debug</Link>
+        Version {$DIM_VERSION}, built {new Date($DIM_BUILD_DATE).toLocaleString()}.
+        {$DIM_FLAVOR === 'dev' && <Link to="/debug"> Debug</Link>}
       </p>
       <p>A fan-made site for building, ranking and equipping Destiny 2 loadouts.</p>
       <p>

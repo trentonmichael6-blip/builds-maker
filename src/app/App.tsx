@@ -170,14 +170,16 @@ export default function App() {
                     </ErrorBoundary>
                   }
                 />
-                <Route
-                  path="debug"
-                  element={
-                    <ErrorBoundary name="debug" key="debug">
-                      <Debug />
-                    </ErrorBoundary>
-                  }
-                />
+                {$DIM_FLAVOR === 'dev' && (
+                  <Route
+                    path="debug"
+                    element={
+                      <ErrorBoundary name="debug" key="debug">
+                        <Debug />
+                      </ErrorBoundary>
+                    }
+                  />
+                )}
                 {$DIM_FLAVOR === 'dev' && (
                   <Route
                     path="developer"

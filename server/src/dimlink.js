@@ -13,16 +13,22 @@ const MINUTE = 60_000;
 
 /** Counts per address. Lives in memory, so it is per server instance and never stored. */
 const seen = new Map();
-export function tooMany(who, now = Date.now()) {
+export function tooMany(who, now = Date.now(), max = PER_MINUTE) {
+  // The oldest come first, so this stops early. Someone with endless addresses can't fill it up.
   for (const [k, v] of seen) {
-    if (v.until <= now) {
-      seen.delete(k);
+    if (v.until > now && seen.size < 20_000) {
+      break;
     }
+    seen.delete(k);
   }
-  const mine = seen.get(who) ?? { n: 0, until: now + MINUTE };
+  const had = seen.get(who);
+  const mine = (had?.until > now && had) || { n: 0, until: now + MINUTE };
   mine.n++;
-  seen.set(who, mine);
-  return mine.n > PER_MINUTE;
+  if (mine !== had) {
+    seen.delete(who);
+    seen.set(who, mine);
+  }
+  return mine.n > max;
 }
 
 /** The only address we'd fetch for this link, or undefined. */

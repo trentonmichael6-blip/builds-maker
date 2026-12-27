@@ -3,6 +3,7 @@ import { getToken } from 'app/bungie-api/oauth-tokens';
 import { Setup } from 'app/setups/options';
 import { SignInNeeded, askToSignIn$ } from 'app/sign-in/sign-in';
 import { useLocalSetting } from 'app/utils/local-setting';
+import { trapped } from './Trap';
 import { Build, Comment, Mode, Sort, Votes } from './types';
 
 /** False until the community server is set up. The pages then show drafts only. */
@@ -76,6 +77,19 @@ async function signIn() {
 /** Sign in to the community server if needed, and say who that is. */
 export const ensureSession = async () => getSession() ?? (await signIn());
 
+/** Ends the community sign-in on the server too, so a copy of its key is worth nothing. */
+export function endSession() {
+  const session = getSession()?.session;
+  if (session && communityOnline) {
+    // Even if they close the page right away
+    fetch(`${$BUILDS_API_URL}/auth`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${session}` },
+      keepalive: true,
+    }).catch(() => undefined);
+  }
+}
+
 /** For the other parts of the site that talk to the community server. */
 export async function act<T>(method: string, path: string, body?: unknown): Promise<T> {
   const session = getSession() ?? (await signIn());
@@ -145,7 +159,8 @@ export const followPerson = (id: string, on: boolean) =>
 export const saveMyPage = (page: { bio: string; youtube: string }) => act('PUT', '/me', page);
 export const setCreator = (id: string, on: boolean) => act('POST', `/creators/${id}`, { on });
 export const getBuild = (id: string) => read<Build>(`/builds/${encodeURIComponent(id)}`);
-export const publishBuild = (b: unknown) => act<{ id: string }>('POST', '/builds', b);
+export const publishBuild = (b: object) =>
+  act<{ id: string }>('POST', '/builds', { ...b, ...trapped() });
 export const updateBuild = (id: string, b: unknown) =>
   act<{ id: string }>('PUT', `/builds/${id}`, b);
 export const deleteBuild = (id: string) => act('DELETE', `/builds/${id}`);
@@ -155,7 +170,7 @@ export const voteBuild = (id: string, vote: { v?: number; fun?: boolean }) =>
 export const getComments = (id: string) =>
   read<{ comments: Comment[] }>(`/builds/${id}/comments`).then((r) => r.comments);
 export const postComment = (id: string, text: string, parent?: string) =>
-  act<{ id: string }>('POST', `/builds/${id}/comments`, { text, parent });
+  act<{ id: string }>('POST', `/builds/${id}/comments`, { text, parent, ...trapped() });
 export const deleteComment = (id: string) => act('DELETE', `/comments/${id}`);
 export const voteComment = (id: string, v: number) =>
   act<{ up: number; down: number; myVote: number }>('POST', `/comments/${id}/vote`, { v });

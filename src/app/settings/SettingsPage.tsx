@@ -625,11 +625,6 @@ export default function SettingsPage() {
           <section id="troubleshooting">
             <h2>{t('Settings.Troubleshooting')}</h2>
             <div className={styles.setting}>
-              <Link to="/debug" className="dim-button">
-                Debug Info
-              </Link>
-            </div>
-            <div className={styles.setting}>
               <label htmlFor="maxParallelCores">{t('Settings.MaxParallelCores')}</label>
               <div className={styles.itemSize}>
                 <input

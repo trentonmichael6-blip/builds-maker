@@ -4,10 +4,14 @@
 
   <head>
     <meta charset="utf-8" />
-    <!-- Nothing loads over plain http. The one exception is the Stream Deck app on your own PC. -->
+    <!--
+      The only places this page may load from or send to. It stops code that isn't ours from running,
+      and from sending a sign-in anywhere. GitHub Pages can't set this as a header. Keep it in step
+      with config/content-security-policy.ts.
+    -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self' https: wss: data: blob: 'unsafe-inline' 'unsafe-eval' http://localhost:9120 ws://localhost:9120; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self' https:"
+      content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.bungie.net https://i.ytimg.com; media-src 'self' blob:; connect-src 'self' data: blob: <%= apiUrl %> https://www.bungie.net https://stats.bungie.net https://raw.githubusercontent.com https://gist.githubusercontent.com https://database-clarity.github.io https://fonts.googleapis.com https://fonts.gstatic.com http://localhost:9120 ws://localhost:9120; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <title>Builds Maker</title>
@@ -48,7 +52,7 @@
       rel="stylesheet"
       type="text/css"
       media="print"
-      onload="this.media = 'all'"
+      id="lettering"
     />
 
     <link rel="apple-touch-icon" sizes="180x180" href="<%= publicPath %>apple-touch-icon-6-2018.png" />

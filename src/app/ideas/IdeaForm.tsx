@@ -1,4 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- the idea parts share one stylesheet */
+import Trap, { trapped } from 'app/community/Trap';
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, getBuild } from 'app/community/client';
 import { Build } from 'app/community/types';
@@ -75,7 +76,12 @@ export default function IdeaForm({
     setBusy(true);
     try {
       await ensureSession();
-      await postIdea({ title: title.trim(), text: text.trim(), build: found?.id ?? '' });
+      await postIdea({
+        title: title.trim(),
+        text: text.trim(),
+        build: found?.id ?? '',
+        ...trapped(),
+      });
       showNotification({ type: 'success', title: 'Your idea is up' });
       onPosted();
     } catch (e) {
@@ -93,6 +99,7 @@ export default function IdeaForm({
         post();
       }}
     >
+      <Trap />
       <h2>Post an idea</h2>
       <label>
         The idea
