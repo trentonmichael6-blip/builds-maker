@@ -13,6 +13,9 @@ export function youtube(link: string | undefined): Video | undefined {
   } catch {
     return undefined;
   }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+    return undefined;
+  }
   const host = url.hostname.replace(/^(?:www|m)\./, '');
   const path = url.pathname.split('/').filter(Boolean);
   let id: string | null | undefined;

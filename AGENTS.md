@@ -14,6 +14,11 @@ computer, inventory data, keys or tokens.
 - Useful before signing in, so new people and search engines can find builds.
 - Send people to the owner's YouTube channel and give him things to film: spin an exotic, people post
   builds around it, votes pick a top 5, he tests them in a video. Other creators come second.
+- On the move to a custom domain on Netlify, provision TLS and force HTTPS there. Redirect old
+  public links permanently to the corresponding HTTPS pages, preserving paths and safe queries.
+  Keep a redirect page on GitHub Pages for old /builds-maker/ links, including hash routes.
+  Update OAuth callbacks, CORS, canonical URLs, share links and sitemaps before the switch.
+  Never redirect cleartext credentials or writes. Require Secure on any future cookies.
 - Later: the owner's own domain, hosted on Netlify. Search Console waits until then.
 - Later: a way to support the site (see Limits).
 

@@ -483,3 +483,58 @@ test('a broken database says try later, not 404', async () => {
   await post({ title: 'Still posts' }, 'two');
   await db.prepare('ALTER TABLE broken RENAME TO public_cache').run();
 });
+
+test('HTTP redirects anonymous pages only, preserving public pagination and build paths', async () => {
+  for (const path of ['/', '/guns', '/b/abc/daybreak', '/all-builds?page=2', '/sitemap.xml']) {
+    for (const method of ['GET', 'HEAD']) {
+      const r = await mf.dispatchFetch('http://api.test' + path, { method, redirect: 'manual' });
+      assert.equal(r.status, 308, path);
+      assert.equal(r.headers.get('Location'), ORIGIN + path);
+      assert.equal(r.headers.has('Strict-Transport-Security'), false);
+    }
+  }
+});
+
+test('no HTTP replay of writes, authentication, credentials or private queries', async () => {
+  for (const [path, init] of [
+    ['/auth', { method: 'POST', body: 'dummy' }],
+    ['/builds', { method: 'POST' }],
+    ['/auth', {}],
+    ['/me', {}],
+    ['/sync', {}],
+    ['/overlay/private', {}],
+    ['/guns', { method: 'PUT' }],
+    ['/', { method: 'PATCH' }],
+    ['/', { method: 'DELETE' }],
+    ['/', { method: 'OPTIONS' }],
+    ['/guns', { headers: { Authorization: 'Bearer dummy' } }],
+    ['/b/abc', { headers: { Cookie: 'session=dummy' } }],
+    ['/', { headers: { 'X-API-Key': 'dummy' } }],
+    ['/?code=dummy', {}],
+    ['/all-builds?page=2&token=dummy', {}],
+  ]) {
+    const r = await mf.dispatchFetch('http://api.test' + path, { ...init, redirect: 'manual' });
+    assert.equal(r.status, 403, path);
+    assert.equal(r.headers.has('Location'), false);
+    assert.equal(r.headers.has('Strict-Transport-Security'), false);
+    assert.equal(r.headers.get('Cache-Control'), 'no-store');
+    assert.doesNotMatch(await r.text(), /dummy/);
+  }
+});
+
+test('HSTS covers HTTPS pages, API, errors, preflight and cached responses', async () => {
+  const first = await mf.dispatchFetch(ORIGIN + '/favicon.svg');
+  for (const [path, init] of [
+    ['/favicon.svg', {}],
+    ['/builds', {}],
+    ['/missing', {}],
+    ['/auth', { method: 'OPTIONS' }],
+    ['/favicon.svg', { headers: { 'If-None-Match': first.headers.get('ETag') } }],
+  ]) {
+    const r = await mf.dispatchFetch(ORIGIN + path, init);
+    assert.equal(r.headers.get('Strict-Transport-Security'), 'max-age=300', path);
+  }
+  const local = await mf.dispatchFetch('http://localhost:8445/favicon.svg', { redirect: 'manual' });
+  assert.equal(local.status, 200);
+  assert.equal(local.headers.has('Strict-Transport-Security'), false);
+});

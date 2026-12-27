@@ -169,7 +169,10 @@ test('only creators can change videos, and only the owner can make links', async
     [undefined, 401],
     ['b', 403],
   ]) {
-    assert.equal((await call('PUT', '/videos', { url: '@name' }, who)).status, status);
+    assert.equal(
+      (await call('PUT', '/videos', { url: 'https://youtube.com/@name' }, who)).status,
+      status,
+    );
     assert.equal((await call('POST', '/videos', { url: vid(1) }, who)).status, status);
     assert.equal((await call('PATCH', `/videos/${vid(1)}`, { pinned: true }, who)).status, status);
     assert.equal((await call('DELETE', `/videos/${vid(1)}`, undefined, who)).status, status);
@@ -180,7 +183,7 @@ test('only creators can change videos, and only the owner can make links', async
   await call('POST', '/creators/2', { on: true }, 'a');
   assert.equal((await call('PUT', '/links/ep1', { target: 'builds' }, 'b')).status, 403);
   // A creator can't touch the owner's list
-  await call('PUT', '/videos', { url: '@name' }, 'a');
+  await call('PUT', '/videos', { url: 'https://youtube.com/@name' }, 'a');
   assert.equal((await call('PATCH', `/videos/${vid(1)}`, { hidden: true }, 'b')).status, 404);
   assert.deepEqual(asked.length, 2);
 });
@@ -193,7 +196,7 @@ test('finds the channel behind every kind of link', async () => {
   assert.deepEqual(await profile(), [{ youtube: 'https://www.youtube.com/@Some.Name-1' }]);
 
   asked = [];
-  const direct = `youtube.com/channel/${UC2}/videos`;
+  const direct = `https://youtube.com/channel/${UC2}/videos`;
   assert.deepEqual((await call('PUT', '/videos', { url: direct }, 'a')).channel, { id: UC2 });
   assert.deepEqual(asked, [`/feeds/videos.xml?channel_id=${UC2}`]);
   assert.equal((await profile())[0].youtube, 'https://www.youtube.com/@Some.Name-1', 'kept');
@@ -207,13 +210,15 @@ test('finds the channel behind every kind of link', async () => {
     'https://youtube.com/watch?v=aaaaaaaaaaa',
     'https://youtube.com/channel/nope',
     'http://127.0.0.1/@x',
+    'http://youtube.com/@name',
+    'youtube.com/@name',
     '@../../x',
     5,
   ]) {
     assert.equal((await call('PUT', '/videos', { url }, 'a')).status, 400, String(url));
   }
   page = '<html>nothing useful "channelId":"UC"</html>';
-  const lost = await call('PUT', '/videos', { url: '@gone' }, 'a');
+  const lost = await call('PUT', '/videos', { url: 'https://youtube.com/@gone' }, 'a');
   assert.equal(lost.status, 422);
   assert.match(lost.error, /\/channel\//);
   assert.deepEqual((await call('GET', '/home')).channel, { id: UC }, 'the old one stays');
@@ -236,7 +241,12 @@ test('reads odd titles as plain text', async () => {
     entry(9, { title: 'Twice' }),
     '<entry><title>No video</title></entry>',
   );
-  const { videos } = await call('PUT', '/videos', { url: `youtube.com/channel/${UC}` }, 'a');
+  const { videos } = await call(
+    'PUT',
+    '/videos',
+    { url: `https://youtube.com/channel/${UC}` },
+    'a',
+  );
   const title = Object.fromEntries(videos.map((v) => [v.id, v.title]));
   assert.equal(title[vid(9)], `<script>alert(1)</script> &lt; 'q' \u{1F525} "`);
   assert.equal(title[vid(8)], 'Fire & <b>ice</b>');
@@ -248,7 +258,7 @@ test('reads odd titles as plain text', async () => {
 });
 
 test('the newest video shows, unless one is pinned or hidden', async () => {
-  const { videos } = await call('PUT', '/videos', { url: '@name' }, 'a');
+  const { videos } = await call('PUT', '/videos', { url: 'https://youtube.com/@name' }, 'a');
   assert.deepEqual(ids({ videos }), [vid(3), vid(2), vid(1)]);
   assert.deepEqual(
     videos.map((v) => v.tall),
@@ -283,7 +293,7 @@ test('the newest video shows, unless one is pinned or hidden', async () => {
 });
 
 test('videos can be added by hand', async () => {
-  await call('PUT', '/videos', { url: '@name' }, 'a');
+  await call('PUT', '/videos', { url: 'https://youtube.com/@name' }, 'a');
   const put = (url, title) => call('POST', '/videos', { url, title }, 'a');
   assert.equal((await put('https://youtu.be/handmade001?t=5', '')).status, 200);
   await put('https://www.youtube.com/shorts/handmade002', 'My own title');
@@ -295,7 +305,13 @@ test('videos can be added by hand', async () => {
   assert.equal(got.handmade002.tall, true);
   assert.equal(got.nothere0001.title, 'Video');
   assert.equal((await call('GET', '/home')).latest.id, vid(3), "the channel's newest still leads");
-  for (const url of ['', 'https://example.com/watch?v=aaaaaaaaaaa', 'https://youtu.be/short']) {
+  for (const url of [
+    '',
+    'http://youtu.be/handmade001',
+    'youtu.be/handmade001',
+    'https://example.com/watch?v=aaaaaaaaaaa',
+    'https://youtu.be/short',
+  ]) {
     assert.equal((await put(url)).status, 400, url);
   }
   assert.equal((await call('DELETE', '/videos/handmade001', undefined, 'a')).status, 200);
@@ -306,7 +322,7 @@ test('videos can be added by hand', async () => {
 });
 
 test('many visitors cause one check, and nobody waits for it', async () => {
-  await call('PUT', '/videos', { url: `youtube.com/channel/${UC}` }, 'a');
+  await call('PUT', '/videos', { url: `https://youtube.com/channel/${UC}` }, 'a');
   asked = [];
   await call('GET', '/home');
   assert.deepEqual(asked, [], 'checked a moment ago');
@@ -326,7 +342,7 @@ test('many visitors cause one check, and nobody waits for it', async () => {
 });
 
 test('when YouTube is down, what is saved stays and it tries again in 5 minutes', async () => {
-  await call('PUT', '/videos', { url: `youtube.com/channel/${UC}` }, 'a');
+  await call('PUT', '/videos', { url: `https://youtube.com/channel/${UC}` }, 'a');
   for (const bad of ['down', 'odd', 'empty']) {
     down = bad === 'down';
     feed = bad === 'odd' ? '<html>Sorry</html>' : '<feed></feed>';
@@ -405,7 +421,7 @@ test('short links only open pages on this site', async () => {
 });
 
 test('counts totals per day, and never the owner', async () => {
-  await call('PUT', '/videos', { url: '@name' }, 'a');
+  await call('PUT', '/videos', { url: 'https://youtube.com/@name' }, 'a');
   const link = { target: 'challenge', video: `https://youtu.be/${vid(3)}`, label: 'Week 1' };
   await call('PUT', '/links/ep1', link, 'a');
   await call('GET', '/links/ep1');
@@ -547,7 +563,7 @@ test('creators get a few links to known places', async () => {
 
 test('someone who stops being a creator keeps nothing public', async () => {
   await call('POST', '/creators/2', { on: true }, 'a');
-  await call('PUT', '/videos', { url: '@name' }, 'b');
+  await call('PUT', '/videos', { url: 'https://youtube.com/@name' }, 'b');
   const links = [{ label: 'Twitch', url: 'https://twitch.tv/name' }];
   await call('PUT', '/videos/links', { links }, 'b');
   assert.equal((await call('GET', '/videos/2')).videos.length, 3);

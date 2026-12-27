@@ -558,7 +558,7 @@ async function buildPage(site, id, slug) {
       }
       ${openButton(`${site.home}builds/${b.id}`)}
       ${image && html`<img class="wide" src="${image}" alt="${yt ? `Video for ${b.title}` : gun}" width="720" height="405" />`}
-      ${b.video && html`<p><a href="${b.video}" rel="nofollow ugc noopener">Watch the video</a></p>`}
+      ${b.video?.startsWith('https://') && html`<p><a href="${b.video}" rel="nofollow ugc noopener">Watch the video</a></p>`}
       <h2>How to play it</h2>
       ${prose(b.howTo)}
       ${

@@ -4,6 +4,7 @@ import { complain } from 'app/community/VoteBox';
 import { Build } from 'app/community/types';
 import { youtube } from 'app/community/video';
 import { showNotification } from 'app/notifications/notifications';
+import { siteOrigin } from 'app/utils/site-origin';
 import clsx from 'clsx';
 import { useState } from 'react';
 import * as styles from './Manage.m.scss';
@@ -11,7 +12,7 @@ import { ShortLink, SiteVideo, saveLink } from './client';
 import { readTarget, slugRule } from './links';
 
 const other = 'other';
-export const siteUrl = () => window.location.origin + $PUBLIC_PATH;
+export const siteUrl = () => siteOrigin() + $PUBLIC_PATH;
 
 /** Make or change one short link. */
 export default function LinkForm({

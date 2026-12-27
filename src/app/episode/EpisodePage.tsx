@@ -8,6 +8,7 @@ import { ShortLink, getHome, listLinks } from 'app/traffic/client';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import { useLocalSetting } from 'app/utils/local-setting';
+import { siteOrigin } from 'app/utils/site-origin';
 import clsx from 'clsx';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -179,7 +180,7 @@ function Ready({
     links?.find((l) => l.target === `challenge/${id}`) ??
     links?.find((l) => videoId && l.video === videoId);
 
-  const places = { site: window.location.origin + $PUBLIC_PATH, slug: link?.slug, owner };
+  const places = { site: siteOrigin() + $PUBLIC_PATH, slug: link?.slug, owner };
   const ideas = titleIdeas(week);
   const made = {
     title: clean(week.title) || (ideas[0] ?? ''),

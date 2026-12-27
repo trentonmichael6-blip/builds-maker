@@ -88,6 +88,15 @@ export default (env: Env) => {
   const buildTime = Number(process.env.BUILD_TIME) || Date.now();
   const publicPath = process.env.PUBLIC_PATH ?? '/';
 
+  if (!env.dev) {
+    for (const key of ['BUILDS_API_URL', 'SUPPORT_URL']) {
+      const value = process.env[key];
+      if (value && new URL(value).protocol !== 'https:') {
+        throw new Error(key + ' must use HTTPS');
+      }
+    }
+  }
+
   const featureFlags = makeFeatureFlags(env);
   const contentSecurityPolicy = csp(env.name, featureFlags, version);
 

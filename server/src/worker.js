@@ -36,7 +36,7 @@ import {
 } from './notify.js';
 import { forgetOverlay, overlay } from './overlay.js';
 import { changesPages, publicChanged } from './public/data.js';
-import { publicPage } from './public/index.js';
+import { publicPage, publicVisit } from './public/index.js';
 import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { parseSetup, setupOut } from './setups.js';
@@ -1123,46 +1123,64 @@ async function handle(req, env) {
 
 export default {
   async fetch(req, env) {
-    const origin = req.headers.get('Origin');
-    const allowed = (env.SITE_ORIGIN ?? '').split(',');
-    const headers = {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      Vary: 'Origin',
-      ...(origin && allowed.includes(origin)
-        ? {
-            'Access-Control-Allow-Origin': origin,
-            'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE',
-            'Access-Control-Max-Age': '86400',
-          }
-        : {}),
-    };
-    if (req.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers });
+    const url = new URL(req.url);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.protocol !== 'https:' && !local) {
+      const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
+      if (url.protocol === 'http:' && publicVisit(req, url)) {
+        url.protocol = 'https:';
+        return new Response(null, { status: 308, headers: { ...headers, Location: url.href } });
+      }
+      return new Response('HTTPS required', { status: 403, headers });
     }
-    try {
-      const page = await publicPage(req, env);
-      if (page) {
-        return page;
-      }
-      const result = await handle(req, env);
-      if (changesPages(req.method, new URL(req.url).pathname)) {
-        await publicChanged(env).catch((e) => console.error(e?.message));
-      }
-      return new Response(JSON.stringify(result), { headers });
-    } catch (e) {
-      const status = e instanceof Fail ? e.status : 500;
-      if (status === 500) {
-        console.error(e?.message);
-      }
-      return new Response(
-        JSON.stringify({
-          error: status === 500 ? 'Something broke on our side. Try again.' : e.message,
-        }),
-        { status, headers },
-      );
+    const response = await respond(req, env);
+    if (!local) {
+      response.headers.set('Strict-Transport-Security', 'max-age=300');
     }
+    return response;
   },
 };
+
+async function respond(req, env) {
+  const origin = req.headers.get('Origin');
+  const allowed = (env.SITE_ORIGIN ?? '').split(',');
+  const headers = {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    Vary: 'Origin',
+    ...(origin && allowed.includes(origin)
+      ? {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE',
+          'Access-Control-Max-Age': '86400',
+        }
+      : {}),
+  };
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers });
+  }
+  try {
+    const page = await publicPage(req, env);
+    if (page) {
+      return page;
+    }
+    const result = await handle(req, env);
+    if (changesPages(req.method, new URL(req.url).pathname)) {
+      await publicChanged(env).catch((e) => console.error(e?.message));
+    }
+    return new Response(JSON.stringify(result), { headers });
+  } catch (e) {
+    const status = e instanceof Fail ? e.status : 500;
+    if (status === 500) {
+      console.error(e?.message);
+    }
+    return new Response(
+      JSON.stringify({
+        error: status === 500 ? 'Something broke on our side. Try again.' : e.message,
+      }),
+      { status, headers },
+    );
+  }
+}

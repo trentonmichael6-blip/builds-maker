@@ -16,6 +16,7 @@ import {
   sourceSize,
 } from 'app/overlay/overlay-data';
 import { isPrivate, publicHistory } from 'app/overlay/watch';
+import { siteOrigin } from 'app/utils/site-origin';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as styles from './Matches.m.scss';
@@ -131,7 +132,7 @@ export default function OverlaySetup({
   const look = picked.look ?? cleanLook(data.look);
   const kinds = picked.kinds ?? data.kinds;
   const size = sourceSize[look.layout];
-  const link = `${window.location.origin}${$PUBLIC_PATH}overlay/${key}`;
+  const link = `${siteOrigin()}${$PUBLIC_PATH}overlay/${key}`;
   const set = async (change: { look?: Look; kinds?: Kinds }) => {
     const request = ++latest.current;
     setPicked((p) => ({ ...p, ...change }));

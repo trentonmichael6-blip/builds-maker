@@ -3,13 +3,14 @@ import Sheet from 'app/dim-ui/Sheet';
 import { showNotification } from 'app/notifications/notifications';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { errorMessage } from 'app/utils/errors';
+import { siteOrigin } from 'app/utils/site-origin';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import * as styles from './ShareCard.m.scss';
 import { cardFor } from './card';
 import { cardSize, drawCard } from './draw-card';
 
-const siteUrl = () => window.location.origin + $PUBLIC_PATH;
+const siteUrl = () => siteOrigin() + $PUBLIC_PATH;
 
 /** Make a picture of a build to post anywhere. */
 export default function ShareCard({

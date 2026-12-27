@@ -412,7 +412,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         {section('Strengths', build.strengths)}
         {section('Weaknesses', build.weaknesses)}
         {section('Swaps', build.swaps)}
-        {build.video && !video && (
+        {build.video?.startsWith('https://') && !video && (
           <section>
             <h2>Video</h2>
             <ExternalLink href={build.video}>{build.video}</ExternalLink>

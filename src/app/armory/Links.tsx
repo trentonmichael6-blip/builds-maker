@@ -40,7 +40,7 @@ export default function Links({ item }: { item: DimItem }) {
       item.loreHash && {
         name: t('MovePopup.ReadLoreLink'),
         icon: ishtarLogo,
-        link: `http://www.ishtar-collective.net/entries/${item.loreHash}`,
+        link: `https://www.ishtar-collective.net/entries/${item.loreHash}`,
       },
   ]);
 
