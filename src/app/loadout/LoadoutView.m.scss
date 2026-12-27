@@ -14,8 +14,9 @@
 .title {
   composes: flexRow from '../dim-ui/common.m.scss';
   align-items: center;
+  flex-wrap: wrap;
   user-select: text;
-  gap: 1em;
+  gap: 8px 1em;
 
   @include phone-portrait {
     flex-direction: column;
@@ -36,7 +37,7 @@
 
 .actions {
   composes: flexRow from '../dim-ui/common.m.scss';
-  flex-flow: row;
+  flex-flow: row wrap;
   gap: 4px;
   margin-left: auto;
 

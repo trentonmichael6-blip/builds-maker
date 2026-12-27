@@ -10,7 +10,7 @@ import { showNotification } from 'app/notifications/notifications';
 import { Settings, initialSettingsState } from 'app/settings/initial-settings';
 import { readyResolve } from 'app/settings/settings';
 import { refresh$ } from 'app/shell/refresh-events';
-import { get, update } from 'app/storage/idb-keyval';
+import { get, set, update } from 'app/storage/idb-keyval';
 import { observe } from 'app/store/observerMiddleware';
 import { RootState, ThunkResult } from 'app/store/types';
 import { convertToError, errorMessage } from 'app/utils/errors';
@@ -53,6 +53,8 @@ let latest: DimApiState | undefined;
 /** What this tab last read or saved, to tell its own changes from another tab's */
 let known: ProfileIndexedDBState | undefined;
 let saving = Promise.resolve();
+/** On its way to the disk */
+let unsaved: ProfileIndexedDBState | undefined;
 const otherTabs =
   typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('two-tabs');
 
@@ -82,7 +84,12 @@ const saveSoon = debounce(
     saving = update<ProfileIndexedDBState>(profileKey, (theirs) =>
       theirs ? mergeSaved(base, mine, theirs) : mine,
     )
-      .then(() => otherTabs?.postMessage(0))
+      .then(() => {
+        if (unsaved === mine) {
+          unsaved = undefined;
+        }
+        otherTabs?.postMessage(0);
+      })
       .catch((e) => errorLog(TAG, 'Could not save', e));
   },
   200,
@@ -147,7 +154,13 @@ const installObservers = once((dispatch: ThunkDispatch<RootState, undefined, Any
     }),
   );
   // Leaving within that moment must not lose the change
-  window.addEventListener('pagehide', () => saveSoon.flush());
+  window.addEventListener('pagehide', () => {
+    saveSoon.flush();
+    // The page may be gone before a read and a write are done. One write gets through.
+    if (unsaved) {
+      set(profileKey, unsaved);
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       saveSoon.flush();

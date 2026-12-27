@@ -93,6 +93,8 @@ export function get<Type>(key: IDBValidKey, store = getDefaultStore()): Promise<
 export function set(key: IDBValidKey, value: unknown, store = getDefaultStore()): Promise<void> {
   return store._withIDBStore('readwrite', (store) => {
     store.put(value, key);
+    // Say it's complete, so it still gets through when the page is on its way out
+    store.transaction.commit?.();
   });
 }
 
