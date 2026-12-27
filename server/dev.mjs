@@ -2,6 +2,7 @@
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import http from 'node:http';
+import { PAINTER, localPainter } from './painter/parts.mjs';
 const port = Number(process.env.PORT ?? 8445);
 const people = { a: ['1', 'Admin#0001'], b: ['2', 'Tester#0002'] };
 // Optional: a JSON file of item definitions by hash, to try challenge twists
@@ -73,15 +74,15 @@ const bungie = http
     );
   })
   .listen(port + 1);
-const mf = new Miniflare({
+const main = {
+  name: 'api',
   modules: true,
   modulesRoot: 'src',
   scriptPath: 'src/worker.js',
   modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
   compatibilityDate: '2026-01-01',
   d1Databases: ['DB'],
-  port,
-  https: true,
+  durableObjects: { PAINTER: { className: 'Painter', scriptName: PAINTER, useSQLite: true } },
   bindings: {
     WEB_API_KEY: process.env.WEB_API_KEY ?? 'x',
     WEB_OAUTH_CLIENT_ID: process.env.WEB_OAUTH_CLIENT_ID ?? '1',
@@ -94,8 +95,10 @@ const mf = new Miniflare({
     YOUTUBE_ORIGIN: `http://127.0.0.1:${port + 1}`,
     ...(process.env.LITE_URL && { LITE_URL: process.env.LITE_URL }),
   },
-});
-const db = await mf.getD1Database('DB');
+};
+// The real pictures come from Bungie. Without a connection they are drawn without one.
+const mf = new Miniflare({ port, https: true, workers: [main, localPainter()] });
+const db = await mf.getD1Database('DB', 'api');
 for (const x of fs.readFileSync('schema.sql', 'utf8').split(';'))
   if (x.trim()) await db.prepare(x).run();
 // Optional: a file with one JSON [sql, ...values] per line, to start with some data

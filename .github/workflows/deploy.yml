@@ -88,6 +88,7 @@ jobs:
           VERSION: 0.1.${{ github.run_number }}
           PR_BUILD: '1'
           BUILDS_API_URL: ${{ steps.api.outputs.url }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
           # A tip page link. Leave the variable unset until Bungie agrees in writing.
           SUPPORT_URL: ${{ vars.SUPPORT_URL }}
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}

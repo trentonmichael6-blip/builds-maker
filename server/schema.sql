@@ -375,3 +375,10 @@ CREATE TABLE IF NOT EXISTS bugs (
   created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS bugs_created ON bugs (created DESC);
+-- The pictures apps show under a link (src/public/previews.js). Copies that can be thrown away.
+CREATE TABLE IF NOT EXISTS previews (
+  key TEXT PRIMARY KEY,
+  code TEXT NOT NULL,
+  jpg TEXT NOT NULL,
+  until INTEGER NOT NULL
+);

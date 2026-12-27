@@ -6,6 +6,7 @@
 import { FONT } from './font.js';
 import { esc, html } from './html.js';
 import { feed, indexable, missingPage, route } from './pages.js';
+import { previewImage } from './previews.js';
 import { CSS, LOGO } from './style.js';
 
 /** First part of every address the API answers. Pages must never use one of these. */
@@ -30,7 +31,7 @@ export const API = [
   'count',
 ];
 const PAGES =
-  /^\/(?:$|(?:b|gun|guns|exotic|creator)(?:\/|$)|(?:all-builds|game-setups)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
+  /^\/(?:$|(?:b|gun|guns|exotic|creator|top-5|i)(?:\/|$)|(?:all-builds|game-setups|exotic-wheel)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;
 const FILES = new Set([
   '/robots.txt',
   '/sitemap.xml',
@@ -144,6 +145,11 @@ export async function publicPage(req, env) {
       200,
       { 'Cache-Control': 'public, max-age=31536000, immutable' },
     );
+  }
+
+  if (path.startsWith('/i/')) {
+    const image = await previewImage(site, path.slice(3));
+    return req.method === 'HEAD' ? new Response(null, image) : image;
   }
 
   // One spelling per page: lower case (build ids and slugs already are) and no slash at the end

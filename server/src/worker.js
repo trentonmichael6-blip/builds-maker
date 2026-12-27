@@ -38,6 +38,7 @@ import {
 import { forgetOverlay, overlay } from './overlay.js';
 import { changesPages, publicChanged } from './public/data.js';
 import { isPage, publicPage } from './public/index.js';
+import { forgetPreviews, forgetPreviewsPerson } from './public/previews.js';
 import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { parseSetup, setupOut } from './setups.js';
@@ -581,6 +582,7 @@ async function handle(req, env) {
       ...forgetIdeas(ctx, me.id),
       ...forgetBeatPerson(ctx, me.id),
       ...forgetVersionsPerson(ctx, me.id),
+      ...forgetPreviewsPerson(ctx, me.id),
       q('DELETE FROM build_matches WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM build_stats WHERE build IN (SELECT id FROM builds WHERE author = ?)', me.id),
       q('DELETE FROM challenge_entries WHERE user = ?', me.id),
@@ -777,6 +779,7 @@ async function handle(req, env) {
         ...forgetVersions(ctx, key),
         ...forgetBeat(ctx, key),
         ...forgetIdeaBuild(ctx, key),
+        ...forgetPreviews(ctx, key),
         q(
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,
@@ -797,7 +800,7 @@ async function handle(req, env) {
       const { hidden } = await body();
       await db.batch([
         q('UPDATE builds SET hidden = ?, reports = 0 WHERE id = ?', hidden ? 1 : 0, key),
-        ...(hidden ? forgetBuild(ctx, key) : []),
+        ...(hidden ? [...forgetBuild(ctx, key), ...forgetPreviews(ctx, key)] : []),
         q('DELETE FROM reports WHERE target = ?', key),
       ]);
       // Someone else can move up, or this one comes back to its place
@@ -1066,7 +1069,8 @@ async function handle(req, env) {
       n.n,
       target.id,
     ).run();
-    const forgetIt = { comments: forgetComment, builds: forgetBuild, ideas: forgetIdea }[table];
+    const hideBuild = (c, build) => [...forgetBuild(c, build), ...forgetPreviews(c, build)];
+    const forgetIt = { comments: forgetComment, builds: hideBuild, ideas: forgetIdea }[table];
     if (n.n >= HIDE_AT && forgetIt) {
       await db.batch(forgetIt(ctx, target.id));
       if (table === 'builds') {
@@ -1113,6 +1117,7 @@ async function handle(req, env) {
       ...forgetBeatPerson(ctx, key),
       ...banIdeas(ctx, key),
       ...forgetPerson(ctx, key),
+      ...forgetPreviewsPerson(ctx, key),
       q('UPDATE builds SET hidden = 1 WHERE author = ?', key),
       q('UPDATE comments SET hidden = 1 WHERE author = ?', key),
       q('UPDATE setups SET hidden = 1 WHERE author = ?', key),

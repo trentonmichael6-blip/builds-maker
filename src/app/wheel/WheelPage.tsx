@@ -8,6 +8,7 @@ import useConfirm from 'app/dim-ui/useConfirm';
 import { t } from 'app/i18next-t';
 import { allItemsSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
+import CopyLink from 'app/share-card/CopyLink';
 import { useNoChrome } from 'app/shell/chrome';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { play } from 'app/sounds/sounds';
@@ -323,6 +324,7 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
             <button type="button" className="dim-button" onClick={enter}>
               Full screen
             </button>
+            <CopyLink path="/exotic-wheel" />
             {result && (
               <>
                 {result.exotic.slug && (

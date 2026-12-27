@@ -22,6 +22,7 @@ import {
 } from './guns.js';
 import { day, html, jsonLd, plural, raw, shorten, slugify, youtubeId } from './html.js';
 import { lookup } from './items.js';
+import { mainPicture, previewFor, thisWeek, topFive } from './previews.js';
 import { CSS, LOGO } from './style.js';
 
 const BUNGIE = 'https://www.bungie.net';
@@ -35,7 +36,7 @@ const listPath = (mode, cls) => `/${[mode, cls].filter(Boolean).join('/').toLowe
 /** Leave the number off Bungie names. The rest of a name is all a page needs. */
 const authorName = (a) => a.name.replace(/#\d{1,4}$/, '');
 
-/** p: title, description, path (the one true address), crumbs, body, and optionally image, data, noindex, open */
+/** p: title, description, path (the one true address), crumbs, body, and optionally image, imageAlt, data, noindex, open */
 export function page(site, p) {
   const url = site.origin + (p.canonical ?? p.path ?? '/');
   const crumbs = p.crumbs?.length ? [['Builds Maker', '/'], ...p.crumbs] : [];
@@ -55,6 +56,8 @@ export function page(site, p) {
         ]
       : []),
   ];
+  // Any page without its own picture gets the main one
+  const picture = p.image ? p : mainPicture(site);
   return html`<!doctype html>
     <html lang="en">
       <head>
@@ -71,8 +74,17 @@ export function page(site, p) {
         <meta property="og:url" content="${url}" />
         <meta property="og:title" content="${p.ogTitle ?? p.title}" />
         <meta property="og:description" content="${p.description}" />
-        ${p.image && html`<meta property="og:image" content="${p.image}" />`}
-        <meta name="twitter:card" content="${p.image ? 'summary_large_image' : 'summary'}" />
+        <meta property="og:image" content="${picture.image}" />
+        ${
+          (picture.imageSize || picture !== p) &&
+          raw(
+            '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
+          )
+        }
+        <meta property="og:image:alt" content="${picture.imageAlt}" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="${picture.image}" />
+        <meta name="twitter:image:alt" content="${picture.imageAlt}" />
         ${p.head} ${data.length > 0 && jsonLd({ '@context': 'https://schema.org', '@graph': data })}
         ${raw(`<style>${CSS}</style>`)}
       </head>
@@ -509,17 +521,18 @@ async function buildPage(site, id, slug) {
     .filter((p) => listed.has(p))
     .map((p) => [`${kind} builds`, p]);
 
+  const preview = await previewFor(site, 'b', b.id);
   return page(site, {
     path,
     article: true,
     noindex: !enoughText(b),
     title: `${shorten(`${b.title} ${b.version}`, 70)}: ${kind ? `${kind} build` : 'Destiny 2 build'}${gun ? ` with ${gun}` : ''} | Builds Maker`,
     ogTitle: `${b.title} ${b.version} (${mode}, ${cls}${b.author ? `, by ${authorName(b.author)}` : ''})`,
+    ...preview,
     description: shorten(
       [b.summary, (b.gear ?? []).slice(0, 4).join(', ')].filter(Boolean).join(' '),
       220,
     ),
-    image,
     open: `${site.home}builds/${b.id}`,
     crumbs: [...up, [b.title, path]],
     data: {
@@ -1033,6 +1046,62 @@ export const missingPage = (site, gone) =>
   });
 
 /** Returns html, { redirect }, { status }, or undefined when there is nothing at that address. */
+/** Where shared links to the Exotic Wheel go, so the app that shows them has a picture. */
+async function wheelPage(site) {
+  const week = await thisWeek(site.env);
+  const name = week?.items.map((i) => i.name).join(' or ');
+  return page(site, {
+    path: '/exotic-wheel',
+    noindex: true,
+    title: name ? `Build around ${name} | Exotic Wheel` : 'Exotic Wheel | Builds Maker',
+    description: name
+      ? `This week's Exotic Wheel pick is ${name}. Post a build that uses it.`
+      : 'Spin for a Destiny 2 exotic, then make a build around it.',
+    ...(await previewFor(site, 'x', week?.id)),
+    open: `${site.home}wheel`,
+    body: html`<h1>Exotic Wheel</h1>
+      ${
+        week
+          ? html`<p class="lead">This week, build around <b>${name}</b>.</p>
+              ${week.rules && html`<p>${week.rules}</p>`}
+              <p>Post your build by ${day(week.ends)}. Votes pick the top 5.</p>
+              ${openButton(`${site.home}challenge`, 'See the challenge')}`
+          : html`<p class="lead">Spin for an exotic, then make a build around it.</p>`
+      }
+      ${openButton(`${site.home}wheel`, 'Spin the wheel')}`,
+  });
+}
+
+/** Where shared links to a week's results go. */
+async function topFivePage(site, id) {
+  const week = await topFive(site.env, id || undefined);
+  if (!week) {
+    return undefined;
+  }
+  const open = `${site.home}challenge/${week.id}`;
+  return page(site, {
+    path: `/top-5/${week.id}`,
+    noindex: true,
+    title: `Top 5 builds: ${week.title} | Builds Maker`,
+    description: week.builds.length
+      ? shorten(`The top 5: ${week.builds.map((b) => `${b.title} ${b.version}`).join(', ')}.`, 220)
+      : 'Nobody placed that week.',
+    ...(await previewFor(site, 't', week.id)),
+    open,
+    body: html`<h1>Top 5 builds: ${week.title}</h1>
+      <p class="lead">Built around ${week.items.map((i) => i.name).join(' or ')}.</p>
+      <ol>
+        ${week.builds.map(
+          (b) =>
+            html`<li value="${b.place}">
+              <a href="${buildPath(b)}">${b.title} ${b.version}</a> by ${authorName(b)}
+            </li>`,
+        )}
+      </ol>
+      ${openButton(open, 'See the full results')}`,
+  });
+}
+
 export async function route(site, path, query) {
   const [, a, b, c, ...rest] = path.split('/');
   if (rest.length) {
@@ -1043,6 +1112,12 @@ export async function route(site, path, query) {
   }
   if (path === '/all-builds') {
     return allBuildsPage(site, Number(query.get('page') ?? 1));
+  }
+  if (path === '/exotic-wheel') {
+    return wheelPage(site);
+  }
+  if (a === 'top-5' && c === undefined && /^[\w-]{0,32}$/.test(b ?? '')) {
+    return topFivePage(site, b);
   }
   if (path === '/game-setups') {
     return setupsPage(site);

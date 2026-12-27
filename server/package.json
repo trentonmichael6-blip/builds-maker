@@ -6,6 +6,10 @@
     "test": "node --test test/*.test.js"
   },
   "devDependencies": {
+    "@expo-google-fonts/archivo-narrow": "0.4.2",
+    "@expo-google-fonts/open-sans": "0.4.2",
+    "@resvg/resvg-wasm": "2.6.2",
+    "jpeg-js": "0.4.4",
     "miniflare": "^4.0.0"
   }
 }

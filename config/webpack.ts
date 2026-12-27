@@ -514,6 +514,8 @@ export default (env: Env) => {
         analyticsProperty,
         publicPath,
         apiUrl: process.env.BUILDS_API_URL ?? '',
+        // Apps only accept a full address for the picture under a link
+        siteUrl: process.env.SITE_URL ?? '',
       },
       minify: env.dev
         ? false
@@ -577,6 +579,7 @@ export default (env: Env) => {
         { from: `./icons/splash`, to: 'splash/' },
         { from: `./icons/screenshots`, to: 'screenshots/' },
         { from: './src/safari-pinned-tab.svg' },
+        { from: './icons/preview-1.jpg' },
         { from: './src/nuke.php' },
         { from: './src/robots.txt' },
       ],

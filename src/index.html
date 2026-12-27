@@ -16,8 +16,19 @@
       content="Build, rank and equip your Destiny 2 loadouts."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Builds Maker" />
     <meta property="og:title" content="Builds Maker" />
+    <meta property="og:description" content="Destiny 2 builds from real players, with real match results." />
     <meta name="twitter:card" content="summary_large_image" />
+    <% if (siteUrl) { %>
+    <meta property="og:url" content="<%= siteUrl %>" />
+    <meta property="og:image" content="<%= siteUrl %>preview-1.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Builds Maker: Destiny 2 builds with real match results" />
+    <meta name="twitter:image" content="<%= siteUrl %>preview-1.jpg" />
+    <meta name="twitter:image:alt" content="Builds Maker: Destiny 2 builds with real match results" />
+    <% } %>
 
     <meta
       name="viewport"

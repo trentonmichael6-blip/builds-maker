@@ -4,6 +4,7 @@
  * Safe to run again. It never deletes anything.
  */
 import fs from 'node:fs';
+import { FLAGS, PAINTER, painterParts } from './painter/parts.mjs';
 
 const env = process.env;
 const NAME = 'builds-maker-api';
@@ -22,10 +23,11 @@ async function cf(what, method, path, body, optional = false) {
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok || !data.success) {
+    const why = (data.errors ?? []).map((e) => `${e.message} (${e.code})`).join(', ');
     if (optional) {
+      console.log(`Couldn't ${what}: ${why || `HTTP ${r.status}`}`);
       return undefined;
     }
-    const why = (data.errors ?? []).map((e) => `${e.message} (${e.code})`).join(', ');
     console.log(`::error::Couldn't ${what}: ${why || `HTTP ${r.status}`}`);
     process.exit(1);
   }
@@ -40,6 +42,40 @@ await cf('set up the database', 'POST', `/d1/database/${db.uuid}/query`, {
   sql: fs.readFileSync(new URL('schema.sql', here), 'utf8'),
 });
 
+/**
+ * The painter draws preview pictures. It goes first, because the server is tied to it. Without it
+ * the server still works, and links show the main picture.
+ */
+async function publishPainter() {
+  const scripts = await cf('list the servers', 'GET', '/workers/scripts', undefined, true);
+  const form = new FormData();
+  const metadata = {
+    main_module: 'painter.js',
+    compatibility_date: FLAGS.compatibilityDate,
+    compatibility_flags: FLAGS.compatibilityFlags,
+    bindings: [],
+    // Only the first time. Cloudflare refuses the same step twice.
+    ...(!scripts?.find((s) => s.id === PAINTER)?.migration_tag && {
+      migrations: { new_tag: 'v1', new_sqlite_classes: ['Painter'] },
+    }),
+  };
+  form.set('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  const types = {
+    js: 'application/javascript+module',
+    wasm: 'application/wasm',
+    data: 'application/octet-stream',
+  };
+  for (const { name, type, contents } of painterParts()) {
+    form.set(name, new File([contents], name, { type: types[type] }));
+  }
+  const done = await cf('upload the painter', 'PUT', `/workers/scripts/${PAINTER}`, form, true);
+  if (!done) {
+    console.log("::warning::Couldn't publish the painter. Links show the main picture for now.");
+  }
+  return Boolean(done);
+}
+const painter = await publishPainter();
+
 const form = new FormData();
 form.set(
   'metadata',
@@ -50,6 +86,16 @@ form.set(
         compatibility_date: '2026-01-01',
         bindings: [
           { type: 'd1', name: 'DB', id: db.uuid },
+          ...(painter
+            ? [
+                {
+                  type: 'durable_object_namespace',
+                  name: 'PAINTER',
+                  class_name: 'Painter',
+                  script_name: PAINTER,
+                },
+              ]
+            : []),
           { type: 'secret_text', name: 'WEB_API_KEY', text: env.WEB_API_KEY },
           { type: 'plain_text', name: 'WEB_OAUTH_CLIENT_ID', text: env.WEB_OAUTH_CLIENT_ID.trim() },
           // Stored encrypted. Nobody can read it back, not even in the Cloudflare dashboard.

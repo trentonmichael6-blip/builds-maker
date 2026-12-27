@@ -11,6 +11,7 @@ import { youtube } from 'app/community/video';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
+import CopyLink from 'app/share-card/CopyLink';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { usePageReady } from 'app/sign-in/page-ready';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
@@ -109,7 +110,9 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
       <section>
         <div className={styles.titleRow}>
           <h2>{headline(data, top.length, Boolean(film))}</h2>
-          {!data.over && (
+          {data.over ? (
+            top.length > 0 && <CopyLink path={`/top-5/${data.id}`} />
+          ) : (
             <Link className="dim-button" to="../challenge">
               Enter or vote
             </Link>
