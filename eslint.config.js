@@ -133,7 +133,6 @@ export default tseslint.config(
         $DIM_BUILD_DATE: 'readonly',
         $DIM_WEB_API_KEY: 'readonly',
         $DIM_WEB_CLIENT_ID: 'readonly',
-        $DIM_WEB_CLIENT_SECRET: 'readonly',
         $DIM_API_KEY: 'readonly',
         $BROWSERS: 'readonly',
         workbox: 'readonly',

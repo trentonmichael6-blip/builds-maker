@@ -586,10 +586,10 @@ export default (env: Env) => {
       $DIM_VERSION: JSON.stringify(version),
       $DIM_FLAVOR: JSON.stringify(env.name),
       $DIM_BUILD_DATE: JSON.stringify(buildTime),
-      // These are set from the GitHub secrets
+      // These are set from the GitHub secrets, and anyone can read them in the finished site.
+      // The client secret must never be here. Only the server has it.
       $DIM_WEB_API_KEY: JSON.stringify(process.env.WEB_API_KEY),
       $DIM_WEB_CLIENT_ID: JSON.stringify(process.env.WEB_OAUTH_CLIENT_ID),
-      $DIM_WEB_CLIENT_SECRET: JSON.stringify(process.env.WEB_OAUTH_CLIENT_SECRET),
       $DIM_API_KEY: JSON.stringify(process.env.DIM_API_KEY),
       // Address of the community server in server/. Empty turns posting off.
       // Tip page link. Empty hides the support page.

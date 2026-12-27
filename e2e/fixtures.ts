@@ -273,7 +273,6 @@ async function installMocks(context: BrowserContext, baseURL: string, mock: Mock
       const now = Date.now();
       localStorage.setItem('apiKey', 'e2e-api-key');
       localStorage.setItem('oauthClientId', 'e2e-client-id');
-      localStorage.setItem('oauthClientSecret', 'e2e-client-secret');
       localStorage.setItem('dimApiKey', 'e2e-dim-api-key');
       // Skip the "sync your data with the DIM API?" prompt
       localStorage.setItem('dim-api-enabled', 'true');

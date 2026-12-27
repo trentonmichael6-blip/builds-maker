@@ -168,6 +168,9 @@ export default function Header() {
       <NavLink to="/privacy" className={navLinkClassName}>
         Privacy
       </NavLink>
+      <NavLink to="/cookies" className={navLinkClassName}>
+        Cookie settings
+      </NavLink>
       {$SUPPORT_URL && (
         <NavLink to="/support" className={navLinkClassName}>
           Support the site

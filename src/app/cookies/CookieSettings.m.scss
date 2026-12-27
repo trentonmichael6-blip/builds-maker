@@ -1,0 +1,35 @@
+.choice {
+  margin: 24px 0;
+  padding: 16px 20px;
+  background: rgb(0, 0, 0, 0.25);
+  border-top: 2px solid var(--theme-accent-primary);
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  p {
+    margin: 8px 0;
+  }
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+
+  input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--theme-accent-primary);
+  }
+}

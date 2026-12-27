@@ -89,7 +89,8 @@ This step will need to be done each time you clear your browser cache. You will 
 if the app can't load them from local storage when it starts.
 
 1. Open your browser and navigate to https://localhost:8080 (your browser will likely give a security warning, it is safe to continue anyways, see Overview below for details)
-1. Copy your API-key, Oauth Client_id, and OAuth client_secret from bungie.net into DIM developer settings panel when it is loaded
+1. Copy your API-key and Oauth Client_id from bungie.net into DIM developer settings panel when it is loaded
+1. The OAuth client_secret never goes in the browser. Give it to the community server instead: see "Run it locally" in the README
 1. Below the section for Bungie API credentials, follow the instructions to generate a DIM API key
 
 ### Development

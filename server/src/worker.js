@@ -4,7 +4,7 @@
  *
  * Sign-in: the site sends the visitor's Bungie.net access token once. We ask
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
- * token is never stored or logged.
+ * token is never stored or logged. Getting that token in the first place is in signin.js.
  */
 import { forgetTraces, myData } from './account.js';
 import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
@@ -22,6 +22,7 @@ import {
   weeksOf,
 } from './challenge.js';
 import { dimLink } from './dimlink.js';
+import { onlyHttps, refuseHttp, stayOnHttps } from './https.js';
 import { banIdeas, forgetIdeaBuild, forgetIdeas, ideas } from './ideas.js';
 import {
   forgetBuild,
@@ -36,10 +37,11 @@ import {
 } from './notify.js';
 import { forgetOverlay, overlay } from './overlay.js';
 import { changesPages, publicChanged } from './public/data.js';
-import { publicPage } from './public/index.js';
+import { isPage, publicPage } from './public/index.js';
 import { best, hot } from './rank.js';
 import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } from './results.js';
 import { parseSetup, setupOut } from './setups.js';
+import { isSignIn, signIn } from './signin.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
 import { forgetTested, forgetTestedPerson, honors, season, tested } from './tested.js';
 import { count, forgetTraffic, home, links, videos } from './traffic.js';
@@ -58,6 +60,10 @@ class Fail extends Error {
     this.status = status;
   }
 }
+
+const fail = (status, message) => {
+  throw new Fail(status, message);
+};
 
 const id = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
 const sha = async (s) =>
@@ -139,6 +145,7 @@ function cleanDetails(d) {
 
 function parseBuild(b, canVideo) {
   const video = text(b.video, 200, 'The video link');
+  onlyHttps(video, fail);
   if (
     video &&
     !/^https:\/\/(www\.)?(youtube\.com|youtu\.be|twitch\.tv|clips\.twitch\.tv)\//.test(video)
@@ -273,9 +280,6 @@ async function handle(req, env) {
   const [root, key, sub] = path;
   const m = req.method;
 
-  const fail = (status, message) => {
-    throw new Fail(status, message);
-  };
   const ctx = { db, q, env, me, now, need, body, text, fail, id, card };
   if (root === 'notes') {
     return notes(ctx, key, m);
@@ -406,6 +410,7 @@ async function handle(req, env) {
     }
     const p = await body();
     const youtube = text(p.youtube, 120, 'The YouTube link');
+    onlyHttps(youtube, fail);
     if (
       youtube &&
       !/^https:\/\/(www\.)?youtube\.com\/(@[\w.-]+|channel\/[\w-]+|c\/[\w-]+)\/?$/.test(youtube)
@@ -1121,48 +1126,60 @@ async function handle(req, env) {
   throw new Fail(404, 'Nothing here.');
 }
 
+async function answer(req, env) {
+  const origin = req.headers.get('Origin');
+  const allowed = (env.SITE_ORIGIN ?? '').split(',');
+  const headers = {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    Vary: 'Origin',
+    ...(origin && allowed.includes(origin)
+      ? {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE',
+          'Access-Control-Max-Age': '86400',
+        }
+      : {}),
+  };
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers });
+  }
+  try {
+    const { pathname } = new URL(req.url);
+    if (isSignIn(pathname)) {
+      const { status, body } = await signIn(req, env, pathname, allowed);
+      return new Response(JSON.stringify(body), { status, headers });
+    }
+    const page = await publicPage(req, env);
+    if (page) {
+      return page;
+    }
+    const result = await handle(req, env);
+    if (changesPages(req.method, pathname)) {
+      await publicChanged(env).catch((e) => console.error(e?.message));
+    }
+    return new Response(JSON.stringify(result), { headers });
+  } catch (e) {
+    const status = e instanceof Fail ? e.status : 500;
+    if (status === 500) {
+      console.error(e?.message);
+    }
+    return new Response(
+      JSON.stringify({
+        error: status === 500 ? 'Something broke on our side. Try again.' : e.message,
+      }),
+      { status, headers },
+    );
+  }
+}
+
 export default {
   async fetch(req, env) {
-    const origin = req.headers.get('Origin');
-    const allowed = (env.SITE_ORIGIN ?? '').split(',');
-    const headers = {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      Vary: 'Origin',
-      ...(origin && allowed.includes(origin)
-        ? {
-            'Access-Control-Allow-Origin': origin,
-            'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-            'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE',
-            'Access-Control-Max-Age': '86400',
-          }
-        : {}),
-    };
-    if (req.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers });
-    }
-    try {
-      const page = await publicPage(req, env);
-      if (page) {
-        return page;
-      }
-      const result = await handle(req, env);
-      if (changesPages(req.method, new URL(req.url).pathname)) {
-        await publicChanged(env).catch((e) => console.error(e?.message));
-      }
-      return new Response(JSON.stringify(result), { headers });
-    } catch (e) {
-      const status = e instanceof Fail ? e.status : 500;
-      if (status === 500) {
-        console.error(e?.message);
-      }
-      return new Response(
-        JSON.stringify({
-          error: status === 500 ? 'Something broke on our side. Try again.' : e.message,
-        }),
-        { status, headers },
-      );
-    }
+    return (
+      refuseHttp(req, isPage(req.method, new URL(req.url).pathname)) ??
+      stayOnHttps(req, await answer(req, env))
+    );
   },
 };

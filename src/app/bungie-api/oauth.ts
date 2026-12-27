@@ -1,12 +1,43 @@
 import { infoLog } from 'app/utils/log';
 import { dedupePromise } from 'app/utils/promises';
-import { oauthClientId, oauthClientSecret } from './bungie-api-utils';
-import { toHttpStatusError } from './http-client';
+import { HttpStatusError, toHttpStatusError } from './http-client';
 import { Token, Tokens, setToken } from './oauth-tokens';
 
-// all these api url params don't match our variable naming conventions
+/**
+ * Bungie only gives out tokens to apps that know their client secret. The secret can't be in the
+ * site, where anyone could read it, so our server adds it. See server/src/signin.js.
+ */
+async function askForTokens(path: string, body: Record<string, string>): Promise<Tokens> {
+  if (!$BUILDS_API_URL) {
+    throw new Error("Sign-in isn't set up on this copy of the site.");
+  }
+  const response = await fetch($BUILDS_API_URL + path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) {
+    throw readable(await toHttpStatusError(response));
+  }
+  return handleAccessToken((await response.json()) as OauthTokenResponse);
+}
 
-const TOKEN_URL = 'https://www.bungie.net/platform/app/oauth/token/';
+/** Show the server's own words, and not the raw answer around them. */
+function readable(error: HttpStatusError) {
+  try {
+    const said = JSON.parse(error.responseBody ?? '') as {
+      error?: string;
+      error_description?: string;
+    };
+    error.message =
+      said.error_description === undefined && said.error
+        ? said.error
+        : `Bungie.net turned that sign-in down. Go back and try again. ${said.error_description ?? ''}`.trim();
+  } catch {
+    error.message = 'Sign-in isn’t working right now. Try again in a few minutes.';
+  }
+  return error;
+}
 
 /**
  * Get a new token given a valid refresh token. This can throw with a
@@ -14,50 +45,15 @@ const TOKEN_URL = 'https://www.bungie.net/platform/app/oauth/token/';
  */
 export const getAccessTokenFromRefreshToken = dedupePromise(
   async (refreshToken: Token): Promise<Tokens> => {
-    const body = new URLSearchParams({
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken.value,
-      client_id: oauthClientId(),
-      client_secret: oauthClientSecret(),
-    });
-    const response = await fetch(TOKEN_URL, {
-      method: 'POST',
-      body,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
-    if (response.ok) {
-      const token = handleAccessToken((await response.json()) as OauthTokenResponse);
-      setToken(token);
-      infoLog('bungie auth', 'Successfully updated auth token from refresh token.');
-      return token;
-    } else {
-      throw await toHttpStatusError(response);
-    }
+    const token = await askForTokens('/signin/refresh', { refreshToken: refreshToken.value });
+    setToken(token);
+    infoLog('bungie auth', 'Successfully updated auth token from refresh token.');
+    return token;
   },
 );
 
-export async function getAccessTokenFromCode(code: string): Promise<Tokens> {
-  const body = new URLSearchParams({
-    grant_type: 'authorization_code',
-    code,
-    client_id: oauthClientId(),
-    client_secret: oauthClientSecret(),
-  });
-  const response = await fetch(TOKEN_URL, {
-    method: 'POST',
-    body,
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-  });
-
-  if (response.ok) {
-    return handleAccessToken((await response.json()) as OauthTokenResponse);
-  } else {
-    throw await toHttpStatusError(response);
-  }
+export function getAccessTokenFromCode(code: string): Promise<Tokens> {
+  return askForTokens('/signin/code', { code });
 }
 
 interface OauthTokenResponse {
@@ -95,6 +91,6 @@ function handleAccessToken(response: OauthTokenResponse | undefined): Tokens {
 
     return tokens;
   } else {
-    throw new Error(`No data or access token in response: ${JSON.stringify(response)}`);
+    throw new Error('There was no sign-in in the answer. Try again.');
   }
 }

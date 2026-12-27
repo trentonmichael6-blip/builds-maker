@@ -27,13 +27,15 @@ jobs:
       - uses: actions/checkout@v4
       # Scheduled runs don't fill in github.event.repository
       - run: echo "REPO_NAME=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_ENV"
-      - name: Check the Bungie keys are set
+      - name: Check the keys are set
         env:
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           WEB_OAUTH_CLIENT_ID: ${{ secrets.WEB_OAUTH_CLIENT_ID }}
           WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          for name in WEB_API_KEY WEB_OAUTH_CLIENT_ID WEB_OAUTH_CLIENT_SECRET; do
+          for name in WEB_API_KEY WEB_OAUTH_CLIENT_ID WEB_OAUTH_CLIENT_SECRET CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then echo "::error::Add the $name secret in Settings, Secrets and variables, Actions"; exit 1; fi
           done
       - uses: pnpm/action-setup@v4
@@ -64,25 +66,22 @@ jobs:
         run: |
           npm ci
           npm test
-      # Optional. Without the two Cloudflare secrets the site still publishes, with posting turned off.
+      # Sign-in goes through this server, so the site can't be published without it.
       - name: Publish the community server
         id: api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
+          WEB_OAUTH_CLIENT_ID: ${{ secrets.WEB_OAUTH_CLIENT_ID }}
+          WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}
           ADMIN_ID: ${{ vars.ADMIN_ID || '35421148' }}
           SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
           # Optional codes from Google Search Console and Bing Webmaster Tools. See server/SEARCH.md
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::Posting is off. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to turn it on."
-          else
-            node server/deploy.mjs
-          fi
+        run: node server/deploy.mjs
       - name: Build
         env:
           PUBLIC_PATH: /${{ env.REPO_NAME }}/
@@ -93,7 +92,7 @@ jobs:
           SUPPORT_URL: ${{ vars.SUPPORT_URL }}
           WEB_API_KEY: ${{ secrets.WEB_API_KEY }}
           WEB_OAUTH_CLIENT_ID: ${{ secrets.WEB_OAUTH_CLIENT_ID }}
-          WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}
+          # Never give the build the client secret. Everything it gets can end up in the site.
           LIVE: https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
         run: |
           # The daily run only refreshes items. Keep the live version number and build time, so
@@ -116,8 +115,20 @@ jobs:
         run: >-
           node --max-old-space-size=6000 scripts/lite-manifest.mjs --previous
           https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/lite/
+      # Keep this right before the upload, so it sees every file that goes out
+      - name: Check no secret keys are in the site
+        env:
+          WEB_OAUTH_CLIENT_SECRET: ${{ secrets.WEB_OAUTH_CLIENT_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/check-secrets.mjs dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
       - id: deploy
         uses: actions/deploy-pages@v4
+      # If this fails the new version is already live, so fix what it names
+      - name: Check http is turned away
+        run: >-
+          node scripts/check-https.mjs
+          https://${{ github.repository_owner }}.github.io/${{ env.REPO_NAME }}/
+          ${{ steps.api.outputs.url }}

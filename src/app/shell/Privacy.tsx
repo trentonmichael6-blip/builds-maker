@@ -1,4 +1,5 @@
 import MyData from 'app/account/MyData';
+import { kept as savedHere } from 'app/cookies/list';
 import StaticPage from 'app/dim-ui/StaticPage';
 import { usePageTitle } from 'app/utils/hooks';
 import { useEffect } from 'react';
@@ -73,9 +74,13 @@ export default function Privacy() {
 
       <h2>What our server stores</h2>
       <p>
-        You sign in on Bungie.net, so we never see your password. Your browser sends our server your
-        Bungie sign-in once, to ask Bungie.net who you are. The server doesn&apos;t save it. Unless
-        it says something else below, things are kept until you delete them or your account.
+        You sign in on Bungie.net, so we never see your password. Your Bungie sign-in goes through
+        our server when you sign in, when it needs renewing (about once an hour while you use the
+        site), and when we ask Bungie.net who you are. The server passes it on and never saves or
+        logs it.
+      </p>
+      <p>
+        Unless it says something else below, things are kept until you delete them or your account.
       </p>
       <dl>
         {kept.map(([name, about]) => (
@@ -87,18 +92,31 @@ export default function Privacy() {
       </dl>
       <p>
         To stop spam, the server looks at your internet address (IP) when you use some features. It
-        keeps that in memory for about a minute and never saves it.
+        is only used to count requests for about a minute, partly by Cloudflare, and we never save
+        it.
       </p>
 
-      <h2>What stays only in your browser</h2>
-      <ul>
-        <li>Your Bungie sign-in</li>
-        <li>
-          Your gear, loadouts, tags, wishlist, scores, drafts and match log, unless you turn sync on
-        </li>
-        <li>Your settings, tracked goals, wheel spins and the day you first visited</li>
-        <li>A picture you add in the thumbnail maker</li>
-      </ul>
+      <h2 id="browser">Cookies and what is saved in your browser</h2>
+      <p>
+        We don&apos;t set cookies. We use your browser&apos;s own storage for the things below, and
+        the site needs all of them to work the way you asked. They stay in your browser, except your
+        sign-in, which goes through our server as it says above, and what you choose to sync or
+        post.
+      </p>
+      <dl>
+        {savedHere.map(({ what, why }) => (
+          <div key={what}>
+            <dt>{what}</dt>
+            <dd>{why}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        <b>Optional: YouTube&apos;s player.</b> YouTube saves its own data in your browser when its
+        player loads, and may use cookies. It never loads until you press play on a video, or choose
+        to always allow it. We remember that choice for 6 months. You can change it in{' '}
+        <Link to="/cookies">Cookie settings</Link>.
+      </p>
 
       <h2>What other people can see</h2>
       <ul>
@@ -128,7 +146,8 @@ export default function Privacy() {
       <p>Your browser talks to these, so they see your internet address like any website does.</p>
       <ul>
         <li>
-          <b>Bungie.net</b> signs you in and sends your gear, matches and item pictures.
+          <b>Bungie.net</b> signs you in, partly through our server, and sends your gear, matches
+          and item pictures. It may set its own cookies.
         </li>
         <li>
           <b>Cloudflare</b> runs our server and database. It keeps backups of the database for 7
@@ -139,20 +158,14 @@ export default function Privacy() {
           lists come from there too.
         </li>
         <li>
-          <b>YouTube</b> sends the small pictures for videos. Its player only loads after you press
-          play. Then Google&apos;s privacy rules apply.
+          <b>YouTube</b> sends the small pictures for videos. Its player only loads after you say
+          yes. Then Google&apos;s privacy rules apply.
         </li>
         <li>
-          <b>Google Fonts</b> sends the lettering, and <b>Clarity</b> sends the perk notes.
+          <b>Google Fonts</b> sends the lettering, without cookies, and <b>Clarity</b> sends the
+          perk notes.
         </li>
       </ul>
-
-      <h2>Cookies and browser storage</h2>
-      <p>
-        We don&apos;t set cookies. We use your browser&apos;s own storage for the things listed
-        above, and to keep item data so pages load faster. YouTube may store things once you press
-        play.
-      </p>
 
       <h2 id="your-data">Download or delete your data</h2>
       <p>

@@ -14,7 +14,6 @@ export default function Developer(this: never) {
 
   const [apiKey, setApiKey] = useDevParam('apiKey');
   const [clientId, setClientId] = useDevParam('oauthClientId');
-  const [clientSecret, setClientSecret] = useDevParam('oauthClientSecret');
   const [dimApiKey, setDimApiKey] = useDevParam('dimApiKey');
   const [dimAppName, setDimAppName] = useDevParam('dimAppName');
 
@@ -26,14 +25,13 @@ export default function Developer(this: never) {
     warning = 'Bungie.net will not accept the http protocol. Serve over https:// and try again.';
   }
 
-  const prefillLink = `${URL}/developer?apiKey=${apiKey}&oauthClientId=${clientId}&oauthClientSecret=${clientSecret}&dimApiKey=${dimApiKey}&dimAppName=${dimAppName}`;
+  const prefillLink = `${URL}/developer?apiKey=${apiKey}&oauthClientId=${clientId}&dimApiKey=${dimApiKey}&dimAppName=${dimAppName}`;
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    if (apiKey && clientId && clientSecret && dimAppName && dimApiKey) {
+    if (apiKey && clientId && dimAppName && dimApiKey) {
       localStorage.setItem('apiKey', apiKey);
       localStorage.setItem('oauthClientId', clientId);
-      localStorage.setItem('oauthClientSecret', clientSecret);
       localStorage.setItem('dimAppName', dimAppName);
       localStorage.setItem('dimApiKey', dimApiKey);
       localStorage.removeItem('dimApiToken');
@@ -74,7 +72,7 @@ export default function Developer(this: never) {
         To run DIM locally, you need to create and register your own personal app with both the
         Bungie.net and DIM APIs.
       </p>
-      {apiKey && clientId && clientSecret && dimAppName && dimApiKey && (
+      {apiKey && clientId && dimAppName && dimApiKey && (
         <a href={prefillLink}>
           Open this link in another browser to clone these settings to DIM there
         </a>
@@ -128,17 +126,6 @@ export default function Developer(this: never) {
                 size={5}
               />
             </li>
-            <li>
-              Copy the "OAuth client_secret" here:
-              <br />
-              <input
-                name="clientSecret"
-                type="text"
-                value={clientSecret}
-                onChange={onChange(setClientSecret)}
-                size={50}
-              />
-            </li>
           </ol>
 
           <h3>DIM API Key</h3>
@@ -167,13 +154,13 @@ export default function Developer(this: never) {
             <li>
               DIM API key
               <br />
-              <input name="clientSecret" type="dimApiKey" value={dimApiKey} size={36} readOnly />
+              <input name="dimApiKey" type="text" value={dimApiKey} size={36} readOnly />
             </li>
           </ol>
           <button
             type="submit"
             className="dim-button"
-            disabled={!(apiKey && clientId && clientSecret && dimAppName && dimApiKey)}
+            disabled={!(apiKey && clientId && dimAppName && dimApiKey)}
           >
             Save API Keys
           </button>

@@ -53,9 +53,7 @@ const initialState: AccountsState = {
   loadedFromIDB: false,
   needsLogin: !hasValidAuthTokens(),
   needsDeveloper:
-    !BUNGIE_API_KEY ||
-    ($DIM_FLAVOR === 'dev' &&
-      (!localStorage.getItem('oauthClientId') || !localStorage.getItem('oauthClientSecret'))),
+    !BUNGIE_API_KEY || ($DIM_FLAVOR === 'dev' && !localStorage.getItem('oauthClientId')),
 };
 
 export const accounts: Reducer<AccountsState, AccountsAction> = (

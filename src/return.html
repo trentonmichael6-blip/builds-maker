@@ -1,6 +1,11 @@
 <!doctype html>
 <html>
   <head>
+    <!-- Nothing loads over plain http. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'self' https:"
+    />
     <title>Validating Authorization</title>
   </head>
 
@@ -9,8 +14,8 @@
       <div id="loading">Authorizing...</div>
       <div id="error-display" style="display: none">
         <p>
-          Error signing in: <span id="error-message"></span> This might be a problem with Builds Maker,
-          or it might be an issue with Bungie.net or your browser.
+          Error signing in: <span id="error-message"></span> This might be a problem with Builds
+          Maker, or it might be an issue with Bungie.net or your browser.
         </p>
 
         <a href="./">Go back and try again</a>

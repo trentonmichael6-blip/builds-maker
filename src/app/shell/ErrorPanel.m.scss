@@ -36,33 +36,3 @@
   font-size: 12px;
   float: right;
 }
-
-.socials {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-evenly;
-  gap: 16px;
-
-  @include phone-portrait {
-    flex-direction: column;
-  }
-}
-
-.timeline {
-  box-sizing: border-box;
-  flex: 1;
-  position: relative;
-  border: 4px solid rgb(255, 255, 255, 0.3);
-
-  iframe {
-    width: 100%;
-    overflow: auto;
-    height: 400px;
-    background-color: black;
-    border: none;
-
-    @include phone-portrait {
-      height: 300px;
-    }
-  }
-}

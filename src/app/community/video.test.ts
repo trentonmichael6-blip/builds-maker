@@ -16,6 +16,7 @@ test.each([
   '',
   'not a link',
   `https://youtube.com.evil.test/watch?v=${id}`,
+  `http://www.youtube.com/watch?v=${id}`,
   'https://www.youtube.com/@SomeChannel',
   'https://youtu.be/"><script>',
   'https://clips.twitch.tv/Something',

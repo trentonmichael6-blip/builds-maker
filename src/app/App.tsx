@@ -47,6 +47,9 @@ const Debug = lazy(
 const Privacy = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Privacy'),
 );
+const CookieSettings = lazy(
+  () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './cookies/CookieSettings'),
+);
 const Terms = lazy(
   () => import(/* webpackChunkName: "about-whatsnew-privacy-debug" */ './shell/Terms'),
 );
@@ -124,6 +127,14 @@ export default function App() {
                   element={
                     <ErrorBoundary name="privacy" key="privacy">
                       <Privacy />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="cookies"
+                  element={
+                    <ErrorBoundary name="cookies" key="cookies">
+                      <CookieSettings />
                     </ErrorBoundary>
                   }
                 />

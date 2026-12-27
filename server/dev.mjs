@@ -12,6 +12,31 @@ const items = process.env.ITEM_DEFS
 const reports = process.env.REPORTS ? JSON.parse(fs.readFileSync(process.env.REPORTS, 'utf8')) : {};
 const bungie = http
   .createServer((q, r) => {
+    // Sign-in codes and refresh tokens are "a" or "b", like the access tokens they give
+    if (q.url === '/platform/app/oauth/token/') {
+      let sent = '';
+      q.on('data', (d) => (sent += d));
+      q.on('end', () => {
+        const form = new URLSearchParams(sent);
+        const who = form.get('code') ?? form.get('refresh_token');
+        r.setHeader('content-type', 'application/json');
+        r.statusCode = people[who] ? 200 : 400;
+        r.end(
+          JSON.stringify(
+            people[who]
+              ? {
+                  access_token: who,
+                  expires_in: 3600,
+                  refresh_token: who,
+                  refresh_expires_in: 7_776_000,
+                  membership_id: people[who][0],
+                }
+              : { error: 'server_error', error_description: 'AuthorizationCodeInvalid' },
+          ),
+        );
+      });
+      return;
+    }
     const p = people[/Bearer (\w+)/.exec(q.headers.authorization ?? '')?.[1]];
     r.setHeader('content-type', 'application/json');
     const item = /InventoryItemDefinition\/(\d+)\//.exec(q.url)?.[1];
@@ -58,11 +83,14 @@ const mf = new Miniflare({
   port,
   https: true,
   bindings: {
-    WEB_API_KEY: 'x',
+    WEB_API_KEY: process.env.WEB_API_KEY ?? 'x',
+    WEB_OAUTH_CLIENT_ID: process.env.WEB_OAUTH_CLIENT_ID ?? '1',
+    WEB_OAUTH_CLIENT_SECRET: process.env.WEB_OAUTH_CLIENT_SECRET ?? 'x',
     ADMIN_ID: '1',
     SITE_ORIGIN: process.env.SITE_ORIGIN ?? 'https://localhost:8444',
     SITE_URL: `${process.env.SITE_ORIGIN ?? 'https://localhost:8444'}/builds-maker/`,
-    BUNGIE_ORIGIN: `http://127.0.0.1:${port + 1}`,
+    // Set this to https://www.bungie.net, with the three keys above, to sign in for real
+    BUNGIE_ORIGIN: process.env.BUNGIE_ORIGIN ?? `http://127.0.0.1:${port + 1}`,
     YOUTUBE_ORIGIN: `http://127.0.0.1:${port + 1}`,
     ...(process.env.LITE_URL && { LITE_URL: process.env.LITE_URL }),
   },

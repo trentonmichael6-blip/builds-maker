@@ -4,8 +4,6 @@ interface CssExports {
   'errorCode': string;
   'errorPanel': string;
   'links': string;
-  'socials': string;
-  'timeline': string;
 }
 export const cssExports: CssExports;
 export = cssExports;

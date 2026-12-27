@@ -1,8 +1,8 @@
 import { isAllowedLink } from './ClarityDescriptions';
 
-test('isAllowedLink accepts http(s) URLs', () => {
+test('isAllowedLink accepts https URLs', () => {
   expect(isAllowedLink('https://d2foundry.gg/')).toBe(true);
-  expect(isAllowedLink('http://example.com/path?a=b')).toBe(true);
+  expect(isAllowedLink('https://example.com/path?a=b')).toBe(true);
 });
 
 test('isAllowedLink rejects dangerous or malformed schemes', () => {
@@ -10,6 +10,7 @@ test('isAllowedLink rejects dangerous or malformed schemes', () => {
   expect(isAllowedLink('data:text/html,<script>alert(1)</script>')).toBe(false);
   expect(isAllowedLink('vbscript:msgbox(1)')).toBe(false);
   expect(isAllowedLink('file:///etc/passwd')).toBe(false);
+  expect(isAllowedLink('http://example.com/path?a=b')).toBe(false);
   expect(isAllowedLink('not a url')).toBe(false);
   expect(isAllowedLink('')).toBe(false);
 });

@@ -70,7 +70,7 @@ function Record({
   const loreLink =
     !obscured &&
     recordDef.loreHash !== undefined &&
-    `http://www.ishtar-collective.net/entries/${recordDef.loreHash}`;
+    `https://www.ishtar-collective.net/entries/${recordDef.loreHash}`;
 
   const recordShouldGlow = (recordDef.forTitleGilding && acquired) || trackedInDim;
 

@@ -160,11 +160,6 @@ function Slide({
   const store = useSelector(currentStoreSelector);
   const video = youtube(build.video);
   const items = cardItems(defs, build);
-  const [playing, setPlaying] = useState(false);
-  if (playing && !active) {
-    // Coming back shows the picture again
-    setPlaying(false);
-  }
   const art = buildArt(defs, build);
 
   return (
@@ -180,23 +175,8 @@ function Slide({
       )}
       {video && (
         <div className={clsx(styles.video, video.tall && styles.tall)}>
-          {playing ? (
-            <VideoFrame video={video} title={build.title} />
-          ) : (
-            near && (
-              <button
-                type="button"
-                data-sound="none"
-                aria-label={`Play the video for ${build.title}`}
-                onClick={() => setPlaying(true)}
-              >
-                <img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" />
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 3v18l15-9z" />
-                </svg>
-              </button>
-            )
-          )}
+          {/* Coming back to a build shows the picture again */}
+          {near && <VideoFrame key={active ? 'here' : 'away'} video={video} title={build.title} />}
         </div>
       )}
       <div className={styles.info}>

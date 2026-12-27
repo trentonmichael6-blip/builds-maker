@@ -6,6 +6,7 @@
  * Until the week has a video, only the owner sees what they found, so the site doesn't spoil it.
  */
 import { TOP, WEEK, looks, settleDue } from './challenge.js';
+import { onlyHttps } from './https.js';
 import { forget, tell } from './notify.js';
 
 const PAGE = 10;
@@ -174,6 +175,7 @@ async function save(ctx, week) {
   const p = await body();
   const { id } = week.challenge;
   const video = p.video === undefined ? week.video : text(p.video, 200, 'The video link');
+  onlyHttps(video, fail);
   if (video && !isYoutube(video)) {
     fail(400, 'Use a link to one YouTube video, like https://youtu.be/ and its ID.');
   }

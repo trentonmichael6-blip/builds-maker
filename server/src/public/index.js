@@ -50,24 +50,28 @@ const hashOfStyle = async () => {
 export const codeFrom = (v) =>
   /content=["']([\w-]+)["']/.exec(v ?? '')?.[1] ?? /^\s*([\w-]+)\s*$/.exec(v ?? '')?.[1];
 
+const GOOGLE = /^\/google[\da-f]{8,32}\.html$/;
+/** Is this a visit to one of the pages or files below, and not to the API? */
+export const isPage = (method, path) =>
+  (method === 'GET' || method === 'HEAD') &&
+  (FILES.has(path) || GOOGLE.test(path) || PAGES.test(path));
+
 export async function publicPage(req, env) {
   const url = new URL(req.url);
   const path = url.pathname;
-  const isFile = FILES.has(path);
-  const google = /^\/google[\da-f]{8,32}\.html$/.test(path);
-  if (
-    (req.method !== 'GET' && req.method !== 'HEAD') ||
-    (!isFile && !google && !PAGES.test(path))
-  ) {
+  if (!isPage(req.method, path)) {
     return undefined;
   }
+  const google = GOOGLE.test(path);
 
   const googleCode = codeFrom(env.GOOGLE_SITE_VERIFICATION);
   const bingCode = codeFrom(env.BING_SITE_VERIFICATION);
   const site = {
     env,
     // One address for every page, even if someone comes in over http
-    origin: (env.PUBLIC_URL ?? `https://${url.host}`).replace(/\/$/, ''),
+    origin: (env.PUBLIC_URL ?? `https://${url.host}`)
+      .replace(/^http:/i, 'https:')
+      .replace(/\/$/, ''),
     home: env.SITE_URL ?? `${(env.SITE_ORIGIN ?? '').split(',')[0]}/`,
     verify: html`${googleCode && html`<meta name="google-site-verification" content="${googleCode}" />`}${bingCode && html`<meta name="msvalidate.01" content="${bingCode}" />`}`,
   };

@@ -21,9 +21,3 @@ export function bungieApiQuery(path: string, params?: HttpQueryParams): HttpClie
 export function oauthClientId(): string {
   return $DIM_FLAVOR !== 'dev' ? $DIM_WEB_CLIENT_ID : localStorage.getItem('oauthClientId')!;
 }
-
-export function oauthClientSecret(): string {
-  return $DIM_FLAVOR !== 'dev'
-    ? $DIM_WEB_CLIENT_SECRET
-    : localStorage.getItem('oauthClientSecret')!;
-}

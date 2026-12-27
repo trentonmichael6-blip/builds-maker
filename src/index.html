@@ -4,6 +4,11 @@
 
   <head>
     <meta charset="utf-8" />
+    <!-- Nothing loads over plain http. The one exception is the Stream Deck app on your own PC. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' https: wss: data: blob: 'unsafe-inline' 'unsafe-eval' http://localhost:9120 ws://localhost:9120; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self' https:"
+    />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <title>Builds Maker</title>
     <meta

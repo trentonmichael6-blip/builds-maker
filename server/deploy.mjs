@@ -51,6 +51,20 @@ form.set(
         bindings: [
           { type: 'd1', name: 'DB', id: db.uuid },
           { type: 'secret_text', name: 'WEB_API_KEY', text: env.WEB_API_KEY },
+          { type: 'plain_text', name: 'WEB_OAUTH_CLIENT_ID', text: env.WEB_OAUTH_CLIENT_ID.trim() },
+          // Stored encrypted. Nobody can read it back, not even in the Cloudflare dashboard.
+          {
+            type: 'secret_text',
+            name: 'WEB_OAUTH_CLIENT_SECRET',
+            text: env.WEB_OAUTH_CLIENT_SECRET.trim(),
+          },
+          // Sign-ins and refreshes from one address, per minute
+          {
+            type: 'ratelimit',
+            name: 'SIGNIN_LIMIT',
+            namespace_id: '1001',
+            simple: { limit: 30, period: 60 },
+          },
           { type: 'plain_text', name: 'ADMIN_ID', text: env.ADMIN_ID ?? '' },
           { type: 'plain_text', name: 'SITE_ORIGIN', text: env.SITE_ORIGIN.toLowerCase() },
           { type: 'plain_text', name: 'SITE_URL', text: env.SITE_URL },
@@ -68,6 +82,8 @@ const modules = [
   'worker.js',
   'rank.js',
   'account.js',
+  'signin.js',
+  'https.js',
   'sync.js',
   'setups.js',
   'notify.js',
@@ -108,6 +124,32 @@ await cf('turn on the address', 'POST', `/workers/scripts/${NAME}/subdomain`, { 
 
 const url = `https://${NAME}.${sub}.workers.dev`;
 console.log(`Community server: ${url}`);
+
+// Ask it to refresh a made-up sign-in. Bungie turning that down is right. Bungie turning our secret
+// down means nobody could sign in, so stop before the site goes out.
+for (let left = 6; left > 0; left--) {
+  const r = await fetch(`${url}/signin/refresh`, {
+    method: 'POST',
+    headers: { Origin: env.SITE_ORIGIN.toLowerCase(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken: 'made-up' }),
+  }).catch(() => undefined);
+  const said = await r?.json().catch(() => undefined);
+  // A new secret can take a few seconds to reach every copy of the server
+  if (said?.error_description !== undefined) {
+    console.log('Sign-in: Bungie accepts the client secret');
+    break;
+  }
+  if (left > 1) {
+    await new Promise((done) => setTimeout(done, Number(env.WAIT_MS ?? 5000)));
+  } else if (said?.setup) {
+    console.log(
+      "::error::Bungie doesn't accept WEB_OAUTH_CLIENT_SECRET. Copy it again from your app on Bungie.net.",
+    );
+    process.exit(1);
+  } else {
+    console.log("::warning::Couldn't check sign-in. Bungie.net may be down.");
+  }
+}
 if (env.GITHUB_OUTPUT) {
   fs.appendFileSync(env.GITHUB_OUTPUT, `url=${url}\n`);
 }

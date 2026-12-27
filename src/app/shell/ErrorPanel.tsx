@@ -9,24 +9,6 @@ import { AppIcon, helpIcon, mastodonIcon, refreshIcon } from '../shell/icons';
 import * as styles from './ErrorPanel.m.scss';
 import { bungieHelpAccount, bungieHelpLink, troubleshootingLink } from './links';
 
-function Socials() {
-  return (
-    <div className={styles.socials}>
-      {['https://mastodon.social/users/bungiehelp'].map((account) => (
-        <div key={account} className={styles.timeline}>
-          <iframe
-            allowFullScreen
-            sandbox="allow-top-navigation-by-user-activation allow-scripts allow-popups allow-popups-to-escape-sandbox"
-            src={`https://www.mastofeed.com/apiv2/feed?userurl=${encodeURIComponent(
-              account,
-            )}&theme=dark&size=100&header=false&replies=false&boosts=true`}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** The bug form, with the page that broke filled in and the account left out. */
 function bugLink() {
   const base = $PUBLIC_PATH.replace(/\/$/, '');
@@ -106,7 +88,7 @@ export default function ErrorPanel({
         <p>{t('ErrorPanel.ReadTheGuide')}</p>
       ) : (
         <div className={styles.links}>
-          {!ourFault && (
+          {(!ourFault || showSocials) && (
             <ExternalLink href={bungieHelpLink} className="dim-button">
               <AppIcon icon={mastodonIcon} /> {bungieHelpAccount}
             </ExternalLink>
@@ -138,7 +120,6 @@ export default function ErrorPanel({
     <div>
       <div className={styles.errorPanel}>{content}</div>
       {showSocials && <BungieAlerts />}
-      {showSocials && <Socials />}
     </div>
   );
 }

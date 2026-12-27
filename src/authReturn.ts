@@ -57,7 +57,7 @@ async function handleAuthReturn() {
   } catch (error) {
     if (error instanceof TypeError || (error instanceof HttpStatusError && error.status === -1)) {
       setError(
-        'A content blocker is interfering with either Builds Maker or Bungie.net, or you are not connected to the internet.',
+        "Couldn't reach the sign-in server. Check your connection, turn off any content blocker for this site, and try again in a few minutes.",
       );
       return;
     }

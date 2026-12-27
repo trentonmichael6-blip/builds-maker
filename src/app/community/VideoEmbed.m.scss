@@ -1,21 +1,15 @@
 .frame {
-  position: relative;
-  display: block;
   width: 100%;
   margin-top: 18px;
   max-width: 860px;
   aspect-ratio: 16 / 9;
-  padding: 0;
   overflow: hidden;
   background: #000;
-  border: 0;
-  cursor: pointer;
 
-  img,
   iframe {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
     border: 0;
   }
 }
@@ -25,24 +19,88 @@
   aspect-ratio: 9 / 16;
 }
 
+.preview {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
 .play {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  background: #0000004d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 12px 34px;
+  color: #fff;
+  background: rgb(0, 0, 0, 0.45);
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(0, 0, 0, 0.3);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--theme-accent-primary);
+    outline-offset: -3px;
+  }
+
+  &:only-of-type:last-child {
+    padding-bottom: 0;
+  }
 
   svg {
-    width: 76px;
-    height: 76px;
-    padding: 20px;
+    width: 64px;
+    height: 64px;
+    padding: 17px;
     box-sizing: border-box;
     fill: #0b0f14;
     background: var(--theme-accent-primary);
     border-radius: 50%;
   }
+
+  span {
+    padding: 4px 10px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    background: rgb(0, 0, 0, 0.7);
+  }
 }
 
-.frame:hover .play {
-  background: #00000026;
+.always {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+  background: rgb(0, 0, 0, 0.7);
+  transform: translateX(-50%);
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--theme-accent-primary);
+  }
 }

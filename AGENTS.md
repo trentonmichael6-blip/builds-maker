@@ -32,14 +32,18 @@ computer, inventory data, keys or tokens.
   - Recording and viewers: `overlay` (a see-through page for OBS, fed by the test sessions in `matches`),
     `thumbnail`, `versions` (what changed in each version of a build), `ideas` (builds people want the
     owner to play), `beat` (a score to beat, checked with Bungie), `bugs` (bug reports)
-  - Site: `sign-in`, `sync`, `notify`, `owner`, `sounds`
+  - Site: `cookies` (what is saved and what needs a yes), `sign-in`, `sync`, `notify`, `owner`, `sounds`
 - `src/app/shell/`: header, bottom bar, privacy page, and `Destiny.tsx`, which has the signed-in routes.
 - `server/`: the community server, a Cloudflare Worker with a D1 database.
   - `src/worker.js` routes the API. The other files in `src/` each handle one feature.
+  - `src/https.js` moves http pages to https and refuses every other http request.
+  - `src/signin.js` gets and refreshes Bungie sign-ins, because only the server has the client secret.
+    Never store or log a code or token there, not even in an error.
   - `src/public/` makes the plain pages for search engines. See `server/SEARCH.md`.
   - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
 - `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one,
-  and the wheel's list of exotics.
+  and the wheel's list of exotics. `check-secrets.mjs` stops a publish that has a secret key in it.
+  `check-https.mjs` asks the live http:// addresses after a publish.
 - `.github/workflows/deploy.yml`: publishes everything.
 
 ## Test
@@ -62,8 +66,8 @@ cd server && npm ci && npm test
 Then do a release build. It needs these set, and stand-in values are fine for a test:
 
 ```sh
-VERSION=0.0.1 WEB_API_KEY=x WEB_OAUTH_CLIENT_ID=1 WEB_OAUTH_CLIENT_SECRET=x \
-  PUBLIC_PATH=/builds-maker/ PR_BUILD=1 BUILDS_API_URL=https://localhost:8445 pnpm build:release
+VERSION=0.0.1 WEB_API_KEY=x WEB_OAUTH_CLIENT_ID=1 PUBLIC_PATH=/builds-maker/ PR_BUILD=1 \
+  BUILDS_API_URL=https://localhost:8445 pnpm build:release
 ```
 
 `node dev.mjs`, run inside `server/`, starts the community server on port 8445 with a fake Bungie
@@ -89,6 +93,8 @@ use Bungie's live item list, so new items can make one fail without any change h
   publish. Changing a table there does nothing. Add a new table instead.
 - A new file in `server/src/` must be added to the list in `server/deploy.mjs`. Files in
   `server/src/public/` are picked up by themselves.
+- When sign-in fails on our side, answer with 429 or 5xx. The site signs people out on Bungie's own
+  errors and on 401 and 403.
 - The server runs on Cloudflare's free plan: about 10 ms of CPU and 50 outside requests per call. Keep
   batches small.
 - Any change to what we store, where it goes or how long it stays must update the Privacy page
@@ -143,5 +149,31 @@ These come from Bungie's terms, licenses and safety, not from taste:
   while `SUPPORT_URL` is unset.
 - Don't copy code from D2ArmorPicker. Its AGPL license doesn't fit this repo. Ideas are fine.
 - Keys and tokens go in GitHub secrets. Never ask for them in chat.
+- Everything is https only. Links people post must start with https://. Never redirect an http request
+  that signs in, posts or sends private data. Refuse it. Any cookie must be `Secure` (there are none).
+  Local testing on localhost is the only exception.
+- When the site moves to the owner's own domain on Netlify:
+  - Force HTTPS there and check it: `http://` on the domain, with and without `www`, must answer 301 to
+    `https://`.
+  - Redirect the old links permanently, keeping the rest of the address. On GitHub Pages, set the custom
+    domain and keep "Enforce HTTPS" on, so old `github.io` links lead to the new domain. Old
+    `workers.dev` pages should move to their new address too.
+  - Add the new https address to the Bungie app's redirect and origin, and to `SITE_ORIGIN` and `SITE_URL`.
+  - Browser storage doesn't move between domains, so tell people to turn sync on or back up first.
+  - Give the new domain its own Strict-Transport-Security header, starting short again.
+- Cookies and tracking: anything new that tracks people, saves data in the browser or loads from another
+  service goes through `src/app/cookies/` before it ships.
+  - Decide if it is necessary (the site can't do what someone asked without it) or optional, and tell
+    the owner. If unsure, it is optional.
+  - Necessary: add it to `list.ts`, which the Privacy page shows. A test fails if a saved name is
+    missing there.
+  - Optional: add it to `consent.ts` and `CookieSettings.tsx`. It must not load or save anything until
+    `useConsent` says yes, must stop when turned off, and must stay off in recording mode (`show`) and
+    the stream overlay. Nothing may be blocked for people who say no.
+  - YouTube is the only optional thing, so each video asks and there is no banner. With a second one,
+    build a small banner with "Accept", "Reject" and "Choose": Accept and Reject the same size, no
+    pre-ticked boxes, not over the bottom bar.
+- `WEB_OAUTH_CLIENT_SECRET` goes only to the server. Never give it to the site's build or code. Any
+  other secret the workflow gets belongs in the list in `scripts/check-secrets.mjs` too.
 - Don't post, vote or comment as the owner, or change gear in their game, unless they ask for that
   exact thing.

@@ -14,7 +14,7 @@ export default function VideoRow({ videos, count }: { videos: SiteVideo[]; count
       {playing && (
         <div className={styles.player}>
           <div className={clsx(styles.frame, playing.tall && styles.tall)}>
-            <VideoFrame key={playing.id} video={playing} title={playing.title} />
+            <VideoFrame key={playing.id} video={playing} title={playing.title} start />
           </div>
           <div className={styles.buttons}>
             <button type="button" className="dim-button" onClick={() => setPlaying(undefined)}>

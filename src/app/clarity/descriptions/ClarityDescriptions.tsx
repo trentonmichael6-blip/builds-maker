@@ -10,13 +10,12 @@ import { LinesContent, Perk } from './descriptionInterface';
 /**
  * Clarity descriptions come from a community-maintained database we fetch at
  * runtime, so the `link` on a line is untrusted input. Only render it as a real
- * link if it's an http(s) URL - this mirrors the scheme check we already do for
+ * link if it's an https URL - this mirrors the scheme check we already do for
  * community wishlist URLs in validateWishListURLs.
  */
 export function isAllowedLink(link: string): boolean {
   try {
-    const { protocol } = new URL(link);
-    return protocol === 'https:' || protocol === 'http:';
+    return new URL(link).protocol === 'https:';
   } catch {
     return false;
   }

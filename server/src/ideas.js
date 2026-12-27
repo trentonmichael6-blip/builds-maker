@@ -4,6 +4,7 @@
  */
 import { looks } from './challenge.js';
 import { tooMany } from './dimlink.js';
+import { onlyHttps } from './https.js';
 import { forgetIdea, onIdea } from './notify.js';
 import { isYoutube } from './tested.js';
 
@@ -200,6 +201,7 @@ async function change(ctx, idea) {
     fail(400, 'Pick what happens with this idea.');
   }
   const video = p.status === 'filmed' ? text(p.video, 200, 'The video link', true) : '';
+  onlyHttps(video, fail);
   if (video && !isYoutube(video)) {
     fail(400, 'Use a link to one YouTube video, like https://youtu.be/ and its ID.');
   }

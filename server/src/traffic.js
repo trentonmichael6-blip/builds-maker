@@ -5,6 +5,7 @@
  */
 import { waitUntil } from 'cloudflare:workers';
 import { tooMany } from './dimlink.js';
+import { onlyHttps } from './https.js';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -390,7 +391,9 @@ function readLinks(raw, text, fail) {
     const label = text(l?.label, 30, "The link's name", true);
     let url;
     try {
-      url = new URL(text(l.url, 200, 'The link', true));
+      const link = text(l.url, 200, 'The link', true);
+      onlyHttps(link, fail);
+      url = new URL(link);
     } catch (e) {
       if (e.status) {
         throw e;
@@ -438,6 +441,7 @@ export async function videos(ctx, key, sub, m) {
       ]);
       return (await videosOf(ctx, me.id)).out;
     }
+    onlyHttps(url, fail);
     const link = readChannelLink(url);
     if (!link) {
       fail(400, 'Use the link to the channel, like https://youtube.com/@name');
@@ -475,7 +479,9 @@ export async function videos(ctx, key, sub, m) {
 
   if (!key && m === 'POST') {
     const b = await body();
-    const video = readVideoLink(text(b.url, 300, 'The video link', true));
+    const url = text(b.url, 300, 'The video link', true);
+    onlyHttps(url, fail);
+    const video = readVideoLink(url);
     if (!video) {
       fail(400, 'Use a link to a YouTube video, like https://youtu.be/ and the video ID.');
     }
@@ -646,6 +652,7 @@ export async function links(ctx, slug, sub, m, ip = '') {
       fail(400, 'Short links only open pages on this site, like challenge or builds/ and an ID.');
     }
     const link = text(b.video, 300, 'The video link');
+    onlyHttps(link, fail);
     const video = link ? readVideoLink(link) : undefined;
     if (link && !video) {
       fail(400, "That isn't a link to a YouTube video.");

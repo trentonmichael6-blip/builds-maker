@@ -112,7 +112,7 @@ export default function HomeTop({
       {playing && (
         <div className={styles.player}>
           <div className={clsx(styles.frame, playing.video.tall && styles.tall)}>
-            <VideoFrame key={playing.video.id} video={playing.video} title={playing.title} />
+            <VideoFrame key={playing.video.id} video={playing.video} title={playing.title} start />
           </div>
           <div className={styles.buttons}>
             {!latestOn && (

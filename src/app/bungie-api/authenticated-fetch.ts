@@ -169,6 +169,11 @@ function handleRefreshTokenError(error: unknown): Promise<Tokens> {
     }
   }
 
+  // Our server or Bungie is down or busy. The sign-in is still good, so keep it for the next try.
+  if (error.status === 429 || error.status >= 500) {
+    throw error;
+  }
+
   switch (error.status) {
     case -1:
       throw new Error(
