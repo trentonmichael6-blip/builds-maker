@@ -212,7 +212,16 @@ export default (env: Env) => {
           publicPages: {
             test: (module: any, { chunkGraph }: any) =>
               [...chunkGraph.getModuleChunksIterable(module)].some((c: any) =>
-                ['builds', 'scroll', 'setups'].includes(c.name),
+                [
+                  'builds',
+                  'scroll',
+                  'setups',
+                  'wheel',
+                  'challenge',
+                  'tested',
+                  'ideas',
+                  'guns',
+                ].includes(c.name),
               ),
             name: 'public',
             chunks: 'async',
@@ -343,7 +352,7 @@ export default (env: Env) => {
           ],
         },
         {
-          test: /\.(jpg|gif|a?png|eot|ttf|woff(2)?)(\?v=\d+\.\d+\.\d+)?/,
+          test: /\.(jpg|webp|gif|a?png|eot|ttf|woff(2)?)(\?v=\d+\.\d+\.\d+)?/,
           type: 'asset',
           parser: {
             dataUrlCondition: {
