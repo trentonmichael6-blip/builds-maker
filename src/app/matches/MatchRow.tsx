@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- these files share one stylesheet */
 import BungieImage from 'app/dim-ui/BungieImage';
 import { useD2Definitions } from 'app/manifest/selectors';
+import { reportPlayer$ } from 'app/report-player/open';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import * as styles from './Matches.m.scss';
@@ -128,6 +129,13 @@ export default function MatchRow({
             e.target.value !== (note?.note ?? '') && onChange({ note: e.target.value })
           }
         />
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() => reportPlayer$.next({ match: m.id })}
+        >
+          Report in-game player
+        </button>
       </div>
     </article>
   );

@@ -4,8 +4,8 @@
  */
 export const pageDates = {
   privacy: { updated: '2026-12-26', words: 'c92ee8a43306' },
-  terms: { updated: '2026-12-26', words: 'a2656d91f6f6' },
-  faq: { updated: '2026-12-26', words: 'b16060dc43c8' },
+  terms: { updated: '2026-12-26', words: 'c688cefd3a0a' },
+  faq: { updated: '2026-12-26', words: 'fff2357e3b4e' },
 };
 
 export const longDate = (day: string) =>

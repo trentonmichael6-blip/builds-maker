@@ -97,6 +97,7 @@ export function outside() {
   for (const f of [
     ...walk('src/app/shell', /\.tsx?$/),
     ...walk('src/app/clarity', /about\.ts$/),
+    ...walk('src/app/report-player', /links\.ts$/),
     ...walk('src/app/community', /\.tsx?$/),
     ...walk('src/app/guns', /\.tsx?$/),
     ...walk('src/app/login', /\.tsx?$/),

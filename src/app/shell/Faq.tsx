@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the reading pages share one stylesheet */
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import StaticPage from 'app/dim-ui/StaticPage';
+import { reportPlayer$ } from 'app/report-player/open';
 import { usePageTitle } from 'app/utils/hooks';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -122,6 +123,26 @@ const questions: { id: string; ask: string; answer: React.ReactNode }[] = [
         each new Exotic Wheel spin, voting reminders, the top 5 and site updates. It is free, and
         you need a Discord account, not a Bungie one.
       </p>
+    ),
+  },
+  {
+    id: 'report-player',
+    ask: 'How do I report a player in Destiny?',
+    answer: (
+      <>
+        <p>
+          Bungie handles that, not this site. We can&apos;t see those reports or ban anyone in the
+          game.{' '}
+          <button type="button" className={styles.link} onClick={() => reportPlayer$.next({})}>
+            Report in-game player
+          </button>{' '}
+          shows every way to do it.
+        </p>
+        <p>
+          The Report button on builds and comments is something else. That one is for posts on this
+          site. Please don&apos;t call anyone a cheater here, those posts are taken down.
+        </p>
+      </>
     ),
   },
   {

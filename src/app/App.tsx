@@ -17,6 +17,7 @@ import HotkeysCheatSheet from './hotkeys/HotkeysCheatSheet';
 import { t } from './i18next-t';
 import Login from './login/Login';
 import NotificationsContainer from './notifications/NotificationsContainer';
+import ReportPlayer from './report-player/ReportPlayer';
 import BackToTop from './shell/BackToTop';
 import { useNoChrome } from './shell/chrome';
 import DefaultAccount from './shell/DefaultAccount';
@@ -270,6 +271,7 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
         <WatchBar />
+        <ReportPlayer />
         <Footer />
         <BackToTop />
         <NotificationsContainer />

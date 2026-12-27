@@ -8,6 +8,7 @@
  */
 import { waitUntil } from 'cloudflare:workers';
 import { forgetTraces, myData } from './account.js';
+import { accuses } from './accuse.js';
 import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
 import {
   RESERVED,
@@ -1142,7 +1143,13 @@ async function handle(req, env) {
         ['setup', 'setups'],
         ['idea', 'ideas'],
       ]).get(r.kind) ?? 'builds';
-    const target = await q(`SELECT id FROM ${table} WHERE id = ?`, String(r.target)).first();
+    const words = { builds: "title || ' ' || body", ideas: "title || ' ' || text", setups: 'body' }[
+      table
+    ];
+    const target = await q(
+      `SELECT id, ${words ?? 'text'} AS words FROM ${table} WHERE id = ?`,
+      String(r.target),
+    ).first();
     if (!target) {
       throw new Fail(404, 'That is already gone.');
     }
@@ -1162,15 +1169,17 @@ async function handle(req, env) {
       target.id,
       now - NEW,
     ).first();
+    // Calling someone a cheater comes down at the first report. The owner can put it back.
+    const hide = n.known >= HIDE_AT || accuses(target.words);
     await q(
       `UPDATE ${table} SET reports = ?, hidden = CASE WHEN ? >= ${HIDE_AT} THEN 1 ELSE hidden END WHERE id = ?`,
       n.n,
-      n.known,
+      hide ? HIDE_AT : 0,
       target.id,
     ).run();
     const hideBuild = (c, build) => [...forgetBuild(c, build), ...forgetPreviews(c, build)];
     const forgetIt = { comments: forgetComment, builds: hideBuild, ideas: forgetIdea }[table];
-    if (n.known >= HIDE_AT && forgetIt) {
+    if (hide && forgetIt) {
       await db.batch(forgetIt(ctx, target.id));
       if (table === 'builds') {
         await placeAgain(ctx, await weeksOf(ctx, { build: target.id }));

@@ -10,6 +10,7 @@ import { useHotkeys } from 'app/hotkeys/useHotkey';
 import { t } from 'app/i18next-t';
 import { useStartLink } from 'app/learn/hidden';
 import Bell from 'app/notify/Bell';
+import { reportPlayer$ } from 'app/report-player/open';
 import { accountRoute } from 'app/routes';
 import { SearchFilterRef } from 'app/search/SearchBar';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
@@ -178,6 +179,16 @@ export default function Header() {
           Report a bug
         </NavLink>
       )}
+      <button
+        type="button"
+        className={clsx(styles.menuItem, styles.menuButton)}
+        onClick={() => {
+          setDropdownOpen(false);
+          reportPlayer$.next({});
+        }}
+      >
+        Report in-game player
+      </button>
       <NavLink to="/terms" className={navLinkClassName}>
         Terms
       </NavLink>

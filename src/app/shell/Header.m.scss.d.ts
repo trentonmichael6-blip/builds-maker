@@ -15,6 +15,7 @@ interface CssExports {
   'logo': string;
   'logoLink': string;
   'menu': string;
+  'menuButton': string;
   'menuItem': string;
   'pr': string;
   'pwaPrompt': string;

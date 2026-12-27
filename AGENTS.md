@@ -153,6 +153,9 @@ Site:
   `words.ts` has the one-line meanings. "Beginner friendly" (`server/src/beginner.js`) is asked for by the
   author, blocked for raid, dungeon and rare gear, and needs the owner's yes. "Free to play" only shows when
   nothing in the build needs an expansion. Never make example builds: no build means "coming soon".
+- Reporting someone in the game is Bungie's job. `src/app/report-player` only links there, and all its addresses
+  are in `bungie-links.ts`. Never send a report, save who it was about, or show a list, count or "cheater" label.
+  A post that calls a named person a cheater is hidden at its first report (`server/src/accuse.js`).
 - One way to YouTube per page: `HomeTop` on Builds and Today, `WatchButton` under a page's own video, else
   `WatchBar` at the end. Never on pages where people write a post, and no pop-ups.
 - The owner's name and channel come from the database, never from the code.

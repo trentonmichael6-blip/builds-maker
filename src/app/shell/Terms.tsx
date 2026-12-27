@@ -66,6 +66,10 @@ export default function Terms() {
         <li>share anyone&apos;s private information</li>
         <li>spam, or use bots or extra accounts to change votes</li>
         <li>promote cheats, hacks or account selling</li>
+        <li>
+          call someone a cheater, by name or in a way people can tell who it is. Report them to
+          Bungie instead
+        </li>
         <li>attack, overload or break into the site</li>
       </ul>
 

@@ -1,0 +1,90 @@
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
+.dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 20px);
+  padding: 0;
+  overflow-y: auto;
+  color: var(--theme-text);
+  background: #111820;
+  border: 1px solid #46535f;
+
+  &::backdrop {
+    background: #000a;
+  }
+}
+
+.inside {
+  padding: 18px 20px;
+  font-size: 15px;
+  line-height: 1.5;
+
+  h2,
+  h3 {
+    margin: 0;
+    font-family: $head;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  h2 {
+    padding-right: 80px;
+    font-size: 25px;
+  }
+
+  h3 {
+    font-size: 19px;
+  }
+
+  p {
+    margin: 8px 0;
+  }
+
+  ol {
+    margin: 6px 0 10px;
+    padding-left: 22px;
+  }
+
+  section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #ffffff1f;
+  }
+
+  :global(.dim-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+}
+
+.note {
+  padding: 10px 12px;
+  background: #0b0f14;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--theme-text);
+  cursor: pointer;
+  background: #1e2730;
+  border: 0;
+}

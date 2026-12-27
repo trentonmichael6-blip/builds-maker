@@ -4,6 +4,7 @@ interface CssExports {
   'answer': string;
   'date': string;
   'legal': string;
+  'link': string;
 }
 export const cssExports: CssExports;
 export = cssExports;
