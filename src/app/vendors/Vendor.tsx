@@ -20,11 +20,17 @@ export function VendorIcon({ src }: { src: string }) {
  */
 export default function Vendor({
   vendor,
+  reason,
+  open,
   ownedItemHashes,
   currencyLookups,
   characterId,
 }: {
   vendor: D2Vendor;
+  /** Why this one is worth a visit */
+  reason?: string;
+  /** Starts open. Once someone opens or closes it, that is kept. */
+  open: boolean;
   ownedItemHashes?: Set<number>;
   currencyLookups: {
     [itemHash: number]: number;
@@ -63,10 +69,24 @@ export default function Vendor({
                 <RichDestinyText text={vendor.def.displayProperties.name} />
               </div>
               <VendorLocation>{placeString}</VendorLocation>
+              {reason && <span className={styles.reason}>{reason}</span>}
             </div>
           </>
         }
-        extra={refreshTime && <Countdown endTime={refreshTime} className={styles.countdown} />}
+        extra={
+          refreshTime && (
+            <span className={styles.countdown}>
+              {refreshTime.getTime() > Date.now() ? (
+                <>
+                  New stock in <Countdown endTime={refreshTime} />
+                </>
+              ) : (
+                'New stock. Refresh to see it.'
+              )}
+            </span>
+          )
+        }
+        defaultCollapsed={!open}
         sectionId={`d2vendor-${vendor.def.hash}`}
         // hi! this sectionId formatting matters for dispatching vendor detail api requests.
         // please modify carefully and see how it's used in vendorsNeedingComponents in loadAllVendors

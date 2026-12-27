@@ -5,6 +5,7 @@ interface CssExports {
   'glow': string;
   'icon': string;
   'location': string;
+  'reason': string;
   'title': string;
   'titleDetails': string;
 }

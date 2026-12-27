@@ -60,7 +60,7 @@ export const vendorGroupsForCharacterSelector = currySelector(
   ),
 );
 
-const subVendorsForCharacterSelector = currySelector(
+export const subVendorsForCharacterSelector = currySelector(
   createSelector(
     createItemContextSelector,
     vendorsByCharacterSelector,

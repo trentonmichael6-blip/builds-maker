@@ -1015,7 +1015,7 @@
     "Amount": "Amount:"
   },
   "MovePopup": {
-    "Acquired": "This item is unlocked in collections.",
+    "Acquired": "You had this before. It is in your Collections.",
     "AcquiredMod": "This mod is unlocked in collections.",
     "AddToLoadout": "Loadout",
     "AddToLoadoutTitle": "Add this to a loadout",
@@ -1049,7 +1049,7 @@
     "MissingSockets": "Perk and mod details are unavailable while Bungie is updating their services. It will return when they are done, usually in a few hours.",
     "Notes": "Notes:",
     "OverviewTab": "Overview",
-    "Owned": "This item is in your inventory.",
+    "Owned": "You own this.",
     "OwnedMod": "This mod is in your modifications inventory.",
     "PullItem": "Pull from {{bucket}} to {{store}}",
     "PullPostmaster": "Pull from Postmaster",
@@ -1532,10 +1532,10 @@
   },
   "Vendors": {
     "Collections": "Collections",
-    "Engram": "Rank",
-    "FilterToUnacquired": "Only show uncollected items",
-    "HideSilverItems": "Hide Silver items",
-    "NoItems": "This Vendor is currently not offering any items.",
+    "Engram": "Your rank",
+    "FilterToUnacquired": "Only what I don't have",
+    "HideSilverItems": "Hide things that cost Silver",
+    "NoItems": "Nothing for sale right now.",
     "Vendors": "Vendors",
     "RefreshTime": "Inventory refreshes in:"
   },

@@ -13,6 +13,7 @@ import {
   DestinyVendorItemDefinition,
   DestinyVendorItemState,
   DestinyVendorSaleItemComponent,
+  VendorItemStatus,
 } from 'bungie-api-ts/destiny2';
 import { BucketHashes } from 'data/d2/generated-enums';
 import { DimItem } from '../inventory/item-types';
@@ -44,6 +45,8 @@ export interface VendorItem {
   /** Indicates that the vendor API marks this item as locked, which is used for time-gated upgrades */
   readonly locked: boolean;
   readonly canBeSold: boolean;
+  /** You could get it once you have the money and an empty slot */
+  readonly inReach: boolean;
   readonly displayCategoryIndex?: number;
   readonly originalCategoryIndex?: number;
   readonly costs: DestinyItemQuantity[];
@@ -114,6 +117,9 @@ function makeVendorItem(
     ),
     locked: Boolean((saleItem?.augments || 0) & DestinyVendorItemState.Locked),
     canBeSold: !saleItem || saleItem.failureIndexes.length === 0,
+    inReach:
+      !saleItem ||
+      !(saleItem.saleStatus & ~(VendorItemStatus.NoInventorySpace | VendorItemStatus.NoFunds)),
     displayCategoryIndex: vendorItemDef?.displayCategoryIndex,
     originalCategoryIndex: vendorItemDef?.originalCategoryIndex,
     costs: saleItem?.costs || [],

@@ -1,11 +1,69 @@
-@use '../variables' as *;
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
+.page {
+  max-width: 1240px;
+  padding: 24px clamp(12px, 2.5vw, 28px) !important;
+  font-size: max(15px, var(--text));
+  line-height: 1.5;
+
+  h1 {
+    margin: 0;
+    font: 700 36px/1.1 $head;
+  }
+
+  h2 {
+    margin: 0 0 10px;
+    font: 700 22px/1.2 $head;
+  }
+
+  section {
+    margin-top: 26px;
+  }
+
+  // Vendors, one under the other
+  section > div + div {
+    margin-top: 8px;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+
+  // The characters beside each other, not a list
+  > div {
+    flex-flow: row wrap;
+  }
+}
 
 .buttons {
-  composes: flexColumn from '../dim-ui/common.m.scss';
-  margin: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-top: 14px;
+}
 
-  @include phone-portrait {
-    padding: 0 10px;
-  }
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: center;
+  margin: 14px 0 0;
+  color: var(--theme-text-secondary);
+}
+
+.own,
+.had {
+  padding: 4px;
+  font-size: 11px !important;
+  color: #fff;
+  background: #3a8f55;
+  border-radius: 50%;
+}
+
+.had {
+  background: #3c94ff;
 }

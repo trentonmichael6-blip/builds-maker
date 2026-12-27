@@ -2,6 +2,11 @@
 // Please do not change this file!
 interface CssExports {
   'buttons': string;
+  'had': string;
+  'head': string;
+  'key': string;
+  'own': string;
+  'page': string;
 }
 export const cssExports: CssExports;
 export = cssExports;

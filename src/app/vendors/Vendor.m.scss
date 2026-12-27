@@ -6,11 +6,11 @@
 }
 
 .location {
-  text-transform: none;
-  letter-spacing: normal;
+  font-family: 'Open Sans', sans-serif;
+  font-weight: 400;
   font-size: var(--text);
   flex: 1;
-  opacity: 0.6;
+  color: var(--theme-text-secondary);
   text-align: left;
 }
 
@@ -22,11 +22,24 @@
   }
 }
 
+.reason {
+  flex-basis: 100%;
+  font-weight: 400;
+  font-family: 'Open Sans', sans-serif;
+  font-size: var(--text);
+  line-height: 1.4;
+  color: var(--theme-accent-primary);
+}
+
 .countdown {
   font-size: var(--text);
   text-align: right;
   margin-left: 8px;
-  white-space: nowrap;
+  color: var(--theme-text-secondary);
+
+  @include desktop {
+    white-space: nowrap;
+  }
 }
 
 .titleDetails {
