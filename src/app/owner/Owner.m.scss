@@ -42,7 +42,7 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
     display: inline-flex;
     align-items: center;
     min-height: 40px;
-    padding: 6px 12px;
+    padding: 6px 14px;
     font-size: 14px;
   }
 }
@@ -109,6 +109,13 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
 .what {
   flex: 1 1 280px;
   overflow-wrap: anywhere;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
 }
 
 .actions {

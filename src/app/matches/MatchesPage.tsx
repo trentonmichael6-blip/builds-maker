@@ -4,6 +4,7 @@ import { communityOnline, getBuild, useDrafts } from 'app/community/client';
 import { Build } from 'app/community/types';
 import FileUpload from 'app/dim-ui/FileUpload';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Waiting } from 'app/dim-ui/State';
 import Form from 'app/forms/Form';
 import { t } from 'app/i18next-t';
 import { sortedStoresSelector } from 'app/inventory/selectors';
@@ -359,13 +360,17 @@ export default function MatchesPage({ account }: { account: DestinyAccount }) {
           </button>
         )}
         {!shown.length && (
-          <p>
-            {busy
-              ? 'Loading matches…'
-              : error
-                ? 'No saved matches to show.'
-                : 'No matches here yet. Play one, then check again.'}
-          </p>
+          <>
+            {busy ? (
+              <Waiting>Loading matches</Waiting>
+            ) : (
+              <Empty>
+                {error
+                  ? 'No saved matches to show.'
+                  : 'No matches here yet. Play one, then check again.'}
+              </Empty>
+            )}
+          </>
         )}
         <div className={styles.matches}>
           {shown.slice(0, rows).map((m, i) => (

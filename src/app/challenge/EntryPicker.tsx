@@ -2,6 +2,7 @@
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, listBuilds } from 'app/community/client';
 import { Build } from 'app/community/types';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import { errorMessage } from 'app/utils/errors';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
@@ -74,10 +75,10 @@ export default function EntryPicker({
         One build per person. Votes it already has don&apos;t count, so everyone starts at zero.
         {current && ' Swapping starts you at zero again.'}
       </p>
-      {error && <p className={styles.notice}>{error}</p>}
-      {!sorted && !error && <p>Loading your builds…</p>}
+      {error && <Problem>{error}</Problem>}
+      {!sorted && !error && <Waiting>Loading your builds</Waiting>}
       {sorted && !sorted.some(able) && (
-        <p>None of your posted builds has {name} in its main loadout yet.</p>
+        <Empty>None of the builds you posted uses {name} yet. Post one that does.</Empty>
       )}
       <ul className={styles.choices}>
         {sorted?.filter(able).map((b) => (

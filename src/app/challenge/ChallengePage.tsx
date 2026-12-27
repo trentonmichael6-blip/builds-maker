@@ -3,6 +3,7 @@ import { DestinyAccount } from 'app/accounts/destiny-account';
 import { complain } from 'app/community/VoteBox';
 import { communityOnline, useSession } from 'app/community/client';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Problem } from 'app/dim-ui/State';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { t } from 'app/i18next-t';
 import { usePageReady } from 'app/sign-in/page-ready';
@@ -95,7 +96,7 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
   return (
     <div className={clsx('dim-page', styles.page)}>
       {dialog}
-      {error && <p className={styles.notice}>{error}</p>}
+      {error && <Problem onRetry={load}>{error}</Problem>}
       {info && !c && (
         <>
           <h1>Weekly Challenge</h1>
@@ -157,10 +158,6 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
             <p className={styles.notice}>Your entry was taken out of this challenge: {mine.why}</p>
           )}
           <Needs challenge={c} />
-          <p>
-            <Link to="../wheel">Spin the Exotic Wheel</Link>{' '}
-            <span className={styles.dim}>for a random exotic to build around.</span>
-          </p>
           {c.rules && <p className={styles.rules}>{c.rules}</p>}
           <details className={styles.how}>
             <summary>How the top 5 is picked</summary>
@@ -182,7 +179,7 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
           <section>
             <h2>{c.entries.length ? plural(c.entries.length, 'entry', 'entries') : 'Entries'}</h2>
             {c.entries.length === 0 ? (
-              <p>No entries yet. The first one is open.</p>
+              <Empty>Nobody has entered yet. Be the first.</Empty>
             ) : (
               <>
                 {c.entries.length === 1 && (
@@ -195,10 +192,11 @@ export default function ChallengePage({ account }: { account?: DestinyAccount })
                   entries={c.entries}
                   mine={mine?.build}
                   admin={admin}
+                  open={!over}
                   onChange={changed}
                 />
                 <p className={styles.dim}>
-                  Open a build to vote for it. You can vote for as many as you like.
+                  Tap a build to see it. You can vote for as many as you like.
                 </p>
               </>
             )}

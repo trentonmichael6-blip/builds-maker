@@ -2,6 +2,7 @@ import { currentAccountSelector } from 'app/accounts/selectors';
 import { communityOnline, eraseSync } from 'app/community/client';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { showNotification } from 'app/notifications/notifications';
+import { placeOf } from 'app/shell/menu';
 import { refresh$ } from 'app/shell/refresh-events';
 import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { RootState } from 'app/store/types';
@@ -10,8 +11,12 @@ import { useEventBusListener } from 'app/utils/hooks';
 import { onLocalSettingChange } from 'app/utils/local-setting';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useLocation } from 'react-router';
 import * as styles from './Sync.m.scss';
 import { syncNow, turnOffSync, turnOnSync, useSyncStatus } from './sync';
+
+/** Pages with something on them that sync would save */
+const worthIt = ['/loadouts', '/wishlist', '/matches', '/tiers'];
 
 /** Keeps this browser in step with the saved copy, and offers to turn sync on once. */
 export default function Sync() {
@@ -20,6 +25,7 @@ export default function Sync() {
   const account = useSelector(currentAccountSelector);
   const profiles = useSelector((s: RootState) => s.dimApi.profiles);
   const timer = useRef(0);
+  const place = placeOf(useLocation().pathname);
   const on = communityOnline && Boolean(status.on) && Boolean(account);
 
   const soon = useCallback(
@@ -67,7 +73,12 @@ export default function Sync() {
     }, [on, soon]),
   );
 
-  if (!communityOnline || account?.destinyVersion !== 2 || status.on !== undefined) {
+  if (
+    !communityOnline ||
+    account?.destinyVersion !== 2 ||
+    status.on !== undefined ||
+    !worthIt.includes(place)
+  ) {
     return null;
   }
   return (

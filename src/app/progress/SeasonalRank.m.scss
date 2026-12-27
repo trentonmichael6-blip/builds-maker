@@ -99,7 +99,7 @@
 .seassonTitle {
   font-size: 14px;
   color: var(--theme-text);
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 @include phone-portrait {

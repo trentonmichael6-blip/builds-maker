@@ -10,12 +10,15 @@ import { Source, readDimLink } from './source';
 /** Choose the gear: a saved loadout, or a DIM link. */
 export default function PickSource({
   loadouts,
+  wearing,
   source,
   editing,
   onPick,
   children,
 }: {
   loadouts: Loadout[];
+  /** What their character has on, so a first build doesn't need a saved loadout */
+  wearing?: () => Loadout;
   source?: Source;
   /** Already has gear, so picking is optional */
   editing: boolean;
@@ -47,11 +50,15 @@ export default function PickSource({
     <>
       <div className={styles.formRow}>
         <label>
-          <span>Loadout</span>
+          <span>Gear</span>
           <select
             name="loadout"
             value={loadouts.some((l) => l.id === saved) ? saved : ''}
             onChange={(e) => {
+              if (e.target.value === 'wearing' && wearing) {
+                onPick(wearing(), 'finder');
+                return;
+              }
               const l = loadouts.find((x) => x.id === e.target.value);
               if (l) {
                 onPick(l, 'saved');
@@ -60,11 +67,12 @@ export default function PickSource({
           >
             <option value="">
               {source && source.from !== 'saved'
-                ? `${source.name || 'Unsaved loadout'} (${source.from === 'dim' ? 'from a DIM link' : 'not saved'})`
+                ? `${source.name || 'The gear you picked'}${source.from === 'dim' ? ' (from a DIM link)' : ''}`
                 : editing
                   ? 'Keep the one it has'
-                  : 'Pick a loadout'}
+                  : 'Pick your gear'}
             </option>
+            {wearing && <option value="wearing">What I&apos;m wearing now</option>}
             {loadouts.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
@@ -116,8 +124,8 @@ export default function PickSource({
       )}
       {!loadouts.length && !source && !editing && (
         <p className={styles.dim}>
-          You don&apos;t have any saved loadouts yet. <Link to="../loadouts">Make one</Link>, or
-          paste a link above.
+          You don&apos;t have any saved loadouts yet. Use what you&apos;re wearing, paste a link, or{' '}
+          <Link to="../loadouts">make a loadout</Link>.
         </p>
       )}
     </>

@@ -2,6 +2,7 @@
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import ItemCard from 'app/community/ItemCard';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { allItemsSelector } from 'app/inventory/selectors';
@@ -129,7 +130,7 @@ export default function WishlistPage({ account }: { account: DestinyAccount }) {
           ))}
         </div>
       )}
-      {query.trim().length > 2 && !results.length && <p>Nothing by that name.</p>}
+      {query.trim().length > 2 && !results.length && <Empty>Nothing by that name.</Empty>}
       {groups.map(([how, list]) => (
         <section key={how}>
           <h2>{how}</h2>

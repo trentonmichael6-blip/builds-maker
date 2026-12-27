@@ -3,6 +3,7 @@
 interface CssExports {
   'active': string;
   'bar': string;
+  'more': string;
   'tab': string;
 }
 export const cssExports: CssExports;

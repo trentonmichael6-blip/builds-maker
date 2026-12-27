@@ -21,7 +21,6 @@ import StreamDeckButton from 'app/stream-deck/StreamDeckButton/StreamDeckButton'
 import { streamDeckEnabledSelector } from 'app/stream-deck/selectors';
 import Sync from 'app/sync/Sync';
 import { isiOSBrowser } from 'app/utils/browsers';
-import { compact } from 'app/utils/collections';
 import { useSetCSSVarToHeight } from 'app/utils/hooks';
 import { infoLog } from 'app/utils/log';
 import clsx from 'clsx';
@@ -41,8 +40,9 @@ import PostmasterWarningBanner from './PostmasterWarningBanner';
 import RefreshButton from './RefreshButton';
 import { setSearchQuery } from './actions';
 import { installPrompt$ } from './app-install';
-import { AppIcon, faExternalLinkAlt, menuIcon, searchIcon, settingsIcon } from './icons';
+import { AppIcon, searchIcon, settingsIcon } from './icons';
 import { ourDiscord } from './links';
+import { MenuPage, families, gearPages, mainPages, placeOf, setups, useHas } from './menu';
 import { useIsPhonePortrait } from './selectors';
 
 const logoStyles = {
@@ -53,9 +53,11 @@ const logoStyles = {
   test: undefined,
 } as const;
 
+/** From the edge the button is on: under it on a computer, beside it on a phone */
 const menuAnimateVariants: Variants = {
-  open: { x: 0 },
-  collapsed: { x: -250 },
+  open: { opacity: 1, x: 0, y: 0 },
+  collapsed: (phone: boolean) =>
+    phone ? { opacity: 1, x: 260, y: 0 } : { opacity: 0, x: 0, y: -8 },
 };
 const menuAnimateTransition: Transition<number> = { type: 'spring', duration: 0.3, bounce: 0 };
 
@@ -68,7 +70,7 @@ export default function Header() {
   const needsLogin = useSelector((state: RootState) => state.accounts.needsLogin);
   const session = useSession();
 
-  // Hamburger menu
+  // Everything that is not in the main menu
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownToggler = useRef<HTMLButtonElement>(null);
   const toggleDropdown = useCallback((e: React.MouseEvent | KeyboardEvent) => {
@@ -153,71 +155,35 @@ export default function Header() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [showStart] = useStartLink();
+  const has = useHas();
   const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
     clsx(styles.menuItem, { [styles.active]: isActive });
 
-  // Generic links about DIM
-  const dimLinks = (
-    <>
-      <NavLink to="/search" className={navLinkClassName}>
-        Search the site
-      </NavLink>
-      <NavLink to="/faq" className={navLinkClassName}>
-        FAQ
-      </NavLink>
-      <NavLink to="/contact" className={navLinkClassName}>
-        Contact
-      </NavLink>
-      <ExternalLink href={ourDiscord} className={styles.menuItem}>
-        Join the Discord
-      </ExternalLink>
-      <NavLink to="/about" className={navLinkClassName}>
-        {t('Header.About')}
-      </NavLink>
-      {communityOnline && (
-        <NavLink to="/bug" state={{ from: pathname }} className={navLinkClassName}>
-          Report a bug
-        </NavLink>
-      )}
-      <button
-        type="button"
-        className={clsx(styles.menuItem, styles.menuButton)}
-        onClick={() => {
-          setDropdownOpen(false);
-          reportPlayer$.next({});
-        }}
-      >
-        Report in-game player
-      </button>
-      <NavLink to="/terms" className={navLinkClassName}>
-        Terms
-      </NavLink>
-      <NavLink to="/privacy" className={navLinkClassName}>
-        Privacy
-      </NavLink>
-      <NavLink to="/cookies" className={navLinkClassName}>
-        Cookie settings
-      </NavLink>
-      {$SUPPORT_URL && (
-        <NavLink to="/support" className={navLinkClassName}>
-          Support the site
-        </NavLink>
-      )}
-      {isStandalone && (
-        <a className={styles.menuItem} onClick={() => window.location.reload()}>
-          {t('Header.ReloadApp')}
-        </a>
-      )}
-    </>
+  const d2 = account?.destinyVersion === 2 && !needsLogin;
+  const base = d2 ? accountRoute(account) : '';
+  const onMain = mainPages.filter((l) => l.to !== '/start' || showStart);
+  /** The tab row takes care of the rest of a family, so its menu link stays lit on all of them */
+  const place = placeOf(pathname);
+  const family = families.find((f) => f.some((l) => l.to === place))?.[0].to;
+  const pageLink = (l: MenuPage) => (
+    <NavLink
+      key={l.to}
+      to={base + l.to}
+      className={({ isActive }) =>
+        clsx(styles.menuItem, { [styles.active]: isActive || l.to === family })
+      }
+    >
+      {l.text}
+    </NavLink>
   );
+  // On a phone the bar at the bottom has the main pages and this button
+  const bottomBar = isPhonePortrait && (needsLogin || d2);
 
   let links: {
     to: string;
     text: string;
     badge?: React.ReactNode;
   }[] = [];
-  // The Destiny 2 menu, in groups
-  let groups: { title: string; links: { to: string; text: string }[] }[] = [];
   if (account?.destinyVersion === 1) {
     const path = accountRoute(account);
     links = [
@@ -229,79 +195,6 @@ export default function Header() {
       { to: `${path}/activities`, text: t('Activities.Activities') },
     ];
   }
-
-  if (account?.destinyVersion === 2) {
-    const path = accountRoute(account);
-    const link = (route: string, text: string) => ({ to: `${path}/${route}`, text });
-    groups = [
-      {
-        title: 'Play',
-        links: compact([
-          showStart && link('start', 'New to Destiny?'),
-          link('today', 'Today'),
-          link('goals', 'Goals'),
-          link('inventory', t('Header.Inventory')),
-          link('drops', 'New Drops'),
-          link('vendors', t('Vendors.Vendors')),
-          link('progress', t('Progress.Progress')),
-          link('records', t('Records.Title')),
-          isPhonePortrait && link('item-feed', t('ItemFeed.Description')),
-        ]),
-      },
-      {
-        title: 'Build',
-        links: [
-          link('builds', 'Builds'),
-          link('scroll', 'Scroll Builds'),
-          link('guns', 'Guns'),
-          link('challenge', 'Weekly Challenge'),
-          link('wheel', 'Exotic Wheel'),
-          link('tested', 'Tested Builds'),
-          link('ideas', 'Build Ideas'),
-          link('finder', 'Build Finder'),
-          link('loadouts', t('Loadouts.Loadouts')),
-          link('armor', 'Armor Picker'),
-          link('organizer', t('Organizer.Organizer')),
-        ],
-      },
-      {
-        title: 'Track',
-        links: compact([
-          link('wishlist', 'Wishlist'),
-          link('matches', 'Match Log'),
-          link('tiers', 'Tier List'),
-          link('setups', 'Setups'),
-          communityOnline && link('badges', 'Titles and Badges'),
-          communityOnline && link('notifications', 'Notifications'),
-          session?.user.admin && link('owner', 'Owner Page'),
-        ]),
-      },
-    ];
-  }
-  if (needsLogin) {
-    groups = [
-      {
-        title: 'Look around',
-        links: [
-          ...(showStart ? [{ to: '/start', text: 'New to Destiny?' }] : []),
-          { to: '/builds', text: 'Builds' },
-          { to: '/guns', text: 'Guns' },
-          { to: '/scroll', text: 'Scroll Builds' },
-          { to: '/challenge', text: 'Weekly Challenge' },
-          { to: '/wheel', text: 'Exotic Wheel' },
-          { to: '/tested', text: 'Tested Builds' },
-          { to: '/ideas', text: 'Build Ideas' },
-          { to: '/setups', text: 'Setups' },
-          { to: '/badges', text: 'Titles and Badges' },
-        ],
-      },
-    ];
-  }
-  const quickRoutes = ['/today', '/goals', '/inventory', '/builds', '/finder', '/loadouts'];
-  const quickLinks = groups
-    .flatMap((g) => g.links)
-    .filter((l) => needsLogin || quickRoutes.some((r) => l.to.endsWith(r)))
-    .concat(needsLogin || !groups.length ? [] : [{ to: '/search', text: 'Search' }]);
 
   const linkNodes = links.map((link) => (
     <NavLink className={navLinkClassName} key={link.to} to={link.to}>
@@ -374,72 +267,6 @@ export default function Header() {
     <PressTipRoot value={headerRef}>
       <header data-chrome className={styles.container} ref={headerRef}>
         <div className={styles.header}>
-          <button
-            type="button"
-            className={clsx(styles.menuItem, styles.menu)}
-            ref={dropdownToggler}
-            onClick={toggleDropdown}
-            aria-haspopup="menu"
-            aria-label={t('Header.Menu')}
-            aria-expanded={dropdownOpen}
-          >
-            <AppIcon icon={menuIcon} />
-            <MenuBadge />
-          </button>
-          <AnimatePresence>
-            {dropdownOpen && (
-              <motion.div
-                key="dropdown"
-                className={styles.dropdown}
-                role="menu"
-                initial="collapsed"
-                animate="open"
-                exit="collapsed"
-                variants={menuAnimateVariants}
-                transition={menuAnimateTransition}
-              >
-                <ClickOutside
-                  ref={dropdownRef}
-                  extraRef={dropdownToggler}
-                  onClickOutside={hideDropdown}
-                >
-                  {destinyLinks}
-                  {groups.map((g) => (
-                    <div key={g.title} role="group" aria-label={g.title} className={styles.group}>
-                      <span className={styles.groupTitle}>{g.title}</span>
-                      {g.links.map((l) => (
-                        <NavLink className={navLinkClassName} key={l.to} to={l.to}>
-                          {l.text}
-                        </NavLink>
-                      ))}
-                    </div>
-                  ))}
-                  <hr />
-                  <NavLink className={navLinkClassName} to="/settings">
-                    {t('Settings.Settings')}
-                  </NavLink>
-                  {!isPhonePortrait && (
-                    <a className={styles.menuItem} onClick={showKeyboardHelp}>
-                      {t('Header.KeyboardShortcuts')}
-                    </a>
-                  )}
-                  {installable ? (
-                    <a className={styles.menuItem} onClick={installDim}>
-                      {t('Header.InstallDIM')}
-                    </a>
-                  ) : offerRelaunch ? (
-                    <a className={styles.menuItem} onClick={reLaunchDim}>
-                      {t('Header.LaunchDIMAlone')}{' '}
-                      <AppIcon icon={faExternalLinkAlt} className={styles.launchSeparateIcon} />
-                    </a>
-                  ) : null}
-                  {dimLinks}
-                  <hr />
-                  <MenuAccounts closeDropdown={hideDropdown} />
-                </ClickOutside>
-              </motion.div>
-            )}
-          </AnimatePresence>
           <Link
             to="/"
             aria-label="Builds Maker home"
@@ -453,15 +280,132 @@ export default function Header() {
             />
             <span className={styles.wordmark}>Builds Maker</span>
           </Link>
-          {quickLinks.length > 0 && (
-            <nav className={styles.headerLinks} aria-label="Quick links">
-              {quickLinks.map((l) => (
-                <NavLink className={navLinkClassName} key={l.to} to={l.to}>
-                  {l.text}
-                </NavLink>
-              ))}
+          {account?.destinyVersion !== 1 && (
+            <nav className={styles.headerLinks} aria-label="Main menu">
+              {onMain.map(pageLink)}
             </nav>
           )}
+          <div className={styles.moreSpot}>
+            {!bottomBar && (
+              <button
+                type="button"
+                className={clsx(styles.menuItem, styles.menu)}
+                ref={dropdownToggler}
+                onClick={toggleDropdown}
+                aria-haspopup="menu"
+                aria-expanded={dropdownOpen}
+              >
+                More
+                <MenuBadge />
+              </button>
+            )}
+            <AnimatePresence>
+              {dropdownOpen && (
+                <motion.div
+                  key="dropdown"
+                  className={clsx(styles.dropdown, isPhonePortrait && styles.fromRight)}
+                  role="menu"
+                  initial="collapsed"
+                  animate="open"
+                  exit="collapsed"
+                  custom={isPhonePortrait}
+                  variants={menuAnimateVariants}
+                  transition={menuAnimateTransition}
+                >
+                  <ClickOutside
+                    ref={dropdownRef}
+                    extraRef={dropdownToggler}
+                    onClickOutside={hideDropdown}
+                  >
+                    {destinyLinks}
+                    {account?.destinyVersion !== 1 && (
+                      <div className={styles.mainHere}>
+                        {onMain
+                          // The bar at the bottom already has these
+                          .filter((l) => !bottomBar || l.to === '/start')
+                          .map(pageLink)}
+                      </div>
+                    )}
+                    {d2 && gearPages.map(pageLink)}
+                    {d2 && session && (
+                      <NavLink
+                        to={`${base}/creators/${session.user.id}`}
+                        className={navLinkClassName}
+                      >
+                        My Page
+                      </NavLink>
+                    )}
+                    {communityOnline && pageLink({ to: '/badges', text: 'Titles and Badges' })}
+                    {has?.setups && pageLink(setups)}
+                    {d2 && session?.user.admin && pageLink({ to: '/owner', text: 'Owner Page' })}
+                    <hr />
+                    <NavLink to="/search" className={navLinkClassName}>
+                      Search
+                    </NavLink>
+                    <NavLink className={navLinkClassName} to="/settings">
+                      {t('Settings.Settings')}
+                    </NavLink>
+                    <NavLink to="/faq" className={navLinkClassName}>
+                      Help
+                    </NavLink>
+                    <ExternalLink href={ourDiscord} className={styles.menuItem}>
+                      Join the Discord
+                    </ExternalLink>
+                    <button
+                      type="button"
+                      className={clsx(styles.menuItem, styles.menuButton)}
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        reportPlayer$.next({});
+                      }}
+                    >
+                      Report a player
+                    </button>
+                    {installable ? (
+                      <a className={styles.menuItem} onClick={installDim}>
+                        {t('Header.InstallDIM')}
+                      </a>
+                    ) : null}
+                    {isStandalone && (
+                      <a className={styles.menuItem} onClick={() => window.location.reload()}>
+                        {t('Header.ReloadApp')}
+                      </a>
+                    )}
+                    {/* For the few who look for them, so they don't push the rest off the screen */}
+                    <div className={styles.small}>
+                      {communityOnline && (
+                        <Link to="/bug" state={{ from: pathname }}>
+                          Report a bug
+                        </Link>
+                      )}
+                      <Link to="/contact">Contact</Link>
+                      <Link to="/about">{t('Header.About')}</Link>
+                      <Link to="/terms">Terms</Link>
+                      <Link to="/privacy">Privacy</Link>
+                      <Link to="/cookies">Cookie settings</Link>
+                      {$SUPPORT_URL && <Link to="/support">Support the site</Link>}
+                      {!isPhonePortrait && (
+                        <button type="button" onClick={showKeyboardHelp}>
+                          {t('Header.KeyboardShortcuts')}
+                        </button>
+                      )}
+                      {offerRelaunch && (
+                        <button type="button" onClick={reLaunchDim}>
+                          {t('Header.LaunchDIMAlone')}
+                        </button>
+                      )}
+                    </div>
+                    {!needsLogin && (
+                      <>
+                        <hr />
+                        <MenuAccounts closeDropdown={hideDropdown} />
+                      </>
+                    )}
+                  </ClickOutside>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           <div className={styles.headerRight}>
             {account && !isPhonePortrait && (
               <span className={styles.searchLink}>
@@ -517,8 +461,8 @@ export default function Header() {
           </Sheet>
         )}
       </header>
-      {isPhonePortrait && (needsLogin || account?.destinyVersion === 2) && (
-        <BottomBar path={needsLogin ? undefined : accountRoute(account!)} />
+      {bottomBar && (
+        <BottomBar path={base} more={dropdownToggler} open={dropdownOpen} onMore={toggleDropdown} />
       )}
     </PressTipRoot>
   );

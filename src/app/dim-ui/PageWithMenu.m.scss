@@ -13,8 +13,10 @@
   }
 
   h2 {
-    text-transform: uppercase;
-    letter-spacing: 2px;
+    text-transform: none;
+    font-family: 'Archivo Narrow', Archivo, sans-serif;
+    font-weight: 700;
+    letter-spacing: 0;
 
     @include phone-portrait {
       margin-left: var(--inventory-column-padding);
@@ -94,8 +96,8 @@
   margin-bottom: 4px;
   padding-bottom: 1px;
   margin-top: 20px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   border-bottom: 0.5px solid #666;
 }
 
@@ -128,7 +130,7 @@
   > span:not(:global(.app-icon)) {
     flex: 1;
     display: block;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    text-transform: none;
+    letter-spacing: 0;
   }
 }

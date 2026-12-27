@@ -667,7 +667,12 @@ export default function Destiny() {
                 </ErrorBoundary>
               }
             />
-            <Route index element={<Navigate to="inventory" replace />} />
+            <Route
+              index
+              element={
+                <Navigate to={account.destinyVersion === 2 ? 'builds' : 'inventory'} replace />
+              }
+            />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>

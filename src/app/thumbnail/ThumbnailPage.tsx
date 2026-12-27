@@ -3,6 +3,7 @@ import { DestinyAccount } from 'app/accounts/destiny-account';
 import { communityOnline, getBuild, useDrafts } from 'app/community/client';
 import { buildArt, buildColor } from 'app/community/look';
 import { Build } from 'app/community/types';
+import { Waiting } from 'app/dim-ui/State';
 import { Piece, partsOf } from 'app/share-card/card';
 import { itemsIn, usePageReady } from 'app/sign-in/page-ready';
 import { errorMessage } from 'app/utils/errors';
@@ -56,7 +57,7 @@ export default function ThumbnailPage(_props: { account?: DestinyAccount }) {
     return (
       <div className={clsx('dim-page', styles.page)}>
         <h1>{gone ? error || "That build isn't here anymore." : 'Make a thumbnail'}</h1>
-        {gone ? <Link to="../builds">Back to builds</Link> : <p>Loading the build</p>}
+        {gone ? <Link to="../builds">All builds</Link> : <Waiting>Loading the build</Waiting>}
       </div>
     );
   }

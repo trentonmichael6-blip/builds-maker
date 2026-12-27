@@ -15,7 +15,7 @@ export const pages = [
   page('/builds', 'Builds', 'Builds people posted, with votes', 'top popular community loadouts'),
   page(
     '/start',
-    'New to Destiny?',
+    'New to Destiny',
     '3 questions, then an easy build and what to do first',
     'beginner new player light starter guide help first week checklist',
   ),
@@ -35,7 +35,7 @@ export const pages = [
     'sensitivity dpi fov specs',
   ),
   page('/inventory', 'Inventory', 'Your gear. Needs a sign-in.', 'vault items characters'),
-  page('/loadouts', 'Loadouts', 'Your saved loadouts. Needs a sign-in.', 'equip dim'),
+  page('/loadouts', 'My Loadouts', 'Your saved loadouts. Needs a sign-in.', 'equip dim'),
   page('/finder', 'Build Finder', 'Builds from what you own. Needs a sign-in.', 'generate'),
   page(
     '/armor',

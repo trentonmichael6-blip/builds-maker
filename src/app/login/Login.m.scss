@@ -19,6 +19,8 @@
 
   h1 {
     margin: 0;
+    font-size: 36px;
+    line-height: 1.1;
     text-align: center;
 
     @include destiny-header;

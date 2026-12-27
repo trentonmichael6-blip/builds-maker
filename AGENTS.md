@@ -38,6 +38,10 @@ computer, inventory data, keys or tokens.
     `thumbnail`, `versions` (what changed in each version of a build), `ideas` (builds people want the
     owner to play), `beat` (a score to beat, checked with Bungie), `bugs` (bug reports)
   - Site: `forms` (every form uses it), `site-search`, `cookies` (what is saved and what needs a yes), `sign-in`, `sync`, `notify`, `owner`, `sounds`
+- `src/app/shell/menu.ts`: every menu comes from here. The main menu stays at Builds, Exotic Wheel, Guns, My
+  Loadouts, New to Destiny and More. A new page joins a family there, which gives it a tab under the header
+  (`Tabs.tsx`), and not a menu link of its own. `needs` keeps a page out of the menus until `/hub` says it has
+  something on it.
 - `src/app/shell/`: header, bottom bar, privacy page, and `Destiny.tsx`, which has the signed-in routes.
 - `server/`: the community server, a Cloudflare Worker with a D1 database.
   - `src/worker.js` routes the API. The other files in `src/` each handle one feature.
@@ -115,6 +119,10 @@ use Bungie's live item list, so new items can make one fail without any change h
 - Forms use `Form` and `Send` from `src/app/forms`, never a bare `<form>`. Give each box a `name`, so
   the server can say which one is wrong (`fail(400, words, 'name')`). Keep the send button pressable.
   Use `useKept` for longer words people type.
+- Loading, empty and "didn't work" all use `Waiting`, `Empty` and `Problem` from `app/dim-ui/State`. Say what is
+  missing in plain words, and give `Problem` an `onRetry`.
+- Page titles are 36px and section titles 22px, both in Archivo Narrow. Buttons are 40px tall with 14px text. Each
+  page has one filled button at most in its first screen.
 - Ask "are you sure" only when something can't be undone. Otherwise do it and call `showUndo`.
 - A new page that needs a sign-in goes in the list in `src/app/sign-in/PublicPages.tsx`, or signed-out
   people get the 404 page. A page worth finding also goes in `src/app/site-search/pages.ts`.

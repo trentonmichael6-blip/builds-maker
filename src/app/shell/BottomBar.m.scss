@@ -35,6 +35,15 @@
   }
 }
 
+.more {
+  position: relative;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
 .active {
   color: var(--theme-accent-primary);
 }

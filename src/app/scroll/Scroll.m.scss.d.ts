@@ -9,6 +9,7 @@ interface CssExports {
   'feed': string;
   'info': string;
   'items': string;
+  'name': string;
   'slide': string;
   'small': string;
   'tall': string;

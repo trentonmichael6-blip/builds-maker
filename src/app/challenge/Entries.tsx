@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the challenge pages share one stylesheet */
 import { classNames } from 'app/community/BuildsPage';
 import { complain } from 'app/community/VoteBox';
+import { voteBuild } from 'app/community/client';
 import Form, { Send } from 'app/forms/Form';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -15,15 +16,42 @@ export default function Entries({
   entries,
   mine,
   admin,
+  open,
   onChange,
 }: {
   id: string;
   entries: Entry[];
   mine?: string;
   admin: boolean;
+  /** Still taking votes */
+  open: boolean;
   onChange: () => Promise<void>;
 }) {
   const [why, setWhy] = useState<{ user: string; text: string }>();
+  const [busy, setBusy] = useState(false);
+  const vote = async (e: Entry, v: { v?: number; fun?: boolean }) => {
+    setBusy(true);
+    try {
+      await voteBuild(e.build.id, v);
+      await onChange();
+    } catch (err) {
+      complain(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const voteButton = (label: string, on: boolean, run: () => void) => (
+    <button
+      type="button"
+      data-sound="vote"
+      disabled={busy}
+      aria-pressed={on}
+      className={clsx('dim-button', { selected: on })}
+      onClick={run}
+    >
+      {label}
+    </button>
+  );
   const out = async (user: string, on: boolean, text: string) => {
     try {
       await takeOut(id, user, on, text);
@@ -54,6 +82,12 @@ export default function Entries({
               {e.out && `, taken out: ${e.why}`}
             </span>
           </Link>
+          {open && mine !== e.build.id && !e.out && !e.hidden && (
+            <span className={styles.row} role="group" aria-label={`Vote on ${e.build.title}`}>
+              {voteButton('Upvote', e.myVote === 1, () => vote(e, { v: e.myVote === 1 ? 0 : 1 }))}
+              {voteButton('Fun', Boolean(e.myFun), () => vote(e, { fun: !e.myFun }))}
+            </span>
+          )}
           <span className={styles.points}>{points(e)}</span>
           {admin && mostlyNew(e) && (
             <span className={styles.warn}>

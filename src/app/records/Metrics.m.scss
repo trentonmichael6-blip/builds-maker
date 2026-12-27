@@ -22,7 +22,7 @@
   composes: flexRow from '../dim-ui/common.m.scss';
   color: var(--theme-text);
   font-size: 16px;
-  text-transform: uppercase;
+  text-transform: none;
   align-items: center;
 
   img {

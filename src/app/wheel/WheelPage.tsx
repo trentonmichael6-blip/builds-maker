@@ -1,9 +1,11 @@
 /* eslint css-modules/no-unused-class: off -- the wheel's parts share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
+import Highlights from 'app/challenge/Highlights';
 import { ChallengeInfo, getChallenge } from 'app/challenge/client';
 import { communityOnline, useSession } from 'app/community/client';
 import { bungieNetPath } from 'app/dim-ui/BungieImage';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Problem } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { allItemsSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
@@ -233,19 +235,15 @@ export default function WheelPage({ account }: { account?: DestinyAccount }) {
     <div className={clsx('dim-page', styles.page)}>
       <header className={styles.head}>
         <h1>Exotic Wheel</h1>
-        <p>Every exotic in the game. The pick is random and made before the wheel moves.</p>
+        <p>Spin for a random exotic, then build around it.</p>
       </header>
+      <Highlights only="week" />
 
       {failed ? (
-        <div className={styles.notice}>
-          <p>
-            The list of exotics isn&apos;t here yet. That happens for a few minutes after the site
-            updates.
-          </p>
-          <button type="button" className="dim-button" onClick={load}>
-            Try again
-          </button>
-        </div>
+        <Problem onRetry={load}>
+          The list of exotics isn&apos;t here yet. That happens for a few minutes after the site
+          updates.
+        </Problem>
       ) : (
         <>
           <div

@@ -8,8 +8,13 @@ import { Hub, getHub } from './client';
 import { countdown } from './rules';
 import { useNow } from './useNow';
 
-/** The slim strip on the Builds page. Shows nothing when nothing is on. */
-export default function Highlights() {
+/** The slim strip on the Builds page and the wheel. Shows nothing when nothing is on. */
+export default function Highlights({
+  only,
+}: {
+  /** Leaves out the featured builds */
+  only?: 'week';
+}) {
   const [hub, setHub] = useState<Hub>();
   const now = useNow();
   useEffect(() => {
@@ -20,7 +25,7 @@ export default function Highlights() {
   }, []);
   const c = hub?.challenge;
   const running = c && c.ends > now;
-  if (!hub || (!running && !hub.featured.length && !hub.last)) {
+  if (!hub || (!running && (only || !hub.featured.length) && !hub.last)) {
     return null;
   }
   return (
@@ -28,10 +33,11 @@ export default function Highlights() {
       {running && (
         <Link to="../challenge" className={styles.banner}>
           <span className={styles.bannerText}>
-            <b>{c.title}</b>
+            <b>This week: {c.title}</b>
             <span>
-              Build with {c.items.map((i) => i.name).join(' and ')}.{' '}
-              {c.entries ? `${c.entries} ${c.entries === 1 ? 'entry' : 'entries'} so far.` : ''}
+              {c.entries
+                ? `Vote on ${c.entries === 1 ? 'the first build' : `${c.entries} builds`}, or enter yours.`
+                : `Be the first to enter a build with ${c.items.map((i) => i.name).join(' and ')}.`}
             </span>
           </span>
           <span className={styles.left}>Ends in {countdown(c.ends - now)}</span>
@@ -48,7 +54,7 @@ export default function Highlights() {
           </span>
         </Link>
       )}
-      {hub.featured.length > 0 && (
+      {!only && hub.featured.length > 0 && (
         <p className={styles.featured}>
           <span>Featured</span>
           {hub.featured.map((f) => (

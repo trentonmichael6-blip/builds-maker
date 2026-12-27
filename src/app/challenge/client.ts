@@ -39,6 +39,9 @@ export interface Entry {
   look?: Look;
   /** Points from accounts made after the challenge started. Only the owner gets this. */
   newPoints?: number;
+  /** Your own votes, while it runs */
+  myVote?: number;
+  myFun?: boolean;
 }
 export interface PastChallenge extends Challenge {
   entries: number;
@@ -59,8 +62,16 @@ export interface ChallengeInfo {
   planned?: Challenge[];
   past: PastChallenge[];
 }
+/** Which pages have something to show. The rest stay out of the menus. */
+export interface Has {
+  challenge: boolean;
+  tested: boolean;
+  ideas: boolean;
+  setups: boolean;
+}
 export interface Hub {
   now: number;
+  has?: Has;
   challenge: (Challenge & { entries: number }) | null;
   featured: { id: string; title: string; name: string }[];
   /** The top 5 that just came out, until its video is up */

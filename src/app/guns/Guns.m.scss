@@ -30,7 +30,7 @@ $line: #46535f;
 
   h2 {
     margin-bottom: 10px;
-    font-size: 24px;
+    font-size: 22px;
   }
 
   h3 {
@@ -277,6 +277,10 @@ $line: #46535f;
   flex-wrap: wrap;
   gap: 6px 28px;
 
+  @media (max-width: 700px) {
+    grid-column: 1 / -1;
+  }
+
   > span {
     display: inline-flex;
     gap: 10px;
@@ -285,10 +289,6 @@ $line: #46535f;
 
   b {
     font: 700 19px/1.15 $head;
-  }
-
-  @media (max-width: 700px) {
-    grid-column: 1 / -1;
   }
 }
 

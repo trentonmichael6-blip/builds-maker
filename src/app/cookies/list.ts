@@ -86,14 +86,8 @@ export const kept: Kept[] = [
   },
   {
     what: 'What you’ve already seen',
-    why: 'The day you first visited, the last layout of the home page, and notices you’ve read or hid, so they don’t repeat.',
-    keys: [
-      'bm-first-day',
-      'bm-home-top',
-      'bm-hide-start',
-      'warned-no-sync',
-      'dim-changelog-viewed-version',
-    ],
+    why: 'The last layout of the home page, and notices you’ve read or hid, so they don’t repeat.',
+    keys: ['bm-home-top', 'bm-hide-start', 'warned-no-sync', 'dim-changelog-viewed-version'],
   },
   {
     what: 'That you run this site',

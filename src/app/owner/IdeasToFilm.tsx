@@ -1,4 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- the owner page's parts share one stylesheet */
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import Answer from 'app/ideas/Answer';
 import { Idea, getIdeas } from 'app/ideas/client';
 import { errorMessage } from 'app/utils/errors';
@@ -28,9 +29,9 @@ export default function IdeasToFilm() {
   return (
     <section>
       <h2>Ideas to film</h2>
-      {error && <p className={styles.error}>{error}</p>}
-      {!ideas && !error && <p>Loading…</p>}
-      {ideas?.length === 0 && <p>No open ideas. People can post them on the ideas page.</p>}
+      {error && <Problem onRetry={load}>{error}</Problem>}
+      {!ideas && !error && <Waiting>Loading ideas</Waiting>}
+      {ideas?.length === 0 && <Empty>No open ideas yet.</Empty>}
       <ul className={styles.list}>
         {ideas?.map((i) => (
           <li key={i.id}>

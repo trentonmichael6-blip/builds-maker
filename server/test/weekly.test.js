@@ -332,6 +332,24 @@ const results = async (id) => (await ok('GET', `/challenge/${id}`)).entries;
 /** Move the running challenge so it ended a moment ago. */
 const finish = (id) => run('UPDATE challenges SET ends = ? WHERE id = ?', Date.now() - 1, id);
 
+test('empty pages stay out of the menus, and your own votes come back', async () => {
+  await wipe();
+  const has = async () => (await ok('GET', '/hub')).has;
+  assert.deepEqual(await has(), { challenge: false, tested: false, ideas: false, setups: false });
+  const { id } = await ok('POST', '/challenge', rules(), 1);
+  assert.equal((await has()).challenge, true);
+  const b = await post(2);
+  assert.equal((await call('POST', `/challenge/${id}/enter`, { build: b }, 2)).status, 200);
+  await ok('POST', `/builds/${b}/vote`, { v: 1, fun: true }, 3);
+  const seen = async (who) => {
+    const [e] = (await ok('GET', '/challenge', undefined, who)).current.entries;
+    return [e.up, e.fun, e.myVote, e.myFun];
+  };
+  assert.deepEqual(await seen(3), [1, 1, 1, true]);
+  assert.deepEqual(await seen(4), [1, 1, 0, false]);
+  assert.deepEqual(await seen(), [1, 1, 0, false]);
+});
+
 test('planning a challenge', async () => {
   await wipe();
   assert.deepEqual((await ok('GET', '/challenge')).current, null);

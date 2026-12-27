@@ -4,16 +4,18 @@ import { featureBuild, forgetHub } from 'app/challenge/client';
 import { complain } from 'app/community/VoteBox';
 import { ensureSession, listBuilds, setCreator, useSession } from 'app/community/client';
 import { Build } from 'app/community/types';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import useConfirm from 'app/dim-ui/useConfirm';
 import OwnerBeginner from 'app/learn/OwnerBeginner';
 import { ago } from 'app/notify/words';
+import { useHas, waitingPages } from 'app/shell/menu';
 import VideosAndLinks from 'app/traffic/VideosAndLinks';
 import WhatWorks from 'app/traffic/WhatWorks';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import BugList from './BugList';
 import Discord from './Discord';
 import IdeasToFilm from './IdeasToFilm';
@@ -29,6 +31,14 @@ const countNames: [keyof Overview['counts'], string, (keyof Overview['counts'])?
 ];
 const kindNames = { builds: 'Build', comments: 'Comment', setups: 'Setup', ideas: 'Idea' };
 
+const tabNames = {
+  look: 'Needs a look',
+  numbers: 'Numbers',
+  content: 'Videos and content',
+  people: 'People',
+};
+type Tab = keyof typeof tabNames;
+
 /** Reports for the same thing belong together. */
 const queue = (reports: Report[]) =>
   [...Map.groupBy(reports, (r) => r.target).values()].toSorted(
@@ -39,6 +49,10 @@ const queue = (reports: Report[]) =>
 export default function OwnerPage() {
   usePageTitle('Owner Page');
   const session = useSession();
+  const has = useHas();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab') ?? '';
+  const tab = asked in tabNames ? (asked as Tab) : 'look';
   const admin = Boolean(session?.user.admin);
   const [overview, setOverview] = useState<Overview>();
   const [reports, setReports] = useState<Report[]>([]);
@@ -138,14 +152,49 @@ export default function OwnerPage() {
     <div className={clsx('dim-page', styles.page)}>
       {dialog}
       <h1>Owner Page</h1>
-      {error && <p className={styles.error}>{error}</p>}
-      <WhatWorks />
-      <OwnerBeginner />
-      <OwnerBadges />
-      <VideosAndLinks me={session!.user.id} />
-      <IdeasToFilm />
-      {!overview && !error && <p>Loading…</p>}
-      {overview && (
+      <div className={styles.tabs} role="group" aria-label="Part of the page">
+        {(Object.keys(tabNames) as Tab[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={k === tab}
+            className={clsx('dim-button', { selected: k === tab })}
+            onClick={() => setParams(k === 'look' ? {} : { tab: k }, { replace: true })}
+          >
+            {tabNames[k]}
+            {k === 'look' && items.length > 0 && ` (${items.length})`}
+          </button>
+        ))}
+      </div>
+      {error && <Problem onRetry={load}>{error}</Problem>}
+      {tab === 'numbers' && <WhatWorks />}
+      {tab === 'content' && (
+        <>
+          <VideosAndLinks me={session!.user.id} />
+          <IdeasToFilm />
+          <OwnerBeginner />
+          <OwnerBadges />
+          <section>
+            <h2>Pages out of the menu</h2>
+            <p className={styles.dim}>
+              These have nothing on them yet. Each one joins the menu by itself once it does. You
+              can still open them here.
+            </p>
+            <div className={styles.actions}>
+              {waitingPages
+                .filter((p) => !has?.[p.needs!])
+                .map((p) => (
+                  <Link key={p.to} className="dim-button" to={`..${p.to}`}>
+                    {p.text}
+                  </Link>
+                ))}
+            </div>
+          </section>
+          <Discord />
+        </>
+      )}
+      {!overview && !error && tab !== 'numbers' && <Waiting>Loading</Waiting>}
+      {overview && tab === 'look' && (
         <>
           <dl className={styles.counts}>
             {countNames.map(([key, name, fresh]) => (
@@ -158,7 +207,7 @@ export default function OwnerPage() {
           </dl>
           <section>
             <h2>Reports{items.length > 0 && ` (${items.length})`}</h2>
-            {!items.length && <p>Nothing is reported.</p>}
+            {!items.length && <Empty>Nothing is reported.</Empty>}
             <ul className={styles.list}>
               {items.map((group) => {
                 const [r] = group;
@@ -203,10 +252,9 @@ export default function OwnerPage() {
             </ul>
           </section>
           <BugList />
-          <Discord />
           <section>
             <h2>Newest builds</h2>
-            {!builds.length && <p>No builds yet.</p>}
+            {!builds.length && <Empty>No builds yet.</Empty>}
             <ul className={styles.list}>
               {builds.map((b) => (
                 <li key={b.id}>
@@ -234,7 +282,7 @@ export default function OwnerPage() {
           </section>
           <section>
             <h2>Newest comments</h2>
-            {!overview.comments.length && <p>No comments yet.</p>}
+            {!overview.comments.length && <Empty>No comments yet.</Empty>}
             <ul className={styles.list}>
               {overview.comments.map((c) => (
                 <li key={c.id}>
@@ -252,10 +300,14 @@ export default function OwnerPage() {
               ))}
             </ul>
           </section>
+        </>
+      )}
+      {overview && tab === 'people' && (
+        <>
           <section>
             <h2>Creators</h2>
             <p className={styles.dim}>Creators can add videos and fill in their own page.</p>
-            {!overview.creators.length && <p>You are the only one so far.</p>}
+            {!overview.creators.length && <Empty>You are the only one so far.</Empty>}
             <ul className={styles.list}>
               {overview.creators.map((p) => (
                 <li key={p.id}>

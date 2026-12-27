@@ -21,7 +21,6 @@ interface CssExports {
   'primary': string;
   'questions': string;
   'row': string;
-  'startLink': string;
   'tick': string;
   'ticks': string;
   'toggle': string;

@@ -1,3 +1,5 @@
+$head: 'Archivo Narrow', Archivo, sans-serif;
+
 .legal {
   max-width: 760px;
   line-height: 1.6;
@@ -10,14 +12,15 @@
   }
 
   h1 {
-    font-size: 34px;
-    font-weight: 700;
+    margin: 0;
+    font: 700 36px/1.1 $head;
+    text-transform: none;
+    letter-spacing: 0;
   }
 
   h2 {
     margin: 32px 0 8px;
-    font-size: 21px;
-    font-weight: 700;
+    font: 700 22px/1.2 $head;
     text-transform: none;
     letter-spacing: 0;
   }
@@ -30,6 +33,14 @@
   a {
     color: var(--theme-accent-primary);
     text-decoration: underline;
+  }
+
+  :global(.dim-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 14px;
   }
 
   dl {

@@ -5,12 +5,11 @@ import Highlights from 'app/challenge/Highlights';
 import { Marks } from 'app/challenge/Marks';
 import BungieImage from 'app/dim-ui/BungieImage';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { allItemsSelector } from 'app/inventory/selectors';
-import StartLink from 'app/learn/StartLink';
 import { shortStats } from 'app/results/stats';
-import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import HomeTop from 'app/traffic/HomeTop';
@@ -18,14 +17,13 @@ import { getHome } from 'app/traffic/client';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useSearchParams } from 'react-router';
 import * as styles from './Community.m.scss';
 import OwnMeter from './OwnMeter';
 import VoteBox from './VoteBox';
 import { communityOnline, listBuilds, signedOut, useDrafts, useSession } from './client';
-import { isFirstVisit, notFirstAnymore } from './first-visit';
 import { buildArt, buildColor, owned } from './look';
 import { cardItems } from './share-loadout';
 import { Build, Mode, Sort, Votes, modes } from './types';
@@ -33,11 +31,11 @@ import { youtube } from './video';
 
 export const classNames = ['Titan', 'Hunter', 'Warlock', 'Any class'];
 const sorts: { key: Sort; name: string }[] = [
-  { key: 'popular', name: 'Popular' },
-  { key: 'best', name: 'Best' },
-  { key: 'fun', name: 'Most fun' },
-  { key: 'results', name: 'Winning' },
-  { key: 'new', name: 'New' },
+  { key: 'popular', name: 'Popular first' },
+  { key: 'best', name: 'Most upvotes first' },
+  { key: 'fun', name: 'Most fun first' },
+  { key: 'results', name: 'Most wins first' },
+  { key: 'new', name: 'Newest first' },
 ];
 
 const plainList = {
@@ -51,12 +49,12 @@ const plainList = {
 const isPlain = (l: { [K in keyof typeof plainList]: unknown }) =>
   (Object.keys(plainList) as (keyof typeof plainList)[]).every((k) => l[k] === plainList[k]);
 
-/** Someone new gets a few builds to begin with, then a button for the rest */
+/** The home page starts with a few builds, then a button for the rest */
 const firstFew = 6;
-/** How long someone new waits for the video before the builds take its place */
+/** How long the home page waits for the video before the builds take its place */
 const waitForVideo = 1200;
 
-// Someone new is waiting on these two, so ask while the rest of the site is still starting
+// The home page needs these two, so ask while the rest of the site is still starting
 let early: ReturnType<typeof listBuilds> | undefined;
 if (communityOnline && signedOut() && /^(?:builds\/?)?$/.test(pathAfter($PUBLIC_PATH))) {
   if (!window.location.search) {
@@ -87,8 +85,10 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ builds: Build[]; more: boolean }>();
   const [error, setError] = useState('');
-  const [newHere] = useState(() => !account && isFirstVisit());
-  const first = newHere && !account;
+  // Signed out this is the home page: what the site is, one button, then the top builds
+  const first = !account;
+  const [tries, setTries] = useState(0);
+  const listTop = useRef<HTMLDivElement>(null);
   const [looking, setLooking] = useState(Boolean(typed) || beginner);
   const [all, setAll] = useState(false);
   // The builds wait for it a moment, so they never get pushed down. If it's late it goes below.
@@ -105,12 +105,6 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     return () => clearTimeout(timer);
   }, [typed]);
 
-  const known = Boolean(account ?? session);
-  useEffect(() => {
-    if (known) {
-      notFirstAnymore();
-    }
-  }, [known]);
   useEffect(() => {
     if (!first || !communityOnline) {
       return;
@@ -166,7 +160,7 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     return () => {
       canceled = true;
     };
-  }, [sort, mode, classType, q, page, author, tab, signedIn, beginner]);
+  }, [sort, mode, classType, q, page, author, tab, signedIn, beginner, tries]);
 
   if (!defs) {
     return <ShowPageLoading message={t('Loading.Profile')} />;
@@ -241,13 +235,17 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
         </Toggle>
       )}
       {communityOnline && (
-        <div className={styles.row} role="group" aria-label="Sort">
+        <select
+          aria-label="Sort"
+          value={sort}
+          onChange={(e) => change(setSort)(e.target.value as Sort)}
+        >
           {sorts.map((s) => (
-            <Toggle key={s.key} on={sort === s.key} onClick={() => change(setSort)(s.key)}>
+            <option key={s.key} value={s.key}>
               {s.name}
-            </Toggle>
+            </option>
           ))}
-        </div>
+        </select>
       )}
     </div>
   );
@@ -260,23 +258,31 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
           builds you make are saved as drafts in this browser.
         </p>
       )}
-      {error && <p className={styles.notice}>{error}</p>}
-      {!data && <p>Loading builds…</p>}
+      {error && <Problem onRetry={() => setTries(tries + 1)}>{error}</Problem>}
+      {!data && <Waiting>Loading builds</Waiting>}
       <div className={styles.list}>
         {(few ? shown.slice(0, firstFew) : shown).map((b, i) => (
           <BuildCard key={b.id} build={b} lead={plain && i === 0} onVote={onVote(b.id)} />
         ))}
       </div>
       {data && !error && shown.length === 0 && (
-        <p>
+        <Empty
+          action={
+            tab !== 'following' && (
+              <Link className="dim-button" to="new">
+                Post a build
+              </Link>
+            )
+          }
+        >
           {tab === 'mine'
-            ? "You haven't made a build yet."
+            ? "You haven't posted a build yet."
             : tab === 'following'
               ? 'Nothing here yet. Open a build and follow the person who made it.'
-              : mode || classType || q || ready
-                ? 'No builds match. Clear a filter, or post the first one.'
-                : 'No builds yet. Post the first one.'}
-        </p>
+              : plain
+                ? 'No builds yet. Post the first one.'
+                : 'No builds match. Clear a filter, or post the first one.'}
+        </Empty>
       )}
       {(data?.more || (few && shown.length > firstFew)) && (
         <button
@@ -289,25 +295,32 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
       )}
     </>
   );
-  const links = (
-    <>
-      <Link className="dim-button" to="../guns">
-        Guns
-      </Link>
-      <Link className="dim-button" to="../scroll">
-        Scroll builds
-      </Link>
-      <Link className={clsx('dim-button', !first && styles.primary)} to="new">
-        Post a build
-      </Link>
-    </>
-  );
-
   if (first) {
+    const find = () => {
+      setLooking(true);
+      // After the filters are on the page
+      setTimeout(() => {
+        listTop.current?.scrollIntoView({ block: 'start' });
+        // On a phone that would open the keyboard over the filters
+        if (matchMedia('(pointer: fine)').matches) {
+          listTop.current?.querySelector('input')?.focus({ preventScroll: true });
+        }
+      });
+    };
     const whatItIs = (
-      <h1 className={styles.whatItIs}>
-        Destiny 2 builds from real players, with real match results.
-      </h1>
+      <header className={styles.whatItIs}>
+        <h1>Destiny 2 builds from real players, with real match results.</h1>
+        <p>
+          Each one shows the guns, armor and mods, how to play it, and how it does. Sign in to put
+          one on your character. It&apos;s free.
+        </p>
+        <div className={styles.row}>
+          <button type="button" className={clsx('dim-button', styles.primary)} onClick={find}>
+            Find a build
+          </button>
+          <Link to="/start">I&apos;m new to Destiny</Link>
+        </div>
+      </header>
     );
     if (video === 'wait') {
       // Usually a blink. The rest then shows up in its place, and nothing moves after that.
@@ -324,34 +337,27 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
     return (
       <div className={clsx('dim-page', styles.page)}>
         {whatItIs}
-        <StartLink />
         {video === 'top' && <HomeTop only="video" />}
-        <div className={styles.titleRow}>
-          <h2>{plain ? 'Top builds' : 'Builds'}</h2>
-          <button
-            type="button"
-            className={clsx('dim-button', { selected: looking })}
-            aria-expanded={looking}
-            onClick={looking ? stopLooking : () => setLooking(true)}
-          >
-            Search and filter
-          </button>
+        <Highlights />
+        <div ref={listTop} className={styles.listTop}>
+          <div className={styles.titleRow}>
+            <h2>{plain ? 'Top builds' : 'Builds'}</h2>
+            {looking && (
+              <button type="button" className="dim-button" onClick={stopLooking}>
+                Clear
+              </button>
+            )}
+          </div>
+          {looking && filters}
         </div>
-        {looking && filters}
         {data ? list : <div className={clsx(styles.card, styles.lead)} aria-busy="true" />}
         {data && video === 'late' && (
           <section>
             <HomeTop only="video" />
           </section>
         )}
-        <section hidden={!data}>
-          <h2>More to look at</h2>
-          <div className={styles.row}>{links}</div>
-          <Highlights />
-        </section>
         <p className={styles.quiet} hidden={!data}>
-          Play Destiny 2? <SignInLink className={styles.quietLink}>Sign in with Bungie</SignInLink>{' '}
-          to see what you already own, save a build and equip it on your character.
+          Have a build of your own? <Link to="new">Post it</Link>. You sign in with Bungie first.
         </p>
       </div>
     );
@@ -362,38 +368,26 @@ export default function BuildsPage({ account }: { account?: DestinyAccount }) {
       <div className={styles.titleRow}>
         <h1>Builds</h1>
         <div className={styles.row}>
-          {account && session && (
-            <Link className="dim-button" to={`../creators/${session.user.id}`}>
-              My page
-            </Link>
-          )}
-          {links}
+          <Link className={clsx('dim-button', styles.primary)} to="new">
+            Post a build
+          </Link>
         </div>
       </div>
-      {!account && (
-        <p className={styles.welcome}>
-          Destiny 2 builds from other players. Sign in to see what you already own, save a build and
-          equip it on your character. <SignInLink>Sign in with Bungie</SignInLink>
-        </p>
-      )}
-      <StartLink />
       <HomeTop />
       <Highlights />
-      {account && (
-        <div className={styles.row} role="group" aria-label="Whose builds">
-          <Toggle on={tab === 'all'} onClick={() => change(setTab)('all')}>
-            Everyone
+      <div className={styles.row} role="group" aria-label="Whose builds">
+        <Toggle on={tab === 'all'} onClick={() => change(setTab)('all')}>
+          Everyone
+        </Toggle>
+        {communityOnline && (
+          <Toggle on={tab === 'following'} onClick={() => change(setTab)('following')}>
+            Following
           </Toggle>
-          {communityOnline && (
-            <Toggle on={tab === 'following'} onClick={() => change(setTab)('following')}>
-              Following
-            </Toggle>
-          )}
-          <Toggle on={tab === 'mine'} onClick={() => change(setTab)('mine')}>
-            My builds{drafts.length ? ` (${drafts.length})` : ''}
-          </Toggle>
-        </div>
-      )}
+        )}
+        <Toggle on={tab === 'mine'} onClick={() => change(setTab)('mine')}>
+          My builds{drafts.length ? ` (${drafts.length})` : ''}
+        </Toggle>
+      </div>
       {filters}
       {list}
     </div>

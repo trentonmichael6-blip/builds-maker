@@ -16,7 +16,7 @@ $gold: #ecd06a;
 
   h1 {
     margin: 0;
-    font: 700 clamp(34px, 4.6vw, 52px) / 1.05 $head;
+    font: 700 36px/1.1 $head;
     text-transform: none;
     letter-spacing: 0;
     text-wrap: balance;
@@ -33,12 +33,6 @@ $gold: #ecd06a;
     min-height: 40px;
     padding: 6px 14px;
     font-size: 14px;
-  }
-
-  @media (max-width: 620px) {
-    :global(.dim-button) {
-      min-height: 44px;
-    }
   }
 }
 

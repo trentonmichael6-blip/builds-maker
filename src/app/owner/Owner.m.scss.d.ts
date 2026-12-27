@@ -11,6 +11,7 @@ interface CssExports {
   'page': string;
   'quote': string;
   'reasons': string;
+  'tabs': string;
   'tick': string;
   'what': string;
 }

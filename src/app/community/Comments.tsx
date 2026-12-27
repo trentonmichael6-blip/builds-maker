@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the community pages share one stylesheet */
 import WornTitle from 'app/badges/WornTitle';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import useConfirm from 'app/dim-ui/useConfirm';
 import Form, { Send } from 'app/forms/Form';
 import { useKept } from 'app/forms/kept';
@@ -41,7 +42,10 @@ export default function Comments({
   const load = useCallback(
     () =>
       getComments(build.id)
-        .then(setComments)
+        .then((c) => {
+          setComments(c);
+          setError('');
+        })
         .catch((e) => setError(errorMessage(e))),
     [build.id],
   );
@@ -187,12 +191,13 @@ export default function Comments({
       ) : (
         <Box label="Comment" name={`comment-${build.id}`} onSend={(text) => send(text)} />
       )}
-      {error && <p className={styles.notice}>{error}</p>}
+      {error && <Problem onRetry={load}>{error}</Problem>}
       {comments
         ?.filter((c) => !c.parent)
         .sort(order)
         .map(show)}
-      {comments?.length === 0 && <p>No comments yet.</p>}
+      {!comments && !error && <Waiting>Loading comments</Waiting>}
+      {comments?.length === 0 && <Empty>No comments yet.</Empty>}
     </section>
   );
 }

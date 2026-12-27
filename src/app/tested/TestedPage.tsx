@@ -5,6 +5,7 @@ import VideoEmbed from 'app/community/VideoEmbed';
 import { communityOnline } from 'app/community/client';
 import { youtube } from 'app/community/video';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Problem } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { usePageReady } from 'app/sign-in/page-ready';
 import { errorMessage } from 'app/utils/errors';
@@ -64,9 +65,11 @@ export default function TestedPage({ account }: { account?: DestinyAccount }) {
         Every week people build around one exotic or gun in the{' '}
         <Link to="../challenge">Weekly Challenge</Link>. The top 5 get tested in a video.
       </p>
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <Problem onRetry={() => load(weeks ? page : 0)}>{error}</Problem>}
       <div className={styles.layout}>
-        <div>{first ? <Week week={first} /> : !error && <p>Nothing has been tested yet.</p>}</div>
+        <div>
+          {first ? <Week week={first} /> : !error && <Empty>Nothing has been tested yet.</Empty>}
+        </div>
         <Leaderboard />
         <div className={styles.older}>
           {older.map((w) => (

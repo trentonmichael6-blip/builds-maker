@@ -2,6 +2,7 @@
 import { complain } from 'app/community/VoteBox';
 import { communityOnline, ensureSession, signedOut, useSession } from 'app/community/client';
 import Progress from 'app/dim-ui/Progress';
+import { Problem, Waiting } from 'app/dim-ui/State';
 import { sendExtras } from 'app/extras/extras';
 import { showNotification } from 'app/notifications/notifications';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
@@ -22,8 +23,10 @@ export default function BadgesPage() {
   const [mine, setMine] = useState<MyBadges>();
   const [error, setError] = useState('');
 
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let canceled = false;
+    setError('');
     if (communityOnline) {
       sendExtras()
         .then(getBadges)
@@ -35,7 +38,7 @@ export default function BadgesPage() {
     return () => {
       canceled = true;
     };
-  }, [user]);
+  }, [user, tries]);
 
   const list = mine?.badges ?? [];
   const have = list.filter((b) => b.created);
@@ -67,7 +70,8 @@ export default function BadgesPage() {
     <div className={clsx('dim-page', styles.page)}>
       <h1>Titles and Badges</h1>
       <p>You earn these by using the site. Wear one as a title beside your name.</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <Problem onRetry={() => setTries(tries + 1)}>{error}</Problem>}
+      {!mine && !error && communityOnline && <Waiting>Loading badges</Waiting>}
       {!communityOnline && <p>Badges need the community server, which is off here.</p>}
       {mine && !known && (
         <p>

@@ -1,5 +1,6 @@
 /* eslint css-modules/no-unused-class: off -- the owner page's parts share one stylesheet */
 import { complain } from 'app/community/VoteBox';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { ago } from 'app/notify/words';
 import { errorMessage } from 'app/utils/errors';
@@ -17,9 +18,11 @@ export default function BugList() {
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dialog, confirm] = useConfirm();
-  useEffect(() => {
+  const load = () => {
+    setError('');
     getBugs().then(setBugs, (e) => setError(errorMessage(e)));
-  }, []);
+  };
+  useEffect(load, []);
 
   const drop = async (list: Bug[]) => {
     if (list.length > 1 && !(await confirm(`Delete these ${list.length} reports?`))) {
@@ -43,9 +46,9 @@ export default function BugList() {
     <section>
       {dialog}
       <h2>Bug reports{bugs && bugs.length > 0 && ` (${bugs.length})`}</h2>
-      {error && <p className={styles.error}>{error}</p>}
-      {!bugs && !error && <p>Loading…</p>}
-      {bugs?.length === 0 && <p>No bug reports.</p>}
+      {error && <Problem onRetry={load}>{error}</Problem>}
+      {!bugs && !error && <Waiting>Loading bug reports</Waiting>}
+      {bugs?.length === 0 && <Empty>No bug reports.</Empty>}
       <ul className={styles.list}>
         {pages.slice(0, all ? undefined : FEW).map(([page, list]) => (
           <li key={page}>

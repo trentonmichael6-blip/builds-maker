@@ -323,13 +323,16 @@ async function entries({ q, me, env }, c, max) {
     `SELECT e.user, e.build, e.created, e.place, e.out, e.why, b.title, b.version, b.class, b.mode,
        u.name, b.hidden, ${count(votes('e.build', 'e.user'), 'up', 'base_up')} AS got_up,
        ${count(funs('e.build', 'e.user'), 'fun', 'base_fun')} AS got_fun
-       ${me?.admin ? NEW_VOTES : ''}
+       ${me?.admin ? NEW_VOTES : ''},
+       (SELECT v.v FROM votes v WHERE v.build = e.build AND v.user = ?4) AS my_v,
+       (SELECT v.fun FROM votes v WHERE v.build = e.build AND v.user = ?4) AS my_fun
      FROM challenge_entries e JOIN builds b ON b.id = e.build JOIN users u ON u.id = e.user
      WHERE e.challenge = ?1 AND (?2 = 1 OR (e.out = 0 AND b.hidden = 0))
      ORDER BY e.out, e.place IS NULL, e.place, got_up + got_fun DESC, got_up DESC, e.created LIMIT ?3`,
     c.id,
     me?.admin ? 1 : 0,
     max,
+    me?.id ?? '',
   ).all();
   return rows.results.map((r) => ({
     build: { id: r.build, title: r.title, version: r.version, classType: r.class, mode: r.mode },
@@ -342,6 +345,8 @@ async function entries({ q, me, env }, c, max) {
     out: Boolean(r.out),
     hidden: Boolean(r.hidden),
     why: r.why,
+    myVote: r.my_v ?? 0,
+    myFun: Boolean(r.my_fun),
     newPoints:
       r.new_points === undefined ? undefined : Math.min(r.new_points, r.got_up + r.got_fun),
   }));
@@ -401,7 +406,7 @@ async function whole(ctx, c) {
 export async function hub(ctx) {
   await settleDue(ctx);
   const { q, now } = ctx;
-  const [c, f, last] = await Promise.all([
+  const [c, f, last, has] = await Promise.all([
     q(
       `SELECT c.*, (SELECT COUNT(*) FROM challenge_entries e JOIN builds b ON b.id = e.build
          WHERE e.challenge = c.id AND e.out = 0 AND b.hidden = 0) AS entries
@@ -420,9 +425,18 @@ export async function hub(ctx) {
        FROM challenges c WHERE c.settled > 0 AND c.ends > ? ORDER BY c.ends DESC LIMIT 1`,
       now - 5 * DAY,
     ).first(),
+    // Pages with nothing on them stay out of the menus
+    q(
+      `SELECT EXISTS (SELECT 1 FROM challenges WHERE starts <= ?) AS challenge,
+         EXISTS (SELECT 1 FROM episodes WHERE video <> '') AS tested,
+         EXISTS (SELECT 1 FROM ideas WHERE hidden = 0) AS ideas,
+         EXISTS (SELECT 1 FROM setups WHERE hidden = 0) AS setups`,
+      now,
+    ).first(),
   ]);
   return {
     now,
+    has: Object.fromEntries(Object.entries(has).map(([page, on]) => [page, Boolean(on)])),
     challenge: c ? { ...open(read(c)), entries: c.entries } : null,
     featured: f.results,
     last:

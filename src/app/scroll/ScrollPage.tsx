@@ -8,6 +8,7 @@ import { Build, Votes } from 'app/community/types';
 import { youtube } from 'app/community/video';
 import BungieImage from 'app/dim-ui/BungieImage';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Problem } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import { currentStoreSelector } from 'app/inventory/selectors';
@@ -82,17 +83,34 @@ export default function ScrollPage({ account }: { account?: DestinyAccount }) {
   if (!builds.length && !more) {
     return (
       <div className="dim-page">
-        <h1>Scroll builds</h1>
-        <p>{error || 'No builds yet.'}</p>
-        <Link className="dim-button" to="../builds/new">
-          Post a build
-        </Link>
+        <h1>Scroll Builds</h1>
+        {error ? (
+          <Problem
+            onRetry={() => {
+              setError('');
+              setMore(true);
+            }}
+          >
+            {error}
+          </Problem>
+        ) : (
+          <Empty
+            action={
+              <Link className="dim-button" to="../builds/new">
+                Post a build
+              </Link>
+            }
+          >
+            No builds yet. Post the first one.
+          </Empty>
+        )}
       </div>
     );
   }
 
   return (
     <div className={styles.wrap}>
+      <h1 className={styles.name}>Scroll Builds</h1>
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={feed}

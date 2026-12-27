@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the idea parts share one stylesheet */
 import { DestinyAccount } from 'app/accounts/destiny-account';
 import { communityOnline, signedOut, useSession } from 'app/community/client';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import { usePageReady } from 'app/sign-in/page-ready';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
 import { getHome } from 'app/traffic/client';
@@ -171,17 +172,12 @@ export default function IdeasPage({ account }: { account?: DestinyAccount }) {
             </div>
           )}
           {error && (
-            <p className={styles.notice} role="alert">
-              {error}{' '}
-              {!only && (
-                <button type="button" className="dim-button" onClick={() => load(ideas ? page : 0)}>
-                  Try again
-                </button>
-              )}
-            </p>
+            <Problem onRetry={only ? undefined : () => load(ideas ? page : 0)}>{error}</Problem>
           )}
-          {!ideas && !error && <p className={styles.waiting}>Loading ideas…</p>}
-          {ideas?.length === 0 && <p>{only ? "That idea isn't here anymore." : nothing[list]}</p>}
+          {!ideas && !error && <Waiting>Loading ideas</Waiting>}
+          {ideas?.length === 0 && (
+            <Empty>{only ? "That idea isn't here anymore." : nothing[list]}</Empty>
+          )}
           <ul className={styles.list}>
             {ideas?.map((idea) => (
               <IdeaCard

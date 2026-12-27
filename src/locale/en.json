@@ -616,11 +616,11 @@
     "Vendor": "Include Vendor items"
   },
   "Loading": {
-    "Accounts": "Loading Destiny accounts...",
-    "Code": "Loading Builds Maker code...",
-    "FilterHelp": "Loading search help...",
-    "Profile": "Loading Destiny profile...",
-    "Vendors": "Loading Destiny vendors..."
+    "Accounts": "Loading your account…",
+    "Code": "Loading…",
+    "FilterHelp": "Loading search help…",
+    "Profile": "Loading…",
+    "Vendors": "Loading vendors…"
   },
   "LoadoutAnalysis": {
     "Analyzed": "Analyzed {{numLoadouts}} Loadouts",
@@ -1530,12 +1530,12 @@
       "WikiHelp": "Learn how to use Builds Maker's features."
     },
     "Login": {
-      "Auth": "Authorize with Bungie.net",
+      "Auth": "Sign in with Bungie",
       "EnableDimSyncWarning": "You had previously disabled Sync and were only using local data storage. Enabling Sync will replace any local data with the data from Sync. You should back up your data before enabling Sync. You can restore from that backup in Settings.",
-      "Explanation": "Allow Builds Maker to view and modify your Destiny characters, vault, and progression.",
-      "LearnMore": "Learn more about accounts and login",
-      "NewAccount": "Log in with a different Bungie.net account",
-      "Permission": "We need your permission..."
+      "Explanation": "See what you own, save builds and put them on your character. You sign in on Bungie.net, so this site never sees your password.",
+      "LearnMore": "Help with signing in",
+      "NewAccount": "Use a different Bungie account",
+      "Permission": "Sign in with Bungie"
     },
     "Support": {
       "BackersDetail": "Support us with a one-time or monthly donation and help us continue our active development.",
@@ -1556,7 +1556,7 @@
     "ExternalSourcePlaceholder": "Paste wish list URL here",
     "Header": "Wish List",
     "Import": "Load Wish List Rolls",
-    "ImportError": "Error loading wish list from \"{{url}}\": {{error}}",
+    "ImportError": "The list of good rolls didn't load, so guns have no thumbs up for now. Refresh to try again.",
     "ImportFailed": "None of your wish lists contained any valid rolls.",
     "ImportNoFile": "No file selected.",
     "InvalidExternalSource": "Please enter a valid URL for your external wish list source. The URL must start with one of the following:",

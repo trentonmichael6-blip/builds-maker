@@ -4,6 +4,7 @@ import PageBadges from 'app/badges/PageBadges';
 import WornTitle from 'app/badges/WornTitle';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Problem } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
 import PageForm from 'app/traffic/PageForm';
@@ -44,6 +45,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  const [tries, setTries] = useState(0);
   const [busy, setBusy] = useState(false);
   const [videos, setVideos] = useState(noVideos);
   const [editing, setEditing] = useState(false);
@@ -73,7 +75,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
     return () => {
       canceled = true;
     };
-  }, [personId]);
+  }, [personId, tries]);
 
   useEffect(() => {
     if (!communityOnline) {
@@ -91,15 +93,14 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
     return () => {
       canceled = true;
     };
-  }, [personId, page]);
+  }, [personId, page, tries]);
 
   if (error && !person) {
     return (
       <div className={clsx('dim-page', styles.page)}>
-        <h1>{error}</h1>
-        <p>
-          <Link to="../builds">Back to builds</Link>
-        </p>
+        <h1>This page didn&apos;t load</h1>
+        <Problem onRetry={() => setTries(tries + 1)}>{error}</Problem>
+        <Link to="../builds">All builds</Link>
       </div>
     );
   }
@@ -240,7 +241,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
           <VideoRow videos={rest} count={owner} />
         </section>
       )}
-      {error && <p className={styles.notice}>{error}</p>}
+      {error && <Problem onRetry={() => setTries(tries + 1)}>{error}</Problem>}
       <section>
         <h2>Builds</h2>
         <div className={styles.list}>
@@ -254,7 +255,7 @@ export default function CreatorPage({ account }: { account?: DestinyAccount }) {
             />
           ))}
         </div>
-        {!builds.length && !person.builds && <p>No builds yet.</p>}
+        {!builds.length && !person.builds && <Empty>No builds yet.</Empty>}
         {more && (
           <button type="button" className="dim-button" onClick={() => setPage(page + 1)}>
             Show more

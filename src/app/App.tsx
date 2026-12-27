@@ -26,6 +26,7 @@ import GATracker from './shell/GATracker';
 import Header from './shell/Header';
 import ScrollToTop from './shell/ScrollToTop';
 import SneakyUpdates from './shell/SneakyUpdates';
+import Tabs from './shell/Tabs';
 import PublicPages from './sign-in/PublicPages';
 import SignInPrompt from './sign-in/SignInPrompt';
 import Sounds from './sounds/Sounds';
@@ -112,6 +113,7 @@ export default function App() {
       <SneakyUpdates />
       <ClickOutsideRoot>
         <Header />
+        <Tabs />
         <PageLoading />
         <ErrorBoundary name="DIM Code">
           <Suspense fallback={<ShowPageLoading message={t('Loading.Code')} />}>

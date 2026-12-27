@@ -105,10 +105,35 @@ $header-height: 44px;
   height: 100%;
 }
 
+// More opens right under itself
+.moreSpot {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  @include phone-portrait {
+    position: static;
+  }
+}
+
 .menu {
   composes: resetButton from '../dim-ui/common.m.scss';
   position: relative;
-  margin-left: 16px !important;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px !important;
+  font-size: 14px;
+
+  &::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin: -4px 0 0 8px;
+    border: solid currentcolor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
 }
 
 .logo {
@@ -147,12 +172,12 @@ $header-height: 44px;
   }
 
   // Hide the links if the page is too small
-  @media (max-width: 1200px) {
+  @media (max-width: 900px) {
     display: none;
   }
 
   // Only the newest browsers support container queries
-  @container (max-width: 1200px) {
+  @container (max-width: 900px) {
     display: none;
   }
 
@@ -173,20 +198,16 @@ $header-height: 44px;
 .dropdown {
   box-sizing: border-box;
   position: absolute;
-  display: flex;
-  overflow: auto;
-  height: calc(var(--viewport-height) - var(--header-height));
+  top: calc(100% + 2px);
   left: 0;
+  overflow: auto;
+  max-height: calc(var(--viewport-height) - var(--header-height) - 8px);
+  width: 270px;
   margin: 0;
-  padding: 0;
-  min-width: 210px;
-  box-shadow: 12px 0 30px #0008;
+  padding: 8px 0;
+  box-shadow: 0 16px 40px #000a;
   background-color: var(--theme-header-nav-slideout-menu-bg);
-  padding-left: env(safe-area-inset-left);
-  padding-bottom: Max(4px, env(safe-area-inset-bottom));
-  flex-direction: column;
-
-  @include below-header;
+  border: 1px solid #ffffff1f;
 
   hr {
     margin: 8px 0 6px 0;
@@ -196,21 +217,24 @@ $header-height: 44px;
 
   h3 {
     margin: 8px 2rem 0 1rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    text-transform: none;
+    letter-spacing: 0;
     max-width: 13em;
   }
 
   .menuItem {
     display: block;
-    padding: 4px 2rem 4px 1rem;
-    font-size: 16px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 1rem;
+    font-size: 15px;
+    line-height: 20px;
     margin: 0;
 
     @include phone-portrait {
-      font-size: 18px;
-      padding-top: 6px;
-      padding-bottom: 6px;
+      font-size: 17px;
+      padding-top: 10px;
+      padding-bottom: 10px;
     }
 
     @include interactive($hover: true, $focus: true) {
@@ -222,11 +246,6 @@ $header-height: 44px;
       color: var(--theme-text);
       border-left: 4px solid var(--theme-accent-primary);
       padding-left: calc(1rem - 4px);
-    }
-
-    .launchSeparateIcon {
-      font-size: 1em;
-      color: #888;
     }
   }
 }
@@ -250,15 +269,44 @@ $header-height: 44px;
   }
 }
 
-.group {
-  padding: 6px 0 4px;
+// On a phone, over the page and above the bar that opens it
+.fromRight {
+  position: fixed;
+  inset: var(--header-height) 0 var(--bottom-bar) auto;
+  max-height: none;
+  width: min(300px, 86vw);
+  padding-bottom: 12px;
 }
 
-.groupTitle {
-  display: block;
-  padding: 6px 1rem 2px;
-  font-size: 13px;
-  color: var(--theme-text-secondary);
+// The main pages, when the header has no room for them
+.mainHere {
+  @media (min-width: 901px) {
+    display: none;
+  }
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 8px 1rem 4px;
+
+  a,
+  button {
+    padding: 6px 0;
+    font: inherit;
+    font-size: 13px;
+    color: var(--theme-text-secondary);
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: 0;
+
+    &:hover {
+      color: var(--theme-text);
+      text-decoration: underline;
+    }
+  }
 }
 
 .pwaPrompt {

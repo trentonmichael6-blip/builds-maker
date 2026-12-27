@@ -5,6 +5,7 @@ import { isComparable, toPiece, whyProtected } from 'app/armor-picker/pieces';
 import { useDrafts } from 'app/community/client';
 import { Build } from 'app/community/types';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import ConnectedInventoryItem from 'app/inventory/ConnectedInventoryItem';
 import ItemPopupTrigger from 'app/inventory/ItemPopupTrigger';
@@ -135,7 +136,7 @@ export default function DropsPage({ account }: { account: DestinyAccount }) {
           </button>
         ))}
       </div>
-      {!shown.length && <p>Nothing here right now.</p>}
+      {!shown.length && <Empty>Nothing here right now.</Empty>}
       <div className={styles.list}>
         {shown.slice(0, show).map(({ item, verdict, label, reason }) => {
           const tag = getTag(item);

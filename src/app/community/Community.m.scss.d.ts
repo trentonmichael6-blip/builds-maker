@@ -34,8 +34,10 @@ interface CssExports {
   'lead': string;
   'linkButton': string;
   'list': string;
+  'listTop': string;
   'meter': string;
   'meterFull': string;
+  'moreRow': string;
   'need': string;
   'needed': string;
   'notice': string;
@@ -50,7 +52,6 @@ interface CssExports {
   'printed': string;
   'prose': string;
   'quiet': string;
-  'quietLink': string;
   'record': string;
   'reply': string;
   'results': string;
@@ -62,7 +63,6 @@ interface CssExports {
   'version': string;
   'votes': string;
   'waiting': string;
-  'welcome': string;
   'whatItIs': string;
   'why': string;
   'wideLabel': string;

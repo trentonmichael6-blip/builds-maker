@@ -8,6 +8,7 @@ import BungieImage from 'app/dim-ui/BungieImage';
 import CopyButton from 'app/dim-ui/CopyButton';
 import ExternalLink from 'app/dim-ui/ExternalLink';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Problem } from 'app/dim-ui/State';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { useCrouch } from 'app/extras/useCrouch';
 import Form, { Send } from 'app/forms/Form';
@@ -92,6 +93,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
   const [wish, setWish] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [open, setOpen] = useState<number>();
+  const [more, setMore] = useState(false);
   const [reason, setReason] = useState<string>();
   const [dialog, confirm] = useConfirm();
 
@@ -131,15 +133,8 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     return (
       <div className={clsx('dim-page', styles.page)}>
         <h1>The build didn&apos;t load</h1>
-        <p>{error}</p>
-        <div className={styles.row}>
-          <button type="button" className={clsx('dim-button', styles.primary)} onClick={load}>
-            Try again
-          </button>
-          <Link className="dim-button" to="../builds">
-            All builds
-          </Link>
-        </div>
+        <Problem onRetry={load}>{error}</Problem>
+        <Link to="../builds">All builds</Link>
       </div>
     );
   }
@@ -347,6 +342,26 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         <p className={styles.notice}>This build is hidden because people reported it.</p>
       )}
       {build.remix && <RemixCredit remix={build.remix} is={build} />}
+      {build.wishlist && (
+        <div className={styles.row} role="group" aria-label="Version">
+          <button
+            type="button"
+            aria-pressed={!wish}
+            className={clsx('dim-button', { selected: !wish })}
+            onClick={() => setWish(false)}
+          >
+            Main {build.version}
+          </button>
+          <button
+            type="button"
+            aria-pressed={wish}
+            className={clsx('dim-button', { selected: wish })}
+            onClick={() => setWish(true)}
+          >
+            Wishlist
+          </button>
+        </div>
+      )}
       <div className={styles.row}>
         <button
           type="button"
@@ -359,138 +374,132 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
         >
           {account ? 'Save as loadout' : 'Save and equip'}
         </button>
-        {account && (
+        {account && missing.length > 0 && (
           <button type="button" className="dim-button" onClick={saveToWishlist}>
-            Add what I need to wishlist ({missing.length})
+            Add {missing.length} missing to wishlist
           </button>
         )}
         {!build.draft && communityOnline && <RemixButton build={build} />}
         <button type="button" className="dim-button" onClick={() => setSharing(true)}>
           Share
         </button>
-        {!build.draft && <CopyButton text={buildLink(build)}>Copy link</CopyButton>}
-        <CopyButton text={() => dimLink(build, shared, name)}>Copy DIM link</CopyButton>
-        {!build.draft && (
-          <CopyButton text={videoCredit(build)} label="Copy a credit line for a video description">
-            Copy video credit
-          </CopyButton>
-        )}
-        <button type="button" className="dim-button" onClick={() => window.print()}>
-          Print
-        </button>
-        <Link className="dim-button" to={`../show/${build.id}${wish ? '?wishlist=1' : ''}`}>
-          Recording view
-        </Link>
-        <Link className="dim-button" to={`../thumbnail/${build.id}${wish ? '?wishlist=1' : ''}`}>
-          Make a thumbnail
-        </Link>
-        {account && (
-          <Link className="dim-button" to={`../matches?build=${build.id}`}>
-            Test it
-          </Link>
-        )}
-        {build.wishlist && (
-          <span className={styles.row} role="group" aria-label="Version">
-            <button
-              type="button"
-              aria-pressed={!wish}
-              className={clsx('dim-button', { selected: !wish })}
-              onClick={() => setWish(false)}
-            >
-              Main {build.version}
-            </button>
-            <button
-              type="button"
-              aria-pressed={wish}
-              className={clsx('dim-button', { selected: wish })}
-              onClick={() => setWish(true)}
-            >
-              Wishlist
-            </button>
-          </span>
-        )}
         {(mine || build.draft) && (
           <Link className="dim-button" to={`../builds/${build.id}/edit`}>
             {build.draft && communityOnline ? 'Edit or post' : 'Edit'}
           </Link>
         )}
-        {(mine || build.draft || (account && session?.user.admin)) && (
-          <button type="button" className="dim-button" onClick={remove}>
-            Delete
-          </button>
-        )}
-        {account && session?.user.admin && remote && (
-          <>
-            <button
-              type="button"
-              className="dim-button"
-              onClick={() =>
-                admin(
-                  build.hidden ? 'Everyone can see it again' : 'The build is hidden',
-                  () => hideBuild(build.id, !build.hidden),
-                  () => hideBuild(build.id, Boolean(build.hidden)),
-                )
-              }
-            >
-              {build.hidden ? 'Unhide' : 'Hide'}
-            </button>
-            {!build.hidden && (
-              <button
-                type="button"
-                className="dim-button"
-                onClick={() =>
-                  admin(
-                    build.featured ? 'It is no longer featured' : 'The build is featured',
-                    () => featureBuild(build.id, !build.featured),
-                    () => featureBuild(build.id, Boolean(build.featured)),
-                  )
-                }
-              >
-                {build.featured ? 'Stop featuring' : 'Feature'}
-              </button>
-            )}
-            {!mine && (
-              <button
-                type="button"
-                className="dim-button"
-                onClick={() =>
-                  admin(
-                    build.author.creator
-                      ? `${build.author.name} can't add videos anymore`
-                      : `${build.author.name} can add videos now`,
-                    () => setCreator(build.author.id, !build.author.creator),
-                    () => setCreator(build.author.id, Boolean(build.author.creator)),
-                  )
-                }
-              >
-                {build.author.creator ? 'Remove creator' : 'Make creator'}
-              </button>
-            )}
-            {!mine && (
-              <button
-                type="button"
-                className="dim-button"
-                onClick={async () => {
-                  if (
-                    await confirm(
-                      `Ban ${build.author.name} and hide everything they posted? Votes they gave are taken back.`,
-                    )
-                  ) {
-                    try {
-                      await banUser(build.author.id);
-                      setRemote(await getBuild(build.id));
-                    } catch (e) {
-                      complain(e);
-                    }
-                  }
-                }}
-              >
-                Ban author
-              </button>
-            )}
-          </>
-        )}
+        <button
+          type="button"
+          className={clsx('dim-button', { selected: more })}
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          {more ? 'Less' : 'More'}
+        </button>
       </div>
+      {more && (
+        <div className={styles.moreRow} role="group" aria-label="More for this build">
+          <CopyButton text={() => dimLink(build, shared, name)}>Copy DIM link</CopyButton>
+          {!build.draft && (
+            <CopyButton
+              text={videoCredit(build)}
+              label="Copy a credit line for a video description"
+            >
+              Copy video credit
+            </CopyButton>
+          )}
+          <button type="button" className="dim-button" onClick={() => window.print()}>
+            Print
+          </button>
+          <Link className="dim-button" to={`../show/${build.id}${wish ? '?wishlist=1' : ''}`}>
+            Recording view
+          </Link>
+          <Link className="dim-button" to={`../thumbnail/${build.id}${wish ? '?wishlist=1' : ''}`}>
+            Make a thumbnail
+          </Link>
+          {account && (
+            <Link className="dim-button" to={`../matches?build=${build.id}`}>
+              Test it
+            </Link>
+          )}
+          {(mine || build.draft || (account && session?.user.admin)) && (
+            <button type="button" className="dim-button" onClick={remove}>
+              Delete
+            </button>
+          )}
+          {account && session?.user.admin && remote && (
+            <>
+              <button
+                type="button"
+                className="dim-button"
+                onClick={() =>
+                  admin(
+                    build.hidden ? 'Everyone can see it again' : 'The build is hidden',
+                    () => hideBuild(build.id, !build.hidden),
+                    () => hideBuild(build.id, Boolean(build.hidden)),
+                  )
+                }
+              >
+                {build.hidden ? 'Unhide' : 'Hide'}
+              </button>
+              {!build.hidden && (
+                <button
+                  type="button"
+                  className="dim-button"
+                  onClick={() =>
+                    admin(
+                      build.featured ? 'It is no longer featured' : 'The build is featured',
+                      () => featureBuild(build.id, !build.featured),
+                      () => featureBuild(build.id, Boolean(build.featured)),
+                    )
+                  }
+                >
+                  {build.featured ? 'Stop featuring' : 'Feature'}
+                </button>
+              )}
+              {!mine && (
+                <button
+                  type="button"
+                  className="dim-button"
+                  onClick={() =>
+                    admin(
+                      build.author.creator
+                        ? `${build.author.name} can't add videos anymore`
+                        : `${build.author.name} can add videos now`,
+                      () => setCreator(build.author.id, !build.author.creator),
+                      () => setCreator(build.author.id, Boolean(build.author.creator)),
+                    )
+                  }
+                >
+                  {build.author.creator ? 'Remove creator' : 'Make creator'}
+                </button>
+              )}
+              {!mine && (
+                <button
+                  type="button"
+                  className="dim-button"
+                  onClick={async () => {
+                    if (
+                      await confirm(
+                        `Ban ${build.author.name} and hide everything they posted? Votes they gave are taken back.`,
+                      )
+                    ) {
+                      try {
+                        await banUser(build.author.id);
+                        setRemote(await getBuild(build.id));
+                      } catch (e) {
+                        complain(e);
+                      }
+                    }
+                  }}
+                >
+                  Ban author
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {video && (
         <div data-print="no">
           <VideoEmbed video={video} title={build.title} />

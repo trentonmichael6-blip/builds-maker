@@ -1,4 +1,5 @@
 /* eslint css-modules/no-unused-class: off -- the owner's parts share one stylesheet */
+import { Problem, Waiting } from 'app/dim-ui/State';
 import { errorMessage } from 'app/utils/errors';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -63,7 +64,7 @@ export default function WhatWorks() {
     return (
       <section className={styles.section}>
         <h2>What works</h2>
-        <p className={error ? styles.gold : undefined}>{error || 'Loading…'}</p>
+        {error ? <Problem onRetry={load}>{error}</Problem> : <Waiting>Loading the numbers</Waiting>}
       </section>
     );
   }

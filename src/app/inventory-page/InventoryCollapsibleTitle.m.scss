@@ -28,8 +28,10 @@
   align-items: center;
   gap: 4px;
 
-  text-transform: uppercase;
-  letter-spacing: 2px;
+  text-transform: none;
+  font-family: 'Archivo Narrow', Archivo, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
   font-size: 14px;
 
   // The interactive button within

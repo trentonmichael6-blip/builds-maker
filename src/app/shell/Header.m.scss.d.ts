@@ -6,23 +6,24 @@ interface CssExports {
   'container': string;
   'dev': string;
   'dropdown': string;
-  'group': string;
-  'groupTitle': string;
+  'fromRight': string;
   'header': string;
   'headerLinks': string;
   'headerRight': string;
-  'launchSeparateIcon': string;
   'logo': string;
   'logoLink': string;
+  'mainHere': string;
   'menu': string;
   'menuButton': string;
   'menuItem': string;
+  'moreSpot': string;
   'pr': string;
   'pwaPrompt': string;
   'searchButton': string;
   'searchLink': string;
   'signIn': string;
   'siteSearch': string;
+  'small': string;
   'wordmark': string;
 }
 export const cssExports: CssExports;

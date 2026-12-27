@@ -9,6 +9,7 @@ import { DimItem } from 'app/inventory/item-types';
 import { allItemsSelector, currentStoreSelector } from 'app/inventory/selectors';
 import { useLoadStores } from 'app/inventory/store/hooks';
 import { editLoadout } from 'app/loadout-drawer/loadout-events';
+import { newLoadoutFromEquipped } from 'app/loadout-drawer/loadout-utils';
 import { Loadout } from 'app/loadout/loadout-types';
 import { loadoutsSelector } from 'app/loadout/loadouts-selector';
 import { useD2Definitions } from 'app/manifest/selectors';
@@ -322,7 +323,7 @@ function Editor({
   const publish = async () => {
     setError('');
     if (!main) {
-      throw new Error('Pick the loadout for this build first. It is the first step at the top.');
+      throw new Error('Pick the gear for this build first. It is the first box at the top.');
     }
     const b = make();
     if (unchanged) {
@@ -364,7 +365,7 @@ function Editor({
 
   const missing = problemsIn(form);
   const parts: [name: string, done: boolean][] = [
-    ['pick a loadout', Boolean(main)],
+    ['pick your gear', Boolean(main)],
     ...(remix ? [['change something in it', !unchanged] as [string, boolean]] : []),
     ['name it', !missing.title],
     ['say how to play it', !missing.howTo && !missing.confirmed],
@@ -452,6 +453,7 @@ function Editor({
         <Trap />
         <PickSource
           loadouts={loadouts}
+          wearing={store && (() => newLoadoutFromEquipped('', store))}
           source={form.source}
           editing={Boolean(original)}
           onPick={pick}

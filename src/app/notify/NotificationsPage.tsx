@@ -1,6 +1,7 @@
 /* eslint css-modules/no-unused-class: off -- the bell and the page share one stylesheet */
 import { complain } from 'app/community/VoteBox';
 import { communityOnline, useSession } from 'app/community/client';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -19,12 +20,14 @@ export default function NotificationsPage() {
   const [off, setOff] = useState<Kind[]>([]);
   const [error, setError] = useState('');
 
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!communityOnline || !user || !canHaveNotes()) {
       setNotes([]);
       return;
     }
     let canceled = false;
+    setError('');
     getNotes()
       .then((r) => {
         if (!canceled) {
@@ -36,7 +39,7 @@ export default function NotificationsPage() {
     return () => {
       canceled = true;
     };
-  }, [user]);
+  }, [user, tries]);
 
   const read = async (note?: Note) => {
     if (!user || note?.read) {
@@ -73,13 +76,18 @@ export default function NotificationsPage() {
           </button>
         )}
       </div>
-      {error && <p className={styles.error}>{error}</p>}
-      {!notes && !error && <p>Loading notifications…</p>}
+      {error && <Problem onRetry={() => setTries(tries + 1)}>{error}</Problem>}
+      {!notes && !error && <Waiting>Loading notifications</Waiting>}
       {notes?.length === 0 && (
-        <p>
-          Nothing yet. You hear about it here when someone comments on your build, replies to you or
-          follows you. <Link to="../builds">Look at builds</Link>
-        </p>
+        <Empty
+          action={
+            <Link className="dim-button" to="../builds">
+              See builds
+            </Link>
+          }
+        >
+          Nothing yet. This is where you hear about comments, replies and new followers.
+        </Empty>
       )}
       <ul className={styles.list}>
         {notes?.map((n) => (

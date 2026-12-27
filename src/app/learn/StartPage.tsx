@@ -6,6 +6,7 @@ import { communityOnline, listBuilds } from 'app/community/client';
 import { Build } from 'app/community/types';
 import { youtube } from 'app/community/video';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
 import { gearIn, usePageReady } from 'app/sign-in/page-ready';
@@ -160,7 +161,7 @@ export default function StartPage({ account }: { account?: DestinyAccount }) {
       </section>
       <label className={styles.toggle}>
         <input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} />
-        <span>Show &quot;New to Destiny?&quot; on the home page and in the menu</span>
+        <span>Show &quot;New to Destiny&quot; in the menu</span>
       </label>
     </div>
   );
@@ -261,24 +262,23 @@ function Result({
             )}
           </>
         ) : failed ? (
-          <p className={styles.notice}>
+          <Problem>
             The builds didn&apos;t load. Check your connection and open this page again. The rest of
             it still works.
-          </p>
+          </Problem>
         ) : builds ? (
-          <div className={styles.notice}>
-            <p>
-              <b>
-                {cls} {pvp ? 'PvP' : ''} starter build: coming soon.
-              </b>
-            </p>
-            <p>
-              We only show builds that are really easy to get, and there isn&apos;t one for you yet.
-              Until then, use one of the ready-made builds from Ikora Rey in the Tower.
-            </p>
-          </div>
+          <Empty
+            action={
+              <Link className="dim-button" to="/builds">
+                See the top builds
+              </Link>
+            }
+          >
+            There isn&apos;t an easy {cls} {pvp ? 'PvP ' : ''}build here yet. For now, use one of
+            the ready-made builds from Ikora Rey in the Tower.
+          </Empty>
         ) : (
-          <p>Looking…</p>
+          <Waiting>Looking for a build</Waiting>
         )}
       </section>
       <section>

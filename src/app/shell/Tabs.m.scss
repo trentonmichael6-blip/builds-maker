@@ -1,0 +1,40 @@
+.tabs {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  padding: 0 8px;
+  background: #0b0f1499;
+  border-bottom: 1px solid #ffffff1f;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab {
+  flex: none;
+  box-sizing: border-box;
+  padding: 12px 12px 9px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--theme-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+
+  &:hover {
+    color: var(--theme-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--theme-accent-primary);
+    outline-offset: -2px;
+  }
+}
+
+.active {
+  font-weight: 700;
+  color: var(--theme-text);
+  border-bottom-color: var(--theme-accent-primary);
+}

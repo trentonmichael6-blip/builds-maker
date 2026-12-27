@@ -5,8 +5,8 @@
   margin: 16px 0 0 0;
 
   > li {
-    text-transform: uppercase;
-    letter-spacing: 2px;
+    text-transform: none;
+    letter-spacing: 0;
     font-size: 14px;
     &::after {
       content: '>';

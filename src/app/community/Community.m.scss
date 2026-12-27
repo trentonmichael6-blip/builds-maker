@@ -720,42 +720,59 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   }
 }
 
-.welcome {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  align-items: center;
-  margin: 0 0 14px !important;
-  padding: 14px 18px;
-  background: #0b0f14b8;
-}
-
 .page .whatItIs {
-  max-width: 24em;
-  margin-bottom: 14px;
-  font-size: 30px;
-  line-height: 1.15;
-  text-wrap: balance;
+  margin-bottom: 20px;
 
-  + .titleRow h2,
-  ~ .titleRow h2 {
-    margin: 0;
+  h1 {
+    max-width: 20em;
+    text-wrap: balance;
+  }
+
+  > p {
+    max-width: 60ch;
+    margin: 10px 0 16px;
+    font-size: 16px;
+  }
+
+  .row {
+    gap: 10px 20px;
+  }
+
+  .primary {
+    min-height: 48px;
+    padding: 8px 28px;
+    font-size: 17px;
+  }
+
+  a {
+    padding: 12px 0;
   }
 
   @media (max-width: 700px) {
-    font-size: 23px;
+    h1 {
+      font-size: 28px;
+    }
   }
+}
+
+.page .listTop {
+  scroll-margin-top: calc(var(--header-height) + 8px);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.moreRow {
+  composes: row;
+  margin-top: 8px;
+  padding: 12px;
+  background: #0b0f14b8;
 }
 
 .quiet {
   margin-top: 26px !important;
   color: var(--theme-text-secondary);
-}
-
-.quietLink {
-  display: inline-block;
-  padding: 10px 0;
-  color: var(--theme-accent-primary);
 }
 
 .wideLabel {

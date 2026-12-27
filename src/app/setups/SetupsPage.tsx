@@ -9,6 +9,7 @@ import {
   report,
   useSession,
 } from 'app/community/client';
+import { Empty, Problem, Waiting } from 'app/dim-ui/State';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { showNotification } from 'app/notifications/notifications';
 import { SignInLink } from 'app/sign-in/SignInPrompt';
@@ -133,7 +134,7 @@ function Browse({ onAdd }: { onAdd: () => void }) {
           ))}
         </select>
       </div>
-      {error && <p className={styles.notice}>{error}</p>}
+      {error && <Problem onRetry={load}>{error}</Problem>}
       {popular.length > 0 && (
         <section className={styles.popular}>
           <h2>What most of these {setups!.length} use</h2>
@@ -152,14 +153,19 @@ function Browse({ onAdd }: { onAdd: () => void }) {
           </dl>
         </section>
       )}
-      {!setups && <p>Loading setups…</p>}
+      {!setups && <Waiting>Loading setups</Waiting>}
       {setups?.length === 0 && !error && (
-        <p>
-          No setups match yet.{' '}
-          <button type="button" className={styles.linkButton} onClick={onAdd}>
-            Add yours
-          </button>
-        </p>
+        <Empty
+          action={
+            <button type="button" className="dim-button" onClick={onAdd}>
+              Add yours
+            </button>
+          }
+        >
+          {typed || filter.platform || filter.input || filter.aim
+            ? 'No setups match. Clear a filter, or add yours.'
+            : 'No setups yet. Add the first one.'}
+        </Empty>
       )}
       <div className={styles.list}>
         {setups?.map((s) => (

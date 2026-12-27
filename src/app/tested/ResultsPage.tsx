@@ -9,6 +9,7 @@ import VideoEmbed from 'app/community/VideoEmbed';
 import { communityOnline, useSession } from 'app/community/client';
 import { youtube } from 'app/community/video';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Problem } from 'app/dim-ui/State';
 import { t } from 'app/i18next-t';
 import { DefItemIcon } from 'app/inventory/ItemIcon';
 import CopyLink from 'app/share-card/CopyLink';
@@ -72,10 +73,9 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
   if (error && !data) {
     return (
       <div className={clsx('dim-page', styles.page)}>
-        <h1>{error}</h1>
-        <p>
-          <Link to="../challenge">Go to the Weekly Challenge</Link>
-        </p>
+        <h1>The results didn&apos;t load</h1>
+        <Problem onRetry={load}>{error}</Problem>
+        <Link to="../challenge">Weekly Challenge</Link>
       </div>
     );
   }
@@ -198,7 +198,7 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
               ? plural(rest.length, 'more entry', 'more entries')
               : plural(rest.length, 'entry', 'entries')}
           </summary>
-          <Entries id={data.id} entries={rest} admin={false} onChange={load} />
+          <Entries id={data.id} entries={rest} admin={false} open={false} onChange={load} />
         </details>
       )}
 
@@ -233,6 +233,7 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
             id={data.id}
             entries={data.entries}
             admin
+            open={false}
             onChange={async () => {
               forgetHub();
               await load();

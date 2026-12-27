@@ -214,3 +214,13 @@ $head: 'Archivo Narrow', Archivo, sans-serif;
   margin: 0;
   color: #ecd06a;
 }
+
+// For screen readers. The builds fill the screen.
+.name {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}
