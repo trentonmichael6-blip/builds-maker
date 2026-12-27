@@ -4,7 +4,7 @@
  */
 import { looks } from './challenge.js';
 import { tooMany } from './dimlink.js';
-import { notTrapped } from './guard.js';
+import { checkLinks, notTrapped } from './guard.js';
 import { onlyHttps } from './https.js';
 import { forgetIdea, onIdea } from './notify.js';
 import { isYoutube } from './tested.js';
@@ -104,6 +104,7 @@ async function post(ctx) {
     fail(400, 'Write the idea in words.');
   }
   const more = clean(p.text, 500, 'The details');
+  checkLinks(ctx, 2, title, more);
   const typed = clean(p.build, 300, 'The build link');
   const build = typed ? buildIn(typed) : undefined;
   if (

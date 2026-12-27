@@ -26,11 +26,12 @@ import {
   DEVICES,
   NEW,
   SAFE,
-  checkBuild,
   checkBuildLinks,
-  checkComment,
+  checkLinks,
   checkReport,
   notTrapped,
+  saveBuild,
+  saveComment,
   slowDown,
 } from './guard.js';
 import { onlyHttps, refuseHttp, stayOnHttps } from './https.js';
@@ -278,22 +279,19 @@ async function handle(req, env) {
     }
     return me;
   };
-  const limit = async (table, max, windowMs, message) => {
-    const r = await q(
-      `SELECT COUNT(*) AS n FROM ${table} WHERE author = ? AND created > ?`,
-      me.id,
-      now - windowMs,
-    ).first();
-    if (r.n >= max && !me.admin) {
-      throw new Fail(429, message);
-    }
-  };
-
   const [root, key, sub] = path;
   const m = req.method;
 
   const ctx = { db, q, env, me, now, need, body, text, fail, id, card };
   const ip = req.headers.get('CF-Connecting-IP') ?? '';
+  // Signing out. The key stops working here too, not only in the browser that forgets it.
+  if (root === 'auth' && m === 'DELETE') {
+    if (bearer) {
+      await q('DELETE FROM sessions WHERE hash = ?', await sha(bearer)).run();
+    }
+    return { ok: true };
+  }
+
   if (m !== 'GET' && m !== 'HEAD') {
     slowDown(ctx, ip);
   }
@@ -359,14 +357,6 @@ async function handle(req, env) {
   }
   if (root === 'dimlink' && m === 'GET') {
     return dimLink(url.searchParams.get('url'), ip, Fail);
-  }
-
-  // Signing out. The key stops working here too, not only in the browser that forgets it.
-  if (root === 'auth' && m === 'DELETE') {
-    if (bearer) {
-      await q('DELETE FROM sessions WHERE hash = ?', await sha(bearer)).run();
-    }
-    return { ok: true };
   }
 
   if (root === 'auth' && m === 'POST') {
@@ -725,30 +715,13 @@ async function handle(req, env) {
 
   if (root === 'builds' && !key && m === 'POST') {
     need();
-    await limit('builds', 5, DAY, 'You can post 5 builds a day. Try again tomorrow.');
     const sent = await body();
     notTrapped(sent, fail);
     const b = parseBuild(sent, me.creator);
     checkBuildLinks(ctx, b);
-    await checkBuild(ctx, b);
     const newId = id();
+    await saveBuild(ctx, newId, b, hot(1, 0, now));
     await db.batch([
-      q(
-        `INSERT INTO builds (id, author, title, mode, class, tags, version, body, search, created, updated, hot)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        newId,
-        me.id,
-        b.title,
-        b.mode,
-        b.cls,
-        JSON.stringify(b.tags),
-        b.version,
-        b.json,
-        b.search,
-        now,
-        now,
-        hot(1, 0, now),
-      ),
       q('INSERT INTO votes (build, user, v) VALUES (?, ?, 1)', newId, me.id),
       ...onPost(ctx, newId),
     ]);
@@ -781,7 +754,7 @@ async function handle(req, env) {
       }
       const sent = await body();
       const b = parseBuild(sent, me.creator);
-      checkBuildLinks(ctx, b);
+      checkBuildLinks(ctx, b, sent.changes);
       await checkEdit(ctx, key, JSON.parse(b.json).loadout.equipped);
       await db.batch([
         ...keepVersion(ctx, row, b, sent),
@@ -821,6 +794,7 @@ async function handle(req, env) {
           'DELETE FROM comment_votes WHERE comment IN (SELECT id FROM comments WHERE build = ?)',
           key,
         ),
+        q('DELETE FROM reports WHERE target IN (SELECT id FROM comments WHERE build = ?)', key),
         q('DELETE FROM comments WHERE build = ?', key),
         q('DELETE FROM votes WHERE build = ?', key),
         q('DELETE FROM reports WHERE target = ?', key),
@@ -884,7 +858,7 @@ async function handle(req, env) {
             parent: c.parent,
             text: gone ? '' : c.text,
             gone: Boolean(gone),
-            hidden: Boolean(c.hidden),
+            hidden: Boolean(me?.admin && c.hidden),
             created: c.created,
             up: c.up,
             down: c.down,
@@ -896,12 +870,10 @@ async function handle(req, env) {
     }
     if (sub === 'comments' && m === 'POST') {
       need();
-      await limit('comments', 6, 60_000, 'Slow down a little. Try again in a minute.');
-      await limit('comments', 60, DAY, 'That is the comment limit for today.');
       const c = await body();
       notTrapped(c, fail);
       const t = text(c.text, 1500, 'The comment', true);
-      await checkComment(ctx, t);
+      checkLinks(ctx, 2, t);
       let repliedTo;
       if (c.parent) {
         const parent = await q(
@@ -916,15 +888,7 @@ async function handle(req, env) {
         c.parent = parent.parent ?? String(c.parent); // one level of replies
       }
       const newId = id();
-      await q(
-        'INSERT INTO comments (id, build, author, parent, text, created) VALUES (?, ?, ?, ?, ?, ?)',
-        newId,
-        key,
-        me.id,
-        c.parent ?? null,
-        t,
-        now,
-      ).run();
+      await saveComment(ctx, { id: newId, build: key, parent: c.parent ?? null, text: t });
       await recount(key);
       const news = onComment(ctx, newId, key, row.author, repliedTo);
       if (news.length) {
@@ -973,7 +937,10 @@ async function handle(req, env) {
   // One setup per platform, so saving again updates it
   if (root === 'setups' && !key && m === 'PUT') {
     need();
-    const s = parseSetup(await body(), text, (message) => new Fail(400, message));
+    const sent = await body();
+    const s = parseSetup(sent, text, (message) => new Fail(400, message));
+    // Every box in it that takes words
+    checkLinks(ctx, 2, ...Object.values(JSON.parse(s.json)));
     await q(
       `INSERT INTO setups (id, author, platform, input, aim, body, search, fps, created, updated)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
@@ -1046,6 +1013,7 @@ async function handle(req, env) {
       await db.batch([
         q("UPDATE comments SET deleted = 1, text = '' WHERE id = ?", key),
         ...forgetComment(ctx, key),
+        q('DELETE FROM reports WHERE target = ?', key),
       ]);
       await recount(c.build);
       return { ok: true };
@@ -1061,6 +1029,10 @@ async function handle(req, env) {
       return { ok: true };
     }
     if (sub === 'vote' && m === 'POST') {
+      const at = await q('SELECT hidden FROM builds WHERE id = ?', c.build).first();
+      if ((c.hidden || !at || at.hidden) && !me.admin) {
+        throw new Fail(404, 'That comment is gone.');
+      }
       const { v } = await body();
       if (![-1, 0, 1].includes(v)) {
         throw new Fail(400, 'That vote was not readable.');
@@ -1105,7 +1077,7 @@ async function handle(req, env) {
     // Everyone's report reaches the owner. Only accounts older than a day can hide something with
     // them, so nobody can take a build down with a few accounts made for it.
     const n = await q(
-      `SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE u.created < ?2) AS known
+      `SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE u.created < ?2 AND u.banned = 0) AS known
        FROM reports r LEFT JOIN users u ON u.id = r.user WHERE r.target = ?1`,
       target.id,
       now - NEW,

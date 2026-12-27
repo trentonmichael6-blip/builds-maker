@@ -30,6 +30,18 @@ export const API = [
   'videos',
   'links',
   'count',
+  'signin',
+  'notes',
+  'challenge',
+  'hub',
+  'feature',
+  'owner',
+  'overlay',
+  'versions',
+  'ideas',
+  'beat',
+  'bugs',
+  'dimlink',
 ];
 const PAGES =
   /^\/(?:$|(?:b|gun|guns|exotic|creator|top-5|i)(?:\/|$)|(?:all-builds|game-setups|exotic-wheel)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;

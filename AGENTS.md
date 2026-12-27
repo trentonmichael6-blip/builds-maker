@@ -39,9 +39,9 @@ computer, inventory data, keys or tokens.
   - `src/https.js` moves http pages to https and refuses every other http request.
   - `src/signin.js` gets and refreshes Bungie sign-ins, because only the server has the client secret.
     Never store or log a code or token there, not even in an error.
-  - `src/guard.js` has the limits and spam checks for everything people send, and the safety headers. A
-    new thing people can post goes through it. A new route needs a line in `test/guard.test.js`, which
-    tries everything as the wrong person.
+  - `src/guard.js` has the limits per minute for every change, the link and spam checks, and the safety headers.
+    Anything new that others can read goes through `checkLinks`. A new route that changes something
+    needs a test as the wrong person, like the ones in `test/guard.test.js`.
   - `src/public/` makes the plain pages for search engines. See `server/SEARCH.md`.
   - `schema.sql` is the database. `deploy.mjs` publishes it all. `dev.mjs` runs it locally.
 - `scripts/`: makes the small item database (`/lite/`) that lets pages load without Bungie's full one,
