@@ -44,6 +44,8 @@ export const API = [
   'bugs',
   'dimlink',
   'search',
+  'stats',
+  'posts',
 ];
 const PAGES =
   /^\/(?:$|(?:b|gun|guns|exotic|creator|top-5|i)(?:\/|$)|(?:all-builds|game-setups|exotic-wheel)$|(?:pvp|pve|raid|dungeon|gambit)(?:\/|$)|(?:titan|hunter|warlock)$)/i;

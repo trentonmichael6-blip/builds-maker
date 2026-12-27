@@ -6,6 +6,7 @@
  * Bungie.net who it belongs to, then hand back our own session token. The Bungie
  * token is never stored or logged. Getting that token in the first place is in signin.js.
  */
+import { waitUntil } from 'cloudflare:workers';
 import { forgetTraces, myData } from './account.js';
 import { beat, forgetBeat, forgetBeatPerson } from './beat.js';
 import { bugs } from './bugs.js';
@@ -56,6 +57,7 @@ import { buildsOf, forgetMatches, forgetResults, results, tally, withStats } fro
 import { searchList } from './search.js';
 import { parseSetup, setupOut } from './setups.js';
 import { isSignIn, signIn } from './signin.js';
+import { countBuild, countOpen, posts, stats, visitPage } from './stats.js';
 import { MAX_BYTES, MAX_ROWS, PUSH, readChanges } from './sync.js';
 import { forgetTested, forgetTestedPerson, honors, season, tested } from './tested.js';
 import { count, forgetTraffic, home, links, videos } from './traffic.js';
@@ -363,6 +365,12 @@ async function handle(req, env) {
   }
   if (root === 'videos') {
     return videos(ctx, key, sub, m);
+  }
+  if (root === 'stats' && !key && m === 'GET') {
+    return stats(ctx);
+  }
+  if (root === 'posts') {
+    return posts(ctx, key, sub, m);
   }
   if (root === 'links') {
     return links(ctx, key, sub, m, ip);
@@ -841,6 +849,7 @@ async function handle(req, env) {
         q('DELETE FROM comments WHERE build = ?', key),
         q('DELETE FROM votes WHERE build = ?', key),
         q('DELETE FROM reports WHERE target = ?', key),
+        q("DELETE FROM counts WHERE kind = 'build' AND key = ?", key),
         q('DELETE FROM builds WHERE id = ?', key),
       ]);
       await placeAgain(ctx, weeks);
@@ -1193,6 +1202,34 @@ async function handle(req, env) {
   throw new Fail(404, 'Nothing here.');
 }
 
+/** Adds a visit to one of the server's own pages to the totals, after the page has gone out. */
+async function countPage(req, env, page) {
+  if (page.status !== 200 || !page.headers.get('Content-Type')?.startsWith('text/html')) {
+    return page;
+  }
+  const { sent, build, redirect } = visitPage(req, new URL(req.url), env.SITE_URL ?? '');
+  const ip = req.headers.get('CF-Connecting-IP') ?? '';
+  const now = Date.now();
+  const thisPage = `page ${ip} ${new URL(req.url).pathname}`;
+  // Once a minute, so a refresh or the redirect below isn't a second visit
+  if ((sent || build) && !tooMany(`open ${ip}`, now, 40) && !tooMany(thisPage, now, 1)) {
+    const ctx = { q: (sql, ...args) => env.DB.prepare(sql).bind(...args), now };
+    waitUntil(
+      env.DB.batch([
+        ...(sent ? countOpen(ctx, sent) : []),
+        ...(build ? [countBuild(ctx, build)] : []),
+      ]).catch((e) => console.error(e?.message)),
+    );
+  }
+  // The same page without the tags
+  return redirect
+    ? new Response(null, {
+        status: 302,
+        headers: { Location: redirect, 'Cache-Control': 'no-store', ...SAFE },
+      })
+    : page;
+}
+
 async function answer(req, env) {
   const origin = req.headers.get('Origin');
   const allowed = (env.SITE_ORIGIN ?? '').split(',');
@@ -1223,7 +1260,7 @@ async function answer(req, env) {
     }
     const page = await publicPage(req, env);
     if (page) {
-      return page;
+      return await countPage(req, env, page);
     }
     const result = await handle(req, env);
     if (changesPages(req.method, pathname)) {

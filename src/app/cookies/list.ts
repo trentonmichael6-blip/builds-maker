@@ -88,6 +88,11 @@ export const kept: Kept[] = [
     keys: ['bm-first-day', 'bm-home-top', 'warned-no-sync', 'dim-changelog-viewed-version'],
   },
   {
+    what: 'That you run this site',
+    why: 'Only in the site owner’s browser, so their own visits aren’t counted.',
+    keys: ['bm-owner'],
+  },
+  {
     what: 'Stream Deck',
     why: 'Whether it’s on and its pairing key. Only if you turn it on.',
     keys: ['stream-deck-enabled', 'stream-deck-auth'],

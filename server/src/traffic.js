@@ -6,6 +6,7 @@
 import { waitUntil } from 'cloudflare:workers';
 import { tooMany } from './dimlink.js';
 import { onlyHttps } from './https.js';
+import { countVisit } from './stats.js';
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
@@ -25,7 +26,7 @@ const DAY_MAX = 10_000;
 const VIDEO = /^[\w-]{11}$/;
 const SLUG = /^[a-z][a-z-]{0,18}\d{1,4}$/;
 const TARGET =
-  /^(?:builds|challenge|tested|wheel|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
+  /^(?:builds|challenge|tested|wheel|ideas|setups|guns|scroll|(?:builds|challenge)\/[\w-]{1,40}|creators\/\d{1,20}|guns\/[a-z\d-]{1,80})$/;
 const MAX_LINKS = 4;
 /** Where a creator's own links may go */
 const LINK_HOSTS = new Set([
@@ -685,16 +686,31 @@ export async function links(ctx, slug, sub, m, ip = '') {
   return fail(404, 'Nothing here.');
 }
 
+/** Kinds of pages with a button to YouTube */
+const CLICK_PAGES = new Set(
+  'builds build guns gun challenge results wheel tested ideas setups creators today faq search'.split(
+    ' ',
+  ),
+);
+
 /** POST /count {key}: someone left for YouTube. Says ok no matter what, so it can't be probed. */
 export async function count(ctx, ip) {
   const { q, env, me, now, body } = ctx;
-  const { key } = (await body(200).catch(() => undefined)) ?? {};
-  const known = typeof key === 'string' && (key === 'subscribe' || VIDEO.test(key));
-  // The address is only looked at here, in memory, and forgotten within a minute or so
-  if (!known || me?.admin || tooMany(`count ${ip}`, now)) {
+  const sent = (await body(600).catch(() => undefined)) ?? {};
+  if (me?.admin) {
     return { ok: true };
   }
-  await q(
+  if (sent.open || sent.build) {
+    await countVisit(ctx, sent, ip);
+    return { ok: true };
+  }
+  const { key, page } = sent;
+  const known = typeof key === 'string' && (key === 'subscribe' || VIDEO.test(key));
+  // The address is only looked at here, in memory, and forgotten within a minute or so
+  if (!known || tooMany(`count ${ip}`, now)) {
+    return { ok: true };
+  }
+  const added = await q(
     `INSERT INTO counts (kind, key, day, n) SELECT 'youtube', ?1, ?2, 1
      WHERE ?1 = 'subscribe'
        OR EXISTS (SELECT 1 FROM videos WHERE owner = ?3 AND id = ?1)
@@ -706,6 +722,14 @@ export async function count(ctx, ip) {
     dayOf(now),
     env.ADMIN_ID ?? '',
   ).run();
+  // Which kind of page the button was on
+  if (added.meta.changes && CLICK_PAGES.has(page)) {
+    await q(
+      `INSERT INTO counts (kind, key, day, n) VALUES ('from', ?, ?, 1) ${add}`,
+      page,
+      dayOf(now),
+    ).run();
+  }
   return { ok: true };
 }
 
@@ -715,4 +739,5 @@ export const forgetTraffic = ({ q }, user) =>
     'DELETE FROM channels WHERE user = ?',
     'DELETE FROM page_links WHERE user = ?',
     'DELETE FROM videos WHERE owner = ?',
+    "DELETE FROM counts WHERE kind = 'build' AND key IN (SELECT id FROM builds WHERE author = ?)",
   ].map((sql) => q(sql, user));

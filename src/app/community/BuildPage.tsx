@@ -20,6 +20,8 @@ import NotFound from 'app/shell/NotFound';
 import { usePrintOnePage } from 'app/shell/print-page';
 import { itemsIn, usePageReady } from 'app/sign-in/page-ready';
 import { askToSignIn$ } from 'app/sign-in/sign-in';
+import { WatchButton } from 'app/traffic/Watch';
+import { countBuildView } from 'app/traffic/visit';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
@@ -98,7 +100,10 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
     setGone(false);
     if (!local && communityOnline) {
       getBuild(buildId)
-        .then(setRemote)
+        .then((b) => {
+          setRemote(b);
+          countBuildView(b.id);
+        })
         .catch((e) =>
           (e as { status?: number }).status === 404 ? setGone(true) : setError(errorMessage(e)),
         );
@@ -464,6 +469,7 @@ export default function BuildPage({ account }: { account?: DestinyAccount }) {
       {video && (
         <div data-print="no">
           <VideoEmbed video={video} title={build.title} />
+          <WatchButton id={video.id} />
         </div>
       )}
       {cards('Weapons', weapons, 3)}

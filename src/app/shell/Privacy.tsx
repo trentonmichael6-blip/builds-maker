@@ -49,7 +49,10 @@ const kept: [string, string][] = [
     'Creator pages',
     'For approved creators: your bio, links and YouTube channel, and the titles and dates of its public videos.',
   ],
-  ['Video and short link counts', 'A total for each day. Nothing about who clicked.'],
+  [
+    'Visit and click counts',
+    'Totals for each day: visits, the kind of place they came from (like YouTube, or one of our own posts), views of each build, short links opened, and clicks to YouTube with the kind of page they were on. Nothing about who, and no two counts can be tied to the same person. A build’s counts go when the build is deleted.',
+  ],
   [
     'Bug reports',
     'Your message, the page, and your kind of browser, system and screen. Not who sent it, so we can’t find yours later to delete it. The newest 500 are kept until they are dealt with.',
@@ -69,9 +72,10 @@ export default function Privacy() {
       <h1>Privacy Policy</h1>
       <p className={styles.date}>Last updated {longDate(pageDates.privacy.updated)}</p>
       <p>
-        You can look around without an account. We don&apos;t show ads, sell data, use analytics or
-        keep track of what you look at. The <Link to="/terms">Terms and Conditions</Link> are on
-        their own page.
+        You can look around without an account. We don&apos;t show ads, sell data or keep track of
+        what you do here. We count visits and clicks as daily totals, on our own server, with no
+        cookies, no ID and no outside analytics company. The{' '}
+        <Link to="/terms">Terms and Conditions</Link> are on their own page.
       </p>
 
       <h2>What our server stores</h2>
@@ -96,6 +100,16 @@ export default function Privacy() {
         To stop spam, the server looks at your internet address (IP) when you use some features. It
         is only used to count requests for about a minute, partly by Cloudflare, and we never save
         it.
+      </p>
+
+      <h2 id="counts">How we count visits</h2>
+      <p>
+        When you open the site, your browser tells our server that there was a visit, and the name
+        of the site you came from, never the full address. If you followed one of our own links, it
+        also sends the tags in that link, and then takes them out of your address bar. Our server
+        turns that into one word, like &quot;YouTube&quot;, adds one to a total, and throws the rest
+        away. Opening a build or a link to YouTube adds one to a total the same way. We save nothing
+        in your browser for this, so we can&apos;t tell if two visits were the same person.
       </p>
 
       <h2 id="browser">Cookies and what is saved in your browser</h2>

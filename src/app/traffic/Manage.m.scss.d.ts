@@ -9,16 +9,22 @@ interface CssExports {
   'linkRow': string;
   'links': string;
   'list': string;
+  'made': string;
   'numbers': string;
   'off': string;
   'on': string;
   'pair': string;
+  'pick': string;
   'primary': string;
   'row': string;
   'section': string;
   'slug': string;
   'subscribe': string;
+  'table': string;
+  'tops': string;
+  'unseen': string;
   'what': string;
+  'wide': string;
 }
 export const cssExports: CssExports;
 export = cssExports;

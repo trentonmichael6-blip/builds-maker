@@ -28,6 +28,7 @@ import SneakyUpdates from './shell/SneakyUpdates';
 import PublicPages from './sign-in/PublicPages';
 import SignInPrompt from './sign-in/SignInPrompt';
 import Sounds from './sounds/Sounds';
+import WatchBar from './traffic/Watch';
 import { noop } from './utils/functions';
 
 // Everything that needs someone's gear. People looking around signed out don't download it.
@@ -251,6 +252,7 @@ export default function App() {
             )}
           </Suspense>
         </ErrorBoundary>
+        <WatchBar />
         <Footer />
         <BackToTop />
         <NotificationsContainer />

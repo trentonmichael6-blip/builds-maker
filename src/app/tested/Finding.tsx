@@ -1,7 +1,8 @@
 /* eslint css-modules/no-unused-class: off -- the results pages share one stylesheet */
 import { youtube } from 'app/community/video';
 import ExternalLink from 'app/dim-ui/ExternalLink';
-import { countClick, watchUrl } from 'app/traffic/client';
+import { watchUrl } from 'app/traffic/client';
+import { countClick } from 'app/traffic/visit';
 import * as styles from './Tested.m.scss';
 import { TestedBuild } from './client';
 import { clock, record } from './words';

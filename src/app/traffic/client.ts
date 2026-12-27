@@ -1,5 +1,6 @@
-import { act, communityOnline, read } from 'app/community/client';
+import { act, read } from 'app/community/client';
 import { Build } from 'app/community/types';
+import { countClick } from './visit';
 
 export interface SiteVideo {
   /** YouTube's 11 character ID */
@@ -63,21 +64,6 @@ export const watchUrl = (id: string, start?: number | null) =>
 export const subscribeUrl = (c: Channel) =>
   `https://www.youtube.com/channel/${c.id}?sub_confirmation=1`;
 
-/** Add one to a click total. The key is a video ID, or "subscribe" for the subscribe buttons. */
-export function countClick(key: string) {
-  let admin = false;
-  try {
-    admin = Boolean(
-      (JSON.parse(localStorage.getItem('bm-session') ?? 'null') as { user?: { admin?: boolean } })
-        ?.user?.admin,
-    );
-  } catch {}
-  // The owner's own clicks would only blur the numbers
-  if (communityOnline && !admin) {
-    navigator.sendBeacon?.(`${$BUILDS_API_URL}/count`, JSON.stringify({ key }));
-  }
-}
-
 /** For a link that leaves for YouTube. The wheel button opens links too. */
 export const counted = (key: string) => ({
   onClick: () => countClick(key),
@@ -135,3 +121,39 @@ export const changeVideo = (id: string, change: { hidden?: boolean; pinned?: boo
 /** Only for ones added by hand. The channel's own videos can be hidden. */
 export const removeVideo = (id: string) => act('DELETE', `/videos/${id}`);
 export const savePageLinks = (links: PageLink[]) => act('PUT', '/videos/links', { links });
+
+/* ---- What works, for the owner. Added up by the server in server/src/stats.js ---- */
+export interface Post {
+  /** In the address as utm_campaign */
+  name: string;
+  source: string;
+  target: string;
+  label: string;
+  created: number;
+}
+export interface Stats {
+  /** The number of this week, and how many the server sends */
+  week: number;
+  weeks: number;
+  counts: { kind: string; key: string; week: number; n: number }[];
+  signups: { week: number; n: number }[];
+  posted: { week: number; n: number }[];
+  builds: {
+    id: string;
+    title: string;
+    version: string;
+    up: number;
+    down: number;
+    name: string;
+    video: string | null;
+  }[];
+  videos: { id: string; title: string }[];
+  links: { slug: string; video: string; label: string }[];
+  posts: Post[];
+  /** The day visits were first counted, in days since 1970 */
+  since: number | null;
+}
+export const getStats = () => act<Stats>('GET', '/stats');
+export const savePost = (p: Pick<Post, 'name' | 'source' | 'target' | 'label'>) =>
+  act('PUT', `/posts/${encodeURIComponent(p.name)}`, p);
+export const deletePost = (name: string) => act('DELETE', `/posts/${encodeURIComponent(name)}`);

@@ -24,14 +24,13 @@ import setupRateLimiter from './app/bungie-api/rate-limit-config';
 import { createLanguageObserver, initi18n } from './app/i18n';
 import registerServiceWorker from './app/register-service-worker';
 import { safariTouchFix } from './app/safari-touch-fix';
+import { countVisit } from './app/traffic/visit';
 import { createWishlistObserver } from './app/wishlists/observers';
 import { observe } from 'app/store/observerMiddleware';
-infoLog(
-  'app',
-  `Builds Maker v${$DIM_VERSION} (${$DIM_FLAVOR})`,
-);
+infoLog('app', `Builds Maker v${$DIM_VERSION} (${$DIM_FLAVOR})`);
 
 safariTouchFix();
+countVisit();
 
 if ($DIM_FLAVOR !== 'dev') {
   registerServiceWorker();

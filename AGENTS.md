@@ -135,6 +135,13 @@ Site:
 - Bug reports hold no account, address or name. The browser and the server both clean them.
 - A picture someone adds in the thumbnail maker never leaves their browser.
 - Visits and clicks are counted as totals only. Never store anything about one visitor.
+  - `src/app/traffic/visit.ts` sends one beacon per visit and per build, `server/src/stats.js` adds them to
+    `counts` and answers the Owner page. No IDs, no full referrer, nothing saved for visitors, keys only from
+    fixed lists or rows that exist. The owner is skipped (`bm-owner`). A new total needs a new line in the
+    Privacy page.
+  - The server's own pages (`/b/...`) count in `visitPage` and drop `utm_` tags with a redirect.
+- One way to YouTube per page: `HomeTop` on Builds and Today, `WatchButton` under a page's own video, else
+  `WatchBar` at the end. Never on pages where people write a post, and no pop-ups.
 - The owner's name and channel come from the database, never from the code.
 - Only the person who posted a build can edit it.
 - No starter or made-up builds. Every build on the site comes from a real person.

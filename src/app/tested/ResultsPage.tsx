@@ -14,6 +14,7 @@ import { DefItemIcon } from 'app/inventory/ItemIcon';
 import CopyLink from 'app/share-card/CopyLink';
 import { useItemDefs } from 'app/sign-in/lite-defs';
 import { usePageReady } from 'app/sign-in/page-ready';
+import { WatchButton } from 'app/traffic/Watch';
 import { lazyWithRetry as lazy } from 'app/utils/chunk-load';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
@@ -106,6 +107,7 @@ export default function ResultsPage({ account }: { account?: DestinyAccount }) {
       {data.rules && <p className={styles.rules}>{data.rules}</p>}
 
       {film && <VideoEmbed video={film} title={data.title} />}
+      {film && <WatchButton id={film.id} />}
 
       <section>
         <div className={styles.titleRow}>

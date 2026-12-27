@@ -137,6 +137,7 @@ const modules = [
   'https.js',
   'guard.js',
   'search.js',
+  'stats.js',
   'sync.js',
   'setups.js',
   'notify.js',

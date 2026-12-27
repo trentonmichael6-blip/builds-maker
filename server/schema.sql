@@ -285,7 +285,16 @@ CREATE TABLE IF NOT EXISTS links (
   label TEXT NOT NULL DEFAULT '',
   created INTEGER NOT NULL
 );
--- Totals per day and nothing about who. kind is 'visit' (a short link) or 'youtube' (a click).
+-- Tagged links the owner posts (src/stats.js)
+CREATE TABLE IF NOT EXISTS posts (
+  name TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  target TEXT NOT NULL,
+  label TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+-- Totals per day and nothing about who. kind is 'visit' (a short link), 'youtube' (a click), 'from'
+-- (the page it was on), 'open' (where a visit came from), 'post' (a tagged link) or 'build' (a view).
 CREATE TABLE IF NOT EXISTS counts (
   kind TEXT NOT NULL,
   key TEXT NOT NULL,

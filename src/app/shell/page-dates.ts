@@ -3,7 +3,7 @@
  * not the date, and prints the new `words` value to put here.
  */
 export const pageDates = {
-  privacy: { updated: '2026-12-26', words: 'c406ca78d049' },
+  privacy: { updated: '2026-12-26', words: '12cf9dd5f2d5' },
   terms: { updated: '2026-12-26', words: 'a2656d91f6f6' },
   faq: { updated: '2026-12-26', words: 'ff0d10ade17f' },
 };

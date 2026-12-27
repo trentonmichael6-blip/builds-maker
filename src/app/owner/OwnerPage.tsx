@@ -6,6 +6,7 @@ import { Build } from 'app/community/types';
 import useConfirm from 'app/dim-ui/useConfirm';
 import { ago } from 'app/notify/words';
 import VideosAndLinks from 'app/traffic/VideosAndLinks';
+import WhatWorks from 'app/traffic/WhatWorks';
 import { errorMessage } from 'app/utils/errors';
 import { usePageTitle } from 'app/utils/hooks';
 import clsx from 'clsx';
@@ -135,6 +136,7 @@ export default function OwnerPage() {
       {dialog}
       <h1>Owner Page</h1>
       {error && <p className={styles.error}>{error}</p>}
+      <WhatWorks />
       <VideosAndLinks me={session!.user.id} />
       <IdeasToFilm />
       {!overview && !error && <p>Loading…</p>}
