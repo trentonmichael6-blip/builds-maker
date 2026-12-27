@@ -193,6 +193,11 @@ export default function Destiny() {
   }, []);
   useHotkeys(hotkeys);
 
+  // Any address with two parts lands here, and only real ones start with an account number
+  if (!/^\d+$/.test(platformMembershipId ?? '') || !/^d[12]$/.test(destinyVersionString ?? '')) {
+    return <NotFound />;
+  }
+
   if (
     !accountsLoaded ||
     // This delays to wait for current account to be set in Redux so we don't get ahead of ourselves
