@@ -8,6 +8,14 @@
   }
 }
 
+.mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--text);
+}
+
 .notes {
   font-size: 14px;
   margin-top: 4px;

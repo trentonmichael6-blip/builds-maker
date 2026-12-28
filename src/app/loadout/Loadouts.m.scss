@@ -66,3 +66,88 @@
     padding: 0 8px;
   }
 }
+
+.tabs {
+  display: flex;
+  margin: 8px 0 12px;
+  border-bottom: 1px solid #ffffff1f;
+}
+
+.tab {
+  flex: 1;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  font:
+    700 24px/1.1 'Archivo Narrow',
+    sans-serif;
+  color: var(--theme-text-secondary);
+  cursor: pointer;
+
+  span {
+    font-size: 18px;
+    font-weight: 400;
+  }
+
+  &:hover {
+    color: var(--theme-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--theme-accent-primary);
+    outline-offset: -2px;
+  }
+}
+
+.small {
+  flex: none;
+  font-size: 16px;
+
+  span {
+    font-size: 14px;
+  }
+}
+
+.active {
+  border-bottom-color: var(--theme-accent-primary);
+  color: var(--theme-text);
+}
+
+.pickSeveral {
+  margin: 0 0 10px;
+
+  @include phone-portrait {
+    margin-inline: 10px;
+  }
+}
+
+.wishlists {
+  margin-left: 16px;
+  padding: 8px 0 0 12px;
+  border-left: 2px solid #ffffff33;
+
+  @include phone-portrait {
+    margin-left: 10px;
+    padding-left: 0;
+  }
+
+  > div {
+    margin-top: 8px;
+  }
+}
+
+.bar {
+  position: sticky;
+  z-index: 5;
+  bottom: var(--bottom-bar);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid #ffffff33;
+  background: #10151c;
+  font-size: var(--text);
+}

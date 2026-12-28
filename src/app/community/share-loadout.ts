@@ -5,6 +5,7 @@ import {
   convertDimLoadoutToApiLoadout,
 } from 'app/loadout/loadout-type-converters';
 import { Loadout } from 'app/loadout/loadout-types';
+import { modesInNotes, modesOfPost, withModes } from 'app/loadout/modes';
 import { PublicDefs } from 'app/sign-in/lite-defs';
 import { isKillTrackerSocket } from 'app/utils/item-utils';
 import { getSocketsByIndexes, getWeaponSockets } from 'app/utils/socket-utils';
@@ -96,7 +97,10 @@ export function toLoadout(build: Build, shared: SharedLoadout, name: string): Lo
   return convertDimApiLoadoutToLoadout({
     id: globalThis.crypto.randomUUID(),
     name,
-    notes: build.summary,
+    // Already say what it is for, so saving it doesn't ask again
+    notes:
+      withModes(build.summary, [...modesInNotes(build.summary), ...modesOfPost(build.mode)]) ??
+      build.summary,
     classType: build.classType,
     clearSpace: false,
     equipped: shared.equipped,

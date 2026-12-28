@@ -53,11 +53,14 @@ export function useLoadoutFilterPills(
     className,
     darkBackground,
     extra,
+    hideTags,
   }: {
     includeWarningPills?: boolean;
     className?: string;
     darkBackground?: boolean;
     extra?: React.ReactNode;
+    /** Hashtags the page has another way to pick */
+    hideTags?: readonly string[];
   } = {},
 ): [filteredLoadouts: Loadout[], filterPillsElement: React.ReactNode, hasSelectedFilters: boolean] {
   const [selectedFilters, setSelectedFilters] = useState<Option<FilterPillType>[]>(emptyArray());
@@ -76,6 +79,7 @@ export function useLoadoutFilterPills(
   const loadoutsByHashtag = useMemo(() => groupLoadoutsByHashtag(savedLoadouts), [savedLoadouts]);
 
   const filterOptions = Object.entries(loadoutsByHashtag)
+    .filter(([hashtag]) => !hideTags?.includes(hashtag.toLowerCase()))
     .map(([hashtag, loadouts]): Option<FilterPillType> => ({
       key: hashtag,
       value: { tag: 'hashtag', hashtag },

@@ -1,0 +1,9 @@
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+
+  > button {
+    min-height: var(--tap);
+  }
+}

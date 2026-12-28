@@ -81,12 +81,15 @@ export default function LoadoutView({
   loadout,
   store,
   actionButtons,
+  labels,
   hideOptimizeArmor,
   hideShowModPlacements,
 }: {
   loadout: Loadout;
   store: DimStore;
   actionButtons: ReactNode[];
+  /** Sits next to the name */
+  labels?: ReactNode;
   hideOptimizeArmor?: boolean;
   hideShowModPlacements?: boolean;
 }) {
@@ -143,6 +146,7 @@ export default function LoadoutView({
           )}
           <ColorDestinySymbols text={loadout.name} />
         </h2>
+        {labels}
         {Boolean(analysis?.result?.findings.length) && (
           <div className={styles.findings}>
             {addDividers(

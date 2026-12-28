@@ -32,6 +32,7 @@ const clashingLoadoutSelector = currySelector(
 
 export default function LoadoutDrawerFooter({
   loadout,
+  askMode,
   onSaveLoadout,
   onDeleteLoadout,
   undo,
@@ -41,6 +42,8 @@ export default function LoadoutDrawerFooter({
   onShare,
 }: {
   loadout: Readonly<Loadout>;
+  /** They haven't said if it is for PvP or PvE */
+  askMode?: boolean;
   undo?: () => void;
   redo?: () => void;
   hasUndo?: boolean;
@@ -61,6 +64,10 @@ export default function LoadoutDrawerFooter({
   }
   if (clashesWithAnotherLoadout) {
     saveDisabledReasons.push(t('Loadouts.SaveDisabled.AlreadyExists'));
+  }
+
+  if (askMode) {
+    saveDisabledReasons.push('Pick PvP, PvE, Both or Decide later first.');
   }
 
   const loadoutEmpty =

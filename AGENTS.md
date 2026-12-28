@@ -134,6 +134,9 @@ use Bungie's live item list, so new items can make one fail without any change h
 - When the words on the Privacy, Terms or FAQ page change, a test asks for a new date in
   `src/app/shell/page-dates.ts`.
 - Links between pages are relative (`../builds`), so they work signed in and signed out.
+- My Loadouts is split into PvP and PvE. The choice is the `#PvP` and `#PvE` tags in the loadout's notes, so it
+  syncs, exports and goes through DIM links. `loadout/modes.ts` reads and changes them, falls back to your posted
+  build with the same gear, and tucks "Wishlist" loadouts under their build. `#Made_for_me` adds that label.
 - Loadouts, tags and settings are saved as one lump per browser. `dim-api/two-tabs.ts` merges what other open
   tabs saved, so never write that lump with a plain `set`. Sync takes turns between tabs for the same reason.
 - Settings are in six groups in `settings/SettingsPage.tsx`. Add one with `card(group, words, help, control)`.

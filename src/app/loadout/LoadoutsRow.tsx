@@ -10,8 +10,12 @@ import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { useStreamDeckSelection } from 'app/stream-deck/stream-deck';
 import { ReactNode, memo, useMemo } from 'react';
 import { Link } from 'react-router';
-import { deleteWithUndo } from './delete-loadout';
 import LoadoutView from './LoadoutView';
+import * as styles from './LoadoutsRow.m.scss';
+import ModePicker from './ModePicker';
+import { deleteWithUndo } from './delete-loadout';
+import { setLoadoutModes } from './mode-actions';
+import { LoadoutMode, isMade } from './modes';
 
 /**
  * A single row in the Loadouts page.
@@ -23,6 +27,9 @@ export default memo(function LoadoutRow({
   equippable,
   onShare,
   onSnapshotInGameLoadout,
+  modes,
+  picked,
+  onPicked,
 }: {
   loadout: Loadout;
   store: DimStore;
@@ -30,6 +37,11 @@ export default memo(function LoadoutRow({
   equippable: boolean;
   onShare: (loadout: Loadout) => void;
   onSnapshotInGameLoadout: () => void;
+  /** What a saved loadout is for: "PvP", "PvE", "PvP,PvE" or nothing yet. Text, so memo works. */
+  modes?: string;
+  /** Set while picking several */
+  picked?: boolean;
+  onPicked: (id: string) => void;
 }) {
   const dispatch = useThunkDispatch();
 
@@ -139,6 +151,24 @@ export default memo(function LoadoutRow({
       loadout={loadout}
       store={store}
       actionButtons={actionButtons}
+      labels={
+        saved && (
+          <div className={styles.labels}>
+            {picked !== undefined && (
+              <label className={styles.pick}>
+                <input type="checkbox" checked={picked} onChange={() => onPicked(loadout.id)} />
+                Pick<span className={styles.unseen}> {loadout.name}</span>
+              </label>
+            )}
+            <ModePicker
+              label={`What is ${loadout.name} for?`}
+              modes={(modes ? modes.split(',') : []) as LoadoutMode[]}
+              onPick={(m) => dispatch(setLoadoutModes([loadout], m))}
+            />
+            {isMade(loadout) && <span className={styles.made}>Made for me</span>}
+          </div>
+        )
+      }
       hideShowModPlacements={!equippable}
     />
   );

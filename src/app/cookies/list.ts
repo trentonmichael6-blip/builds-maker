@@ -64,6 +64,7 @@ export const kept: Kept[] = [
       'bm-gear-size',
       'bm-classic-inventory',
       'bm-sort-by-score',
+      'bm-loadout-tab',
       'bm-aim',
       'bm-armor-picker',
       'bm-thumbnail',

@@ -89,13 +89,6 @@
     }
   }
 
-  @media (max-width: 540px) {
-    :root {
-      --text: 16px;
-      --tap: 44px;
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .dim-page,
     [role='main'] {
@@ -363,6 +356,14 @@
   // Room for the phone tab bar
   :root {
     --bottom-bar: 0px;
+  }
+
+  // After the desktop sizes above, or they win
+  @media (max-width: 540px) {
+    :root {
+      --text: 16px;
+      --tap: 44px;
+    }
   }
 
   :root.bottom-bar {

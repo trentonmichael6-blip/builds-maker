@@ -6,6 +6,7 @@ interface CssExports {
   'header': string;
   'headerDetails': string;
   'inputGroup': string;
+  'mode': string;
   'notes': string;
 }
 export const cssExports: CssExports;

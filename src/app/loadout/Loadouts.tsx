@@ -6,6 +6,7 @@ import BungieImage from 'app/dim-ui/BungieImage';
 import CharacterSelect from 'app/dim-ui/CharacterSelect';
 import PageWithMenu from 'app/dim-ui/PageWithMenu';
 import ShowPageLoading from 'app/dim-ui/ShowPageLoading';
+import { Empty } from 'app/dim-ui/State';
 import { VirtualListRef, WindowVirtualList } from 'app/dim-ui/VirtualList';
 import ColorDestinySymbols from 'app/dim-ui/destiny-symbols/ColorDestinySymbols';
 import { t, tl } from 'app/i18next-t';
@@ -27,16 +28,26 @@ import { selectedLoadoutStoreSelector } from 'app/loadout/selectors';
 import { useD2Definitions } from 'app/manifest/selectors';
 import { loadoutFilterFactorySelector } from 'app/search/loadouts/loadout-search-filter';
 import { useSetting } from 'app/settings/hooks';
-import { AppIcon, addIcon, faCalculator, uploadIcon } from 'app/shell/icons';
+import {
+  AppIcon,
+  addIcon,
+  collapseIcon,
+  expandIcon,
+  faCalculator,
+  uploadIcon,
+} from 'app/shell/icons';
 import { querySelector, useIsPhonePortrait } from 'app/shell/selectors';
+import { useThunkDispatch } from 'app/store/thunk-dispatch';
 import { useScores, useSortByScore } from 'app/tiers/scores';
 import { usePageTitle } from 'app/utils/hooks';
 import { DestinySeasonDefinition } from 'bungie-api-ts/destiny2';
+import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Link, useLocation } from 'react-router';
 import * as styles from './Loadouts.m.scss';
 import LoadoutRow from './LoadoutsRow';
+import ModePicker from './ModePicker';
 import { updateLoadoutStore } from './actions';
 import EditInGameLoadout from './ingame/EditInGameLoadout';
 import { InGameLoadoutDetails } from './ingame/InGameLoadoutDetailsSheet';
@@ -44,6 +55,11 @@ import { InGameLoadoutStrip } from './ingame/InGameLoadoutStrip';
 import LoadoutImportSheet from './loadout-share/LoadoutImportSheet';
 import LoadoutShareSheet from './loadout-share/LoadoutShareSheet';
 import { searchAndSortLoadoutsByQuery, useLoadoutFilterPills } from './loadout-ui/menu-hooks';
+import { Tab, setLoadoutModes, useLoadoutTab, useMyPosts } from './mode-actions';
+import { LoadoutGroup, groupWishlists, loadoutModes, modesOf } from './modes';
+
+/** These have their own buttons, so they aren't filters too */
+const modeTags = loadoutModes.map((m) => m.toLowerCase());
 
 const sortOptions = [
   {
@@ -80,7 +96,7 @@ export default function LoadoutsContainer({ account }: { account: DestinyAccount
 }
 
 function Loadouts({ account }: { account: DestinyAccount }) {
-  const dispatch = useDispatch();
+  const dispatch = useThunkDispatch();
 
   const stores = useSelector(sortedStoresSelector);
   const selectedStore = useSelector(selectedLoadoutStoreSelector);
@@ -144,6 +160,7 @@ function Loadouts({ account }: { account: DestinyAccount }) {
     selectedStore,
     {
       includeWarningPills: true,
+      hideTags: modeTags,
       extra: <span className={styles.hashtagTip}>{t('Loadouts.HashtagTip')}</span>,
     },
   );
@@ -151,7 +168,7 @@ function Loadouts({ account }: { account: DestinyAccount }) {
   const filteringLoadouts = Boolean(query || hasSelectedFilters);
 
   const loadoutFilterFactory = useSelector(loadoutFilterFactorySelector);
-  const loadouts = searchAndSortLoadoutsByQuery(
+  const matching = searchAndSortLoadoutsByQuery(
     filteredLoadouts,
     loadoutFilterFactory,
     query,
@@ -159,11 +176,43 @@ function Loadouts({ account }: { account: DestinyAccount }) {
     loadoutSort,
   );
   if (byScore) {
-    loadouts.sort((a, b) => (scores[b.id] ?? 0) - (scores[a.id] ?? 0));
+    matching.sort((a, b) => (scores[b.id] ?? 0) - (scores[a.id] ?? 0));
   }
+
+  const posts = useMyPosts();
+  const modesById = new Map(savedLoadouts.map((l) => [l.id, modesOf(l, posts)]));
+  const inTab = (l: Loadout, t: Tab) => {
+    const modes = modesById.get(l.id) ?? [];
+    return t === 'Unsorted' ? !modes.length : modes.includes(t);
+  };
+  const [lastTab, setTab] = useLoadoutTab();
+  const unsorted = savedLoadouts.some((l) => inTab(l, 'Unsorted'));
+  const tabs: Tab[] = unsorted ? [...loadoutModes, 'Unsorted'] : [...loadoutModes];
+  const tab = tabs.includes(lastTab) ? lastTab : 'PvP';
+  const shown = matching.filter((l) => inTab(l, tab));
+  const emptyTab = !savedLoadouts.some((l) => inTab(l, tab));
+
+  const groups = groupWishlists(shown);
   if (!filteringLoadouts) {
-    loadouts.unshift(currentLoadout);
+    groups.unshift({ main: currentLoadout, wishlists: [] });
   }
+  const [openWishlists, setOpenWishlists] = useState<readonly string[]>([]);
+
+  /** Loadouts picked to sort together. Undefined when not picking. */
+  const [picked, setPicked] = useState<ReadonlySet<string>>();
+  const togglePicked = useCallback(
+    (id: string) =>
+      setPicked((old) => {
+        const next = new Set(old);
+        if (!next.delete(id)) {
+          next.add(id);
+        }
+        return next;
+      }),
+    [],
+  );
+  // Only what is on this tab and in this search, so nothing out of sight changes
+  const pickedLoadouts = shown.filter((l) => picked?.has(l.id));
 
   const handleNewLoadout = () => {
     const loadout = newLoadout('', [], selectedStore.classType);
@@ -171,17 +220,55 @@ function Loadouts({ account }: { account: DestinyAccount }) {
   };
 
   // Insert season headers if we're sorting by edit time
-  const loadoutRows = useAddSeasonHeaders(loadouts, byScore ? LoadoutSort.ByName : loadoutSort);
+  const loadoutRows = useAddSeasonHeaders(groups, byScore ? LoadoutSort.ByName : loadoutSort);
 
   const virtualListRef = useRef<VirtualListRef>(null);
   const scrollToLoadout = useCallback(
     (id: string) => {
-      const index = loadouts.findIndex((l) => l.id === id);
+      const index = loadoutRows.findIndex(
+        (r) => 'main' in r && (r.main.id === id || r.wishlists.some((w) => w.id === id)),
+      );
       if (index >= 0) {
         virtualListRef.current?.scrollToIndex(index, { align: 'start' });
       }
     },
-    [loadouts],
+    [loadoutRows],
+  );
+
+  const row = (loadout: Loadout) => (
+    <LoadoutRow
+      loadout={loadout}
+      store={selectedStore}
+      saved={savedLoadoutIds.has(loadout.id)}
+      equippable={loadout !== currentLoadout}
+      onShare={setSharedLoadout}
+      onSnapshotInGameLoadout={handleSnapshot}
+      modes={modesById.get(loadout.id)?.join()}
+      picked={picked?.has(loadout.id)}
+      onPicked={togglePicked}
+    />
+  );
+
+  const tabRow = (
+    <div className={styles.tabs} role="group" aria-label="Loadouts for">
+      {tabs.map((name) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={name === tab}
+          className={clsx(styles.tab, {
+            [styles.active]: name === tab,
+            [styles.small]: name === 'Unsorted',
+          })}
+          onClick={() => {
+            setTab(name);
+            setPicked((p) => p && new Set());
+          }}
+        >
+          {name} <span>{matching.filter((l) => inTab(l, name)).length}</span>
+        </button>
+      ))}
+    </div>
   );
 
   return (
@@ -193,6 +280,7 @@ function Loadouts({ account }: { account: DestinyAccount }) {
           selectedStore={selectedStore}
           onCharacterChanged={setSelectedStoreId}
         />
+        {isPhonePortrait && tabRow}
         <div className={styles.menuButtons}>
           <select
             aria-label="Sort loadouts"
@@ -230,17 +318,20 @@ function Loadouts({ account }: { account: DestinyAccount }) {
           </Link>
         </div>
         {!isPhonePortrait &&
-          loadouts.map((loadout) => (
-            <PageWithMenu.MenuButton
-              onClick={() => scrollToLoadout(loadout.id)}
-              key={loadout.id}
-              className={styles.menuLoadout}
-            >
-              <ColorDestinySymbols text={loadout.name} />
-            </PageWithMenu.MenuButton>
-          ))}
+          groups
+            .flatMap((g) => [g.main, ...g.wishlists])
+            .map((loadout) => (
+              <PageWithMenu.MenuButton
+                onClick={() => scrollToLoadout(loadout.id)}
+                key={loadout.id}
+                className={styles.menuLoadout}
+              >
+                <ColorDestinySymbols text={loadout.name} />
+              </PageWithMenu.MenuButton>
+            ))}
       </PageWithMenu.Menu>
       <PageWithMenu.Contents>
+        {!isPhonePortrait && tabRow}
         {$featureFlags.warnNoSync && !apiPermissionGranted && (
           <p>
             <AlertIcon /> {t('Storage.DimSyncNotEnabled')}
@@ -253,35 +344,75 @@ function Loadouts({ account }: { account: DestinyAccount }) {
           onShowDetails={setViewingInGameLoadout}
         />
         <h2>{t('Loadouts.DimLoadouts')}</h2>
+        {tab === 'Unsorted' && (
+          <p>These don’t say what they are for. Tap PvP, PvE or Both on each one.</p>
+        )}
         {filterPills}
+        {!emptyTab && (
+          <button
+            type="button"
+            aria-pressed={Boolean(picked)}
+            className={clsx('dim-button', styles.pickSeveral, { selected: picked })}
+            onClick={() => setPicked(picked ? undefined : new Set())}
+          >
+            Pick several
+          </button>
+        )}
+        {emptyTab && (
+          <Empty
+            action={
+              <Link className="dim-button" to="../finder">
+                Make a build
+              </Link>
+            }
+          >
+            No {tab} loadouts yet.
+          </Empty>
+        )}
         <WindowVirtualList
           ref={virtualListRef}
           numElements={loadoutRows.length}
           itemContainerClassName={styles.loadoutRow}
           estimatedSize={(index) =>
-            'id' in loadoutRows[index] ? (isPhonePortrait ? 1450 : 300) : 51
+            'main' in loadoutRows[index] ? (isPhonePortrait ? 1450 : 300) : 51
           }
           getItemKey={(index) => {
-            const loadoutOrSeason = loadoutRows[index];
-            return 'id' in loadoutOrSeason ? loadoutOrSeason.id : loadoutOrSeason.startDate!;
+            const groupOrSeason = loadoutRows[index];
+            return 'main' in groupOrSeason ? groupOrSeason.main.id : groupOrSeason.startDate!;
           }}
         >
           {(index) => {
-            const loadoutOrSeason = loadoutRows[index];
-            if ('id' in loadoutOrSeason) {
-              const loadout = loadoutOrSeason;
+            const groupOrSeason = loadoutRows[index];
+            if ('main' in groupOrSeason) {
+              const { main, wishlists } = groupOrSeason;
+              const open = openWishlists.includes(main.id);
               return (
-                <LoadoutRow
-                  loadout={loadout}
-                  store={selectedStore}
-                  saved={savedLoadoutIds.has(loadout.id)}
-                  equippable={loadout !== currentLoadout}
-                  onShare={setSharedLoadout}
-                  onSnapshotInGameLoadout={handleSnapshot}
-                />
+                <>
+                  {row(main)}
+                  {wishlists.length > 0 && (
+                    <div className={styles.wishlists}>
+                      <button
+                        type="button"
+                        className="dim-button"
+                        aria-expanded={open}
+                        onClick={() =>
+                          setOpenWishlists(
+                            open
+                              ? openWishlists.filter((id) => id !== main.id)
+                              : [...openWishlists, main.id],
+                          )
+                        }
+                      >
+                        <AppIcon icon={open ? collapseIcon : expandIcon} />{' '}
+                        {wishlists.map((w) => w.name).join(', ')}
+                      </button>
+                      {open && wishlists.map((w) => <div key={w.id}>{row(w)}</div>)}
+                    </div>
+                  )}
+                </>
               );
             } else {
-              const season = loadoutOrSeason;
+              const season = groupOrSeason;
               return (
                 <h3 className={styles.seasonHeader}>
                   {season.displayProperties.hasIcon && (
@@ -301,7 +432,30 @@ function Loadouts({ account }: { account: DestinyAccount }) {
             }
           }}
         </WindowVirtualList>
-        {loadouts.length === 0 && <p>{t('Loadouts.NoneMatch', { query })}</p>}
+        {shown.length === 0 && !emptyTab && <p>{t('Loadouts.NoneMatch', { query })}</p>}
+        {picked && (
+          <div className={styles.bar} role="region" aria-label="Sort the picked loadouts">
+            <span>{pickedLoadouts.length} picked</span>
+            <ModePicker
+              label="What are they for?"
+              disabled={!pickedLoadouts.length}
+              onPick={(m) => {
+                dispatch(setLoadoutModes(pickedLoadouts, m));
+                setPicked(new Set());
+              }}
+            />
+            <button
+              type="button"
+              className="dim-button"
+              onClick={() => setPicked(new Set(shown.map((l) => l.id)))}
+            >
+              Pick all
+            </button>
+            <button type="button" className="dim-button" onClick={() => setPicked(undefined)}>
+              Done
+            </button>
+          </div>
+        )}
       </PageWithMenu.Contents>
       {sharedLoadout && (
         <LoadoutShareSheet
@@ -343,17 +497,17 @@ function Loadouts({ account }: { account: DestinyAccount }) {
   );
 }
 
-function useAddSeasonHeaders(loadouts: Loadout[], loadoutSort: LoadoutSort) {
+function useAddSeasonHeaders(groups: LoadoutGroup[], loadoutSort: LoadoutSort) {
   const defs = useD2Definitions()!;
-  let loadoutRows: (Loadout | DestinySeasonDefinition)[] = loadouts;
+  let loadoutRows: (LoadoutGroup | DestinySeasonDefinition)[] = groups;
   if (loadoutSort === LoadoutSort.ByEditTime) {
     const seasons = Object.values(defs.Season.getAll())
       .sort((a, b) => b.seasonNumber - a.seasonNumber)
       .filter((s) => s.startDate);
 
-    const grouped = Map.groupBy(loadouts, (loadout) => getLoadoutSeason(loadout, seasons)!);
+    const grouped = Map.groupBy(groups, (g) => getLoadoutSeason(g.main, seasons)!);
 
-    loadoutRows = [...grouped.entries()].flatMap(([season, loadouts]) => [season, ...loadouts]);
+    loadoutRows = [...grouped.entries()].flatMap(([season, inSeason]) => [season, ...inSeason]);
   }
   return loadoutRows;
 }

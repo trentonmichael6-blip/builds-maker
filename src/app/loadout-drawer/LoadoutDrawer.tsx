@@ -18,6 +18,7 @@ import { useEventBusListener } from 'app/utils/hooks';
 import { infoLog, warnLog } from 'app/utils/log';
 import { useHistory } from 'app/utils/undo-redo-history';
 import { DestinyClass } from 'bungie-api-ts/destiny2';
+import clsx from 'clsx';
 import React, { useCallback, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import TextareaAutosize from 'react-textarea-autosize';
@@ -28,11 +29,14 @@ import {
   storesSelector,
   unlockedPlugSetItemsSelector,
 } from '../inventory/selectors';
+import ModePicker from '../loadout/ModePicker';
 import { updateLoadout } from '../loadout/actions';
 import { deleteWithUndo } from '../loadout/delete-loadout';
 import LoadoutEdit from '../loadout/loadout-edit/LoadoutEdit';
 import { Loadout } from '../loadout/loadout-types';
-import { loadoutsHashtagsSelector } from '../loadout/selectors';
+import { useLoadoutTab, useMyPosts } from '../loadout/mode-actions';
+import { modesInNotes, modesOf, withModes } from '../loadout/modes';
+import { loadoutSavedSelector, loadoutsHashtagsSelector } from '../loadout/selectors';
 import * as styles from './LoadoutDrawer.m.scss';
 import LoadoutDrawerDropTarget from './LoadoutDrawerDropTarget';
 import LoadoutDrawerFooter from './LoadoutDrawerFooter';
@@ -90,6 +94,13 @@ export default function LoadoutDrawer({
   } = useHistory(initialLoadout);
   const apiPermissionGranted = useSelector(apiPermissionGrantedSelector);
 
+  // A new loadout has to say what it is for, or that it will later
+  const isSaved = useSelector(loadoutSavedSelector(loadout.id));
+  const [later, setLater] = useState(false);
+  const modes = modesOf(loadout, useMyPosts());
+  const [tab, setTab] = useLoadoutTab();
+  const askMode = !isSaved && !modes.length && !later;
+
   const [sharing, setSharing] = useState(false);
   const startShare = () => setSharing(true);
   const closeShare = () => setSharing(false);
@@ -132,6 +143,14 @@ export default function LoadoutDrawer({
       };
     }
 
+    // Keep what a posted build told us
+    if (!modesInNotes(loadoutToSave.notes).length && modes.length) {
+      loadoutToSave = {
+        ...loadoutToSave,
+        notes: withModes(loadoutToSave.notes, modes) ?? loadoutToSave.notes,
+      };
+    }
+
     loadoutToSave = filterLoadoutToAllowedItems(defs, loadoutToSave);
 
     if (
@@ -150,6 +169,10 @@ export default function LoadoutDrawer({
     }
 
     dispatch(updateLoadout(loadoutToSave));
+    // Leave My Loadouts open where the new one went
+    if (!modes.some((m) => m === tab)) {
+      setTab(modes[0] ?? 'Unsorted');
+    }
     close();
   };
 
@@ -194,6 +217,25 @@ export default function LoadoutDrawer({
           </div>
         )}
         <LoadoutDrawerHeader loadout={loadout} onNameChanged={handleNameChanged} />
+        <div className={styles.mode}>
+          <span>What is it for?{askMode && ' Pick one to save it.'}</span>
+          <ModePicker
+            label="What is it for?"
+            modes={modes}
+            onPick={(m) => setLoadout(setNotes(withModes(loadout.notes, m) ?? loadout.notes ?? ''))}
+          >
+            {!isSaved && !modes.length && (
+              <button
+                type="button"
+                aria-pressed={later}
+                className={clsx('dim-button', { selected: later })}
+                onClick={() => setLater(true)}
+              >
+                Decide later
+              </button>
+            )}
+          </ModePicker>
+        </div>
         <details className={styles.notes} open={Boolean(loadout.notes?.length)}>
           <summary>{t('MovePopup.Notes')}</summary>
           <WithSymbolsPicker input={ref} setValue={(val) => setLoadout(setNotes(val))}>
@@ -213,6 +255,7 @@ export default function LoadoutDrawer({
   const footer = ({ onClose }: { onClose: () => void }) => (
     <LoadoutDrawerFooter
       loadout={loadout}
+      askMode={askMode}
       onSaveLoadout={(e, saveAsNew) => handleSaveLoadout(e, onClose, saveAsNew)}
       onDeleteLoadout={() => handleDeleteLoadout(onClose)}
       undo={undo}
